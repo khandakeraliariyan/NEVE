@@ -178,7 +178,7 @@ async function riskDetection(dataset, { live, client }) {
 }
 
 // A dataset's sources: an inline synthetic pack, or real files from
-// frontend/legal-corpus (shaped as an approved source would be stored).
+// web/legal-corpus (shaped as an approved source would be stored).
 export async function loadSourcePack(dataset) {
     if (dataset.sourcePack) return dataset.sourcePack;
     return Promise.all(

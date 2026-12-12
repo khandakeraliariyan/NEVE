@@ -128,16 +128,16 @@ This list describes the scope represented in the codebase; it is not a guarantee
 
 ## Quick start
 
-You need **Node.js 20.9 or later** (20.x or 22+), npm, a running **MongoDB**, and a **Firebase project** with Authentication enabled. NEVE is **one Next.js app** in `frontend/`: it serves the pages and the API (`/api/v1`) together at `http://localhost:5173`.
+You need **Node.js 20.9 or later** (20.x or 22+), npm, a running **MongoDB**, and a **Firebase project** with Authentication enabled. NEVE is **one Next.js app** in `web/`: it serves the pages and the API (`/api/v1`) together at `http://localhost:5173`.
 
 1. **Install**
 
    ```bash
-   cd frontend
+   cd web
    npm install
    ```
 
-2. **Configure.** Download a service-account key from the Firebase console (Project settings → Service accounts) and save it as `frontend/secrets/firebase-service-account.json`. Then create `frontend/.env` with the server settings and your Firebase web app values (Project settings → Your apps):
+2. **Configure.** Download a service-account key from the Firebase console (Project settings → Service accounts) and save it as `web/secrets/firebase-service-account.json`. Then create `web/.env` with the server settings and your Firebase web app values (Project settings → Your apps):
 
    ```env
    NODE_ENV=development
@@ -164,13 +164,13 @@ File uploads, AI features, and email stay unavailable until their optional setti
 
 ## How the application is organized
 
-NEVE is a single Next.js app (`frontend/`). The same app renders the pages and serves the REST API:
+NEVE is a single Next.js app (`web/`). The same app renders the pages and serves the REST API:
 
 ```text
 Person using browser
         │
         ▼
-Next.js app (frontend/)
+Next.js app (web/)
   ├── pages: src/app/(public), (auth), (workspace)
   └── API:   src/app/api/v1/<area>/[[...path]]/route.js   (Firebase ID token; admins: httpOnly cookie)
                │ code in src/server: middleware → controllers → services → models
@@ -193,14 +193,14 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 | Web application | Next.js 16 (App Router), React 19, Tailwind CSS 4; Plus Jakarta Sans headings, Inter text and Noto Sans Bengali for Bangla |
 | Maps | Leaflet and React Leaflet |
 | Authentication | Firebase Authentication in the browser; Firebase Admin in the API; scrypt-hashed passwords and signed JWT cookies for admins |
-| API | Next.js 16 route handlers (`frontend/src/app/api`) in the same app, with the server code in `frontend/src/server` |
+| API | Next.js 16 route handlers (`web/src/app/api`) in the same app, with the server code in `web/src/server` |
 | Data | MongoDB and Mongoose 9 |
 | Private file storage | Cloudflare R2 via the S3-compatible API |
 | Documents | Tesseract.js OCR (English and Bangla), pdf.js, sharp and @napi-rs/canvas for images and PDF reports |
 | AI features | Groq (default) or Claude via the Anthropic API; optional, with a configurable model per feature |
 | Email | Resend or SendGrid over HTTP |
 | Maps data | OpenStreetMap Overpass (nearby places) and OSRM (walking and driving times) |
-| Validation and API protection | Zod, security headers and per-IP rate limits (`frontend/src/server/http`, `frontend/src/server/middleware`) |
+| Validation and API protection | Zod, security headers and per-IP rate limits (`web/src/server/http`, `web/src/server/middleware`) |
 
 ## Project structure
 
@@ -208,7 +208,7 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 NEVE/
 ├── README.md                  this guide
 ├── docs/                      full documentation (start at docs/README.md) and hackathon material
-└── frontend/                  the Next.js app: pages and API
+└── web/                  the Next.js app: pages and API
     ├── package.json           one app: pages, API, tests and scripts
     ├── next.config.mjs        security headers for pages, server packages, files for the API functions
     ├── vercel.json            Vercel framework, region and the daily cron
@@ -245,11 +245,11 @@ NEVE/
 
 ### Adding an API endpoint
 
-Add a `router.get/post/…` line to the route file of its area, `frontend/src/app/api/v1/<area>/[[...path]]/route.js`. [API architecture](#api-architecture) explains how route files work, the middleware you can use, and how to add a new area.
+Add a `router.get/post/…` line to the route file of its area, `web/src/app/api/v1/<area>/[[...path]]/route.js`. [API architecture](#api-architecture) explains how route files work, the middleware you can use, and how to add a new area.
 
 ## Configuration
 
-All settings go in one file, `frontend/.env` (or your host's environment). It isn't committed: `.env` files and `secrets/` are gitignored. Next.js loads it for the app, and the scripts and tests load it through `dotenv`.
+All settings go in one file, `web/.env` (or your host's environment). It isn't committed: `.env` files and `secrets/` are gitignored. Next.js loads it for the app, and the scripts and tests load it through `dotenv`.
 
 ### Browser settings
 
@@ -265,7 +265,7 @@ Public pages load without Firebase settings. Values prefixed `NEXT_PUBLIC_` are 
 
 ### Server settings
 
-All settings are validated in `frontend/src/server/config/env.js` when the API loads them; if any value is invalid, the API logs the field list and refuses requests. `npm run build` doesn't need them. A blank value such as `EMAIL_PROVIDER=` counts as unset.
+All settings are validated in `web/src/server/config/env.js` when the API loads them; if any value is invalid, the API logs the field list and refuses requests. `npm run build` doesn't need them. A blank value such as `EMAIL_PROVIDER=` counts as unset.
 
 **Required**
 
@@ -273,7 +273,7 @@ All settings are validated in `frontend/src/server/config/env.js` when the API l
 |---|---|
 | `CLIENT_URL` | The app's exact public origin, e.g. `http://localhost:5173`. Admin requests must come from it, and email links use it. |
 | `MONGODB_URI` | MongoDB connection string. |
-| `FIREBASE_SERVICE_ACCOUNT_PATH` or `FIREBASE_SERVICE_ACCOUNT_JSON` | The Firebase Admin service account: a path to the JSON file, relative to `frontend/`, or (on hosts without a file system for secrets, such as Vercel) the JSON itself or its base64 encoding. One is required. |
+| `FIREBASE_SERVICE_ACCOUNT_PATH` or `FIREBASE_SERVICE_ACCOUNT_JSON` | The Firebase Admin service account: a path to the JSON file, relative to `web/`, or (on hosts without a file system for secrets, such as Vercel) the JSON itself or its base64 encoding. One is required. |
 | `ADMIN_JWT_SECRET` | At least 32 characters; signs admin sessions and is the fallback for notification link signing. |
 
 **General and deployment**
@@ -351,7 +351,7 @@ All settings are validated in `frontend/src/server/config/env.js` when the API l
 
 ## Admin accounts
 
-Admins don't use Firebase and can't sign up through the app. Create an admin, or set a new password for an existing one, from `frontend/`:
+Admins don't use Firebase and can't sign up through the app. Create an admin, or set a new password for an existing one, from `web/`:
 
 ```bash
 npm run create-admin -- --email admin@example.com --name "Neve Admin"
@@ -366,7 +366,7 @@ Admins sign in at `/admin/sign-in`. The session lasts `ADMIN_JWT_EXPIRES_IN` (de
 
 ## Commands and scripts
 
-Run each command from `frontend/`.
+Run each command from `web/`.
 
 | Command | Description |
 |---|---|
@@ -380,7 +380,7 @@ Run each command from `frontend/`.
 | `npm run backup` | Back up the database to R2 now. |
 | `npm run restore-backup` | List or restore backups. |
 | `npm run eval` | AI evaluation (see [AI features and evaluation](#ai-features-and-evaluation)). |
-| `npm run import-legal-sources` | Load `legal-corpus/*.json` as draft legal sources for legal review (see [frontend/legal-corpus/README.md](frontend/legal-corpus/README.md)). |
+| `npm run import-legal-sources` | Load `legal-corpus/*.json` as draft legal sources for legal review (see [web/legal-corpus/README.md](web/legal-corpus/README.md)). |
 | `npm run seed-listings` | Add 20 realistic, published Bangladeshi listings with photos (see [Preparing a demo](#preparing-a-demo)). `-- --dry-run` validates only; `-- --confirm --reset` replaces an earlier seed. |
 | `npm run seed-demo-data` | Prepare demo accounts: profiles, a landlord with listings, and a renter with saved homes, inquiries, viewings, notifications and a review. `-- --remove` deletes one renter's demo records. |
 | `npm run seed-demo` | Create the synthetic `[DEMO]` dispute scenario for two existing demo accounts (see [docs/HACKATHON_DEMO_SCRIPT.md](docs/HACKATHON_DEMO_SCRIPT.md)). |
@@ -394,11 +394,11 @@ npm run restore-backup -- --id <backupId> --confirm [--drop]
 
 Without `--drop`, collections that already contain documents are skipped. Run `npm audit` after changing dependencies.
 
-The repository root holds only `frontend/` (the app), `docs/` and this README. `frontend/.gitignore` covers dependencies, `.next` build output, caches, logs, `.env` files and `secrets/`; a short root `.gitignore` is a safety net for commands run from the root.
+The repository root holds only `web/` (the app), `docs/` and this README. `web/.gitignore` covers dependencies, `.next` build output, caches, logs, `.env` files and `secrets/`; a short root `.gitignore` is a safety net for commands run from the root.
 
 ## Frontend routes
 
-Routes live in `frontend/src/app/` in three route groups. The group name in parentheses doesn't appear in the URL.
+Routes live in `web/src/app/` in three route groups. The group name in parentheses doesn't appear in the URL.
 
 | Group | Routes |
 |---|---|
@@ -411,7 +411,7 @@ Routes live in `frontend/src/app/` in three route groups. The group name in pare
 | `(workspace)`: legal reviewer | `/legal-review`, `/legal-review/ai-oversight`, `/legal-review/ai-evaluations` |
 | `(workspace)`: admin | `/admin` with `/users`, `/verifications`, `/moderation`, `/appeals`, `/reviewers`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-evaluations` |
 
-Workspace navigation is role-aware (`frontend/src/nav.js`). Frontend route checks only shape navigation; the API enforces access.
+Workspace navigation is role-aware (`web/src/nav.js`). Frontend route checks only shape navigation; the API enforces access.
 
 ## API overview
 
@@ -451,7 +451,7 @@ The API is part of the Next.js app. This section explains how it is put together
 
 ### Layers
 
-All paths are inside `frontend/src/`.
+All paths are inside `web/src/`.
 
 | Layer | Where | Job |
 |---|---|---|
@@ -550,7 +550,7 @@ Nested areas work the same way: `admin/system/` is its own route file, and Next.
 ### Jobs: timers and cron
 
 - **On a normal server** (`npm run dev`, `npm start`): `src/instrumentation.js` connects to MongoDB and starts the jobs on timers (reminders, digest, retention purge, backups, email delivery). A database lock makes sure only one instance runs a job at a time.
-- **On Vercel**, where there are no timers: Vercel Cron calls `GET /api/v1/cron/all` daily (`frontend/vercel.json`) with `CRON_SECRET`. Without `CRON_SECRET` that endpoint doesn't exist.
+- **On Vercel**, where there are no timers: Vercel Cron calls `GET /api/v1/cron/all` daily (`web/vercel.json`) with `CRON_SECRET`. Without `CRON_SECRET` that endpoint doesn't exist.
 - Admins can start any job under **Admin → System**, and every run is recorded.
 
 ### Data layer
@@ -571,7 +571,7 @@ Every AI feature calls the model through `server/services/aiClient.service.js` (
 
 ## Data model
 
-MongoDB collections are defined as Mongoose models in `frontend/src/server/models/`. How they relate, and what the important fields mean, is in [docs/data-model.md](docs/data-model.md).
+MongoDB collections are defined as Mongoose models in `web/src/server/models/`. How they relate, and what the important fields mean, is in [docs/data-model.md](docs/data-model.md).
 
 | Area | Models |
 |---|---|
@@ -585,7 +585,7 @@ MongoDB collections are defined as Mongoose models in `frontend/src/server/model
 
 ## Background jobs
 
-The API starts these jobs itself when it boots (`frontend/src/server/services/systemJobs.service.js`). Each run is recorded so admins can follow it under **Admin → System**, and admins can also start jobs from there.
+The API starts these jobs itself when it boots (`web/src/server/services/systemJobs.service.js`). Each run is recorded so admins can follow it under **Admin → System**, and admins can also start jobs from there.
 
 | Job | Runs | Enabled by |
 |---|---|---|
@@ -614,7 +614,7 @@ AI features run on Groq (or Claude, with `AI_PROVIDER=anthropic`) and are option
 
 - **Agreement analysis:** text extraction from uploaded agreements (OCR for scans, in English and Bangla), plus clause, obligation, and contract-risk extraction.
 - **Contract risk findings:** each finding shows the original clause wording, why it was flagged, and a decision trace (method, passages, legal sources, limits, human review).
-- **Legal Copilot:** answers questions using the stored legal sources, with citations. Retrieval handles English and Bangla, including English questions about Bangla statutes, through a glossary of statutory terms. `frontend/legal-corpus/` holds the official text of the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
+- **Legal Copilot:** answers questions using the stored legal sources, with citations. Retrieval handles English and Bangla, including English questions about Bangla statutes, through a glossary of statutory terms. `web/legal-corpus/` holds the official text of the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
 - **Evidence graph and Risk Sentinel:** maintenance requests, condition records and the listing are compared with the agreement and payments. Conflicts show every value with its source; participants can mark a flag resolved or not an issue with a reason. `/risk-sentinel` lists open items across agreements.
 - **Recommendation ranking:** AI ranking of a renter's shortlist, alongside the explainable rule-based match scores.
 - **Oversight:** AI usage and cost are recorded (`AIUsageEvent`). Legal reviewers and admins can review AI output.
@@ -623,7 +623,7 @@ AI output is assistance and must be checked against the source documents; it is 
 
 **Groq rate limits.** On Groq's free tier, `openai/gpt-oss-120b` allows about 8,000 tokens per minute. Each AI request reserves at least 16,000 output tokens, because reasoning tokens count toward the output limit. In practice that is about **one AI request per minute**. When the limit is hit, the API responds `503` with a "busy, try again shortly" message instead of failing; this includes Groq's `413 Request too large ... tokens per minute` error. For demos or several users at once, use a paid Groq tier.
 
-The evaluation suite (`frontend/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus, in English and Bangla), evidence-conflict detection, and Copilot answer quality. Datasets, current results, known failures and limits are in [docs/evaluation-methodology.md](docs/evaluation-methodology.md).
+The evaluation suite (`web/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus, in English and Bangla), evidence-conflict detection, and Copilot answer quality. Datasets, current results, known failures and limits are in [docs/evaluation-methodology.md](docs/evaluation-methodology.md).
 
 ```bash
 npm run eval                           # offline tasks
@@ -635,7 +635,7 @@ npm run eval -- --save                 # store the run for the admin AI evaluati
 
 ## Preparing a demo
 
-The demo uses one synthetic dispute and the real legal corpus. Run these from `frontend/`, against the database you will demo from:
+The demo uses one synthetic dispute and the real legal corpus. Run these from `web/`, against the database you will demo from:
 
 1. **Legal sources.** Import the corpus as drafts in review:
 
@@ -702,18 +702,18 @@ All demo names, places and amounts are invented. Don't seed a database that hold
 - Listing photos can only be attached to the listing they were uploaded for.
 
 **HTTP hardening**
-- API: the Helmet set of security headers (`frontend/src/server/http/route.js`), same-origin only (no CORS), a 1 MB JSON body limit, and per-IP rate limits. Clients never see internal error details.
-- Pages (`frontend/next.config.mjs`): anti-framing (CSP `frame-ancestors` and `X-Frame-Options`), `nosniff`, `Referrer-Policy`, a `Permissions-Policy`, and HSTS in production.
+- API: the Helmet set of security headers (`web/src/server/http/route.js`), same-origin only (no CORS), a 1 MB JSON body limit, and per-IP rate limits. Clients never see internal error details.
+- Pages (`web/next.config.mjs`): anti-framing (CSP `frame-ancestors` and `X-Frame-Options`), `nosniff`, `Referrer-Policy`, a `Permissions-Policy`, and HSTS in production.
 
 **Dependencies**: `npm audit` reports 0 vulnerabilities. npm `overrides` pin patched transitive versions until upstream releases include them: `@grpc/grpc-js`, `glob` and `minimatch`. Remove them once `firebase` and `firebase-admin` ship fixed releases.
 
-**Secrets**: `.env` files and `frontend/secrets/` are gitignored and have never been committed.
+**Secrets**: `.env` files and `web/secrets/` are gitignored and have never been committed.
 
-The guides have more detail: [API security](docs/api.md#security) and [page security](frontend/README.md#security).
+The guides have more detail: [API security](docs/api.md#security) and [page security](web/README.md#security).
 
 ## Deploying
 
-Beyond the local setup, a deployment needs the items below. The full checklist, backups, key rotation, AI capacity and monitoring are in [docs/operations.md](docs/operations.md). **To deploy on Vercel**, follow [docs/deployment-vercel.md](docs/deployment-vercel.md): one Next.js project with Root Directory `frontend`; `frontend/vercel.json` sets the framework, the region and a daily Vercel Cron for the background jobs.
+Beyond the local setup, a deployment needs the items below. The full checklist, backups, key rotation, AI capacity and monitoring are in [docs/operations.md](docs/operations.md). **To deploy on Vercel**, follow [docs/deployment-vercel.md](docs/deployment-vercel.md): one Next.js project with Root Directory `web`; `web/vercel.json` sets the framework, the region and a daily Vercel Cron for the background jobs.
 
 1. **HTTPS.** In production the admin session cookie is `Secure`, so it is only sent over HTTPS.
 2. **A production build**: `npm run build`, then `npm start` or your host's Next.js runtime. Next.js sets `NODE_ENV=production` for both.
@@ -725,14 +725,14 @@ Beyond the local setup, a deployment needs the items below. The full checklist, 
 
 ### Vercel environment variables
 
-Set these in Vercel → project → Settings → Environment Variables (Production, and Preview if you use it). Vercel can import a whole `.env` file at once ("Import .env"). Keep that file in `frontend/secrets/`, which git ignores, for example `frontend/secrets/vercel-production.env`. Never commit it.
+Set these in Vercel → project → Settings → Environment Variables (Production, and Preview if you use it). Vercel can import a whole `.env` file at once ("Import .env"). Keep that file in `web/secrets/`, which git ignores, for example `web/secrets/vercel-production.env`. Never commit it.
 
 | Variable | Value |
 |---|---|
 | `CLIENT_URL`, `API_PUBLIC_URL` | the app's URL, e.g. `https://neve-web.vercel.app` (no trailing slash, no `/api/v1`) |
 | `TRUST_PROXY_HOPS` | `1` |
 | `MONGODB_URI` | the Atlas connection string |
-| `FIREBASE_SERVICE_ACCOUNT_JSON` | the service-account file as one line: `base64 -w0 secrets/firebase-service-account.json` (from `frontend/`) |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | the service-account file as one line: `base64 -w0 secrets/firebase-service-account.json` (from `web/`) |
 | `CRON_SECRET` | a random value: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `ADMIN_JWT_SECRET`, `FIELD_ENCRYPTION_KEY` | the same values as your local `.env` (changing `FIELD_ENCRYPTION_KEY` makes stored ID numbers unreadable) |
 | `GROQ_API_KEY` | Groq key |
@@ -744,7 +744,7 @@ Set these in Vercel → project → Settings → Environment Variables (Producti
 
 Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_URL` or `NEXT_PUBLIC_API_BASE_URL` on Vercel; remove them if an older setup left them.
 
-**Coming from the two-project setup** (`neve-web` and `neve-api`): keep `neve-web`, set its Root Directory to `frontend`, give it the variables above, and pause `neve-api`. Its builds fail without the old `backend` folder. Details are in [docs/deployment-vercel.md](docs/deployment-vercel.md#moving-from-two-projects-to-one).
+**Coming from the two-project setup** (`neve-web` and `neve-api`): keep `neve-web`, set its Root Directory to `web`, give it the variables above, and pause `neve-api`. Its builds fail without the old `backend` folder. Details are in [docs/deployment-vercel.md](docs/deployment-vercel.md#moving-from-two-projects-to-one).
 
 ### Before going live
 
@@ -760,14 +760,14 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 ## Testing
 
 ```bash
-cd frontend
+cd web
 npm test                      # 455 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
 ```
 
-Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](frontend/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
+Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
 ### Full feature test (20 November 2026)
 
@@ -832,12 +832,12 @@ Not yet verified: the full live (model-backed) evaluation, which costs money, an
 | Nearby places, travel times or neighbourhood insights say OpenStreetMap is unavailable | The public Overpass servers are down or overloaded. Try later, or list more servers in `OVERPASS_API_URL` (comma-separated) or point it at your own instance. |
 | A change to a Mongoose model (`src/server/models`) doesn't take effect in `npm run dev` | Models are registered once per server process; restart `npm run dev`. |
 | `npm run dev` stops with "OS file watch limit reached" (or `ENOSPC`) | Your system's file-watcher limit is used up, often by the editor watching `node_modules`. Exclude `node_modules` and `.next` from the editor's file watcher (in VS Code, `files.watcherExclude`), or raise `fs.inotify.max_user_watches`. |
-| VS Code's Source Control lists thousands of `.next` or `node_modules` files | Those are generated files. Check that they sit inside `frontend/` (where `.gitignore` covers them), delete any copy at the repository root, and reload the window. |
+| VS Code's Source Control lists thousands of `.next` or `node_modules` files | Those are generated files. Check that they sit inside `web/` (where `.gitignore` covers them), delete any copy at the repository root, and reload the window. |
 | API requests fail and the log says "Environment configuration is invalid" | The logged field list; `ADMIN_JWT_SECRET` must be at least 32 characters, and `CLIENT_URL` must be a full URL. |
 | You deployed and want to know what is misconfigured | Open `/api/v1/health/status`. It reports the database, Firebase, storage, AI and app URL, with a hint for each failure and no secrets. |
-| Listing photos show a grey placeholder, or pages show "Too many requests" locally | The shared API limit (100 per 15 minutes) is used up by page loads. Set `API_RATE_LIMIT=2000` in `frontend/.env` and restart. Photos need the listing's files in R2. |
+| Listing photos show a grey placeholder, or pages show "Too many requests" locally | The shared API limit (100 per 15 minutes) is used up by page loads. Set `API_RATE_LIMIT=2000` in `web/.env` and restart. Photos need the listing's files in R2. |
 | Database connection fails, or every API request returns `503` | MongoDB is running and `MONGODB_URI` points at it. For the local snap: `sudo snap start --enable mongodb-server-replicaset`. For Atlas: "Could not connect to any servers… IP that isn't whitelisted" means your public IP isn't under Atlas → Network Access. |
-| Firebase initialization fails | The service-account path is relative to `frontend/`, and the file is readable. |
+| Firebase initialization fails | The service-account path is relative to `web/`, and the file is readable. |
 | Sign-in is unavailable | The `NEXT_PUBLIC_FIREBASE_*` settings (set before building), the sign-in methods turned on in Firebase (Authentication → Sign-in method), and the app's domain in Firebase's authorized domains. |
 | Admin signs in but is signed straight back out, or sees `CSRF_CHECK_FAILED` | `CLIENT_URL` matches the origin in the browser exactly, and HTTPS in production. |
 | Everyone gets "Too many requests" in production | `TRUST_PROXY_HOPS` isn't set, so all users share the proxy's IP. |
@@ -866,6 +866,6 @@ The [documentation index](docs/README.md) says which document to read for what.
 | [Operations](docs/operations.md) | Deployment checklist, jobs, backups, key rotation, AI capacity, corpus loading, monitoring |
 | [Development](docs/development.md) | Conventions, testing, evaluation, recipes for common changes |
 | [Evaluation methodology](docs/evaluation-methodology.md) / [Responsible AI](docs/responsible-ai.md) | AI quality, limits and safeguards |
-| [Frontend README](frontend/README.md) / [Backend README](docs/api.md) | Setup and reference for each app |
-| [Legal corpus](frontend/legal-corpus/README.md) | The official legal texts and how to add more |
+| [Frontend README](web/README.md) / [Backend README](docs/api.md) | Setup and reference for each app |
+| [Legal corpus](web/legal-corpus/README.md) | The official legal texts and how to add more |
 | Hackathon: [pitch](docs/HACKATHON_PITCH.md), [demo script](docs/HACKATHON_DEMO_SCRIPT.md), [readiness audit](docs/HACKATHON_READINESS_AUDIT.md) | International AI Builders Congress 2026 material |

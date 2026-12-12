@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 
 // Model-backed and retrieval tasks first, then deterministic features.
-// frontend/eval holds test sets and a runner (npm run eval) for
+// web/eval holds test sets and a runner (npm run eval) for
 // agreement_extraction, obligation_extraction, missing_information,
 // risk_detection, legal_citation, source_retrieval and copilot_answer_quality.
 // Every task except ocr is scored on label sets (precision/recall/F1):
