@@ -7,7 +7,7 @@ Its five core AI features, built for the JusticeSphere AI challenges:
 | Feature | What it does |
 |---|---|
 | **ContractMind** (agreement risk check) | Extracts clauses and obligations from agreements in English or Bangla (with OCR) and flags ambiguous, missing, one-sided and contradictory terms. Each finding quotes the clause and shows why it was flagged, with a decision trace. |
-| **Legal Copilot** | Answers tenancy questions in English or Bangla only from legal sources a legal reviewer approved: the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882. Citations are validated, so it can't cite a section it wasn't given. |
+| **Legal Copilot** | Answers tenancy questions in English or Bangla only from legal sources Neve's admins have reviewed and approved: the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882. Citations are validated, so it can't cite a section it wasn't given. |
 | **Evidence graph** | Connects clauses, payments, maintenance requests, condition records, photos, messages and legal sections, and marks what supports, contradicts or is missing. |
 | **Contradiction detection** | Compares the listing, the agreement, payment records, meter readings and maintenance updates. Every conflict shows each value with its source. |
 | **Risk Sentinel** | One prioritized list of what needs attention across tenancies. Each item links to its source and can be resolved or dismissed with a recorded reason. |
@@ -42,7 +42,7 @@ Landlords can manage listings and respond to renter interactions. Renters and la
 
 ### Access legal and administrative workflows
 
-Agreement analysis can help extract text and clauses from uploaded documents and identify items for review. Legal-source and reviewer workflows support source review; Legal Copilot can help answer questions using available legal sources. These features provide assistance, not a legal decision. The platform also includes identity verification, privacy and security controls, notifications, moderation, audit, system-health, AI-usage, and evaluation tools.
+Agreement analysis can help extract text and clauses from uploaded documents and identify items for review. An admin review workflow (one admin drafts, another approves) controls which legal sources are used; Legal Copilot can help answer questions using available legal sources. These features provide assistance, not a legal decision. The platform also includes identity verification, privacy and security controls, notifications, moderation, audit, system-health, AI-usage, and evaluation tools.
 
 Features that depend on third-party integrations—such as AI generation, email delivery, or private file storage—require their respective configuration. See [Configuration](#configuration) for details.
 
@@ -62,8 +62,7 @@ The application has role-aware experiences for:
 
 - **Renter** — discover and compare properties, save searches, request viewings, and manage tenancy-related records.
 - **Landlord** — create and manage listings, respond to inquiries and viewing requests, and participate in tenancy workflows.
-- **Legal reviewer** — review legal sources and participate in legal and agreement-related workflows.
-- **Platform administrator** — manage moderation, verification, users, security, platform settings, audit records, and AI evaluation.
+- **Platform administrator** — manage moderation, verification, users, security, platform settings, audit records, the legal-source review workflow, AI oversight, and AI evaluation.
 
 The frontend provides role-aware navigation and page access. The backend is the authority for authentication, authorization, and access to protected data.
 
@@ -92,7 +91,7 @@ The frontend and backend include workflows across these connected areas:
 11. Evidence graph and evidence reports
 12. Condition reports and maintenance requests
 13. Landlord listing and workspace flows
-14. Legal reviewer workspace
+14. Legal-source review and AI oversight (admin)
 15. Profile, verification, privacy, and security
 16. Administration, audit, and moderation
 17. AI usage monitoring and evaluation
@@ -376,7 +375,8 @@ Run each command from `web/`.
 | `npm run backup` | Back up the database to R2 now. |
 | `npm run restore-backup` | List or restore backups. |
 | `npm run eval` | AI evaluation (see [AI features and evaluation](#ai-features-and-evaluation)). |
-| `npm run import-legal-sources` | Load `legal-corpus/*.json` as draft legal sources for legal review (see [web/legal-corpus/README.md](web/legal-corpus/README.md)). |
+| `npm run import-legal-sources` | Load `legal-corpus/*.json` as draft legal sources for another admin to review (see [web/legal-corpus/README.md](web/legal-corpus/README.md)). |
+| `npm run remove-legal-reviewers` | One-off migration for databases created before the legal reviewer role was removed: previews the changes, and with `-- --confirm` turns reviewer accounts into renter accounts and clears their leftover access. |
 | `npm run seed-listings` | Add 20 realistic, published Bangladeshi listings with photos (see [Preparing a demo](#preparing-a-demo)). `-- --dry-run` validates only; `-- --confirm --reset` replaces an earlier seed. |
 | `npm run seed-demo-data` | Prepare demo accounts: profiles, a landlord with listings, and a renter with saved homes, inquiries, viewings, notifications and a review. `-- --remove` deletes one renter's demo records. |
 | `npm run seed-demo` | Create the synthetic `[DEMO]` dispute scenario for two existing demo accounts. |
@@ -404,8 +404,7 @@ Routes live in `web/src/app/` in three route groups. The group name in parenthes
 | `(workspace)`: renter | `/renter`, `/saved`, `/saved-searches`, `/recommendations`, `/inquiries`, `/viewings` |
 | `(workspace)`: landlord | `/listings`, `/listings/new`, `/listings/[id]/edit`, `/listings/[id]/media`, `/listings/[id]/claims`, `/listings/viewings`, `/listings/warnings` |
 | `(workspace)`: tenancy | `/agreements`, `/agreements/[agreementId]` with `/documents`, `/clauses`, `/risks`, `/evidence`, `/condition` (and `/condition/compare`), `/maintenance`, `/cases`; `/cases/[caseId]`; `/risk-sentinel` |
-| `(workspace)`: legal reviewer | `/legal-review`, `/legal-review/ai-oversight`, `/legal-review/ai-evaluations` |
-| `(workspace)`: admin | `/admin` with `/users`, `/verifications`, `/moderation`, `/appeals`, `/reviewers`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-evaluations` |
+| `(workspace)`: admin | `/admin` with `/users`, `/verifications`, `/moderation`, `/appeals`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-oversight`, `/ai-evaluations` |
 
 Workspace navigation is role-aware (`web/src/nav.js`). Frontend route checks only shape navigation; the API enforces access.
 
@@ -420,8 +419,8 @@ All routes are under `/api/v1`. The health check is `GET /api/v1/health`; `GET /
 | Renter workflows | `/saved-properties`, `/saved-searches`, `/renter-preferences`, `/recommendations`, `/matching`, `/inquiries`, `/viewings` |
 | Landlord workspace | `/landlord/dashboard` |
 | Tenancy and evidence | `/tenancy`, `/evidence-graph`, `/uploads` |
-| Legal | `/legal-sources`, `/legal-review`, `/copilot` |
-| Administration | `/admin/dashboard`, `/admin/moderation`, `/admin/audit-logs`, `/admin/users`, `/admin/trust-approval`, `/admin/privacy`, `/admin/ai-evaluations`, `/admin/verifications`, `/admin/system`, `/admin/legal-sources`, `/admin/security`, `/admin` (platform settings), `/review-moderation` |
+| Legal | `/legal-sources`, `/copilot` |
+| Administration | `/admin/dashboard`, `/admin/moderation`, `/admin/audit-logs`, `/admin/users`, `/admin/trust-approval`, `/admin/privacy`, `/admin/ai-evaluations`, `/admin/ai-oversight`, `/admin/verifications`, `/admin/system`, `/admin/legal-sources`, `/admin/security`, `/admin` (platform settings), `/review-moderation` |
 | Public platform info | `GET /platform`, `GET /platform/privacy-policy` |
 
 Responses are JSON with a `success` flag. Errors include a `message`, and some include a machine-readable `code` such as `SESSION_REVOKED`, `PERMISSION_DISABLED`, or `CSRF_CHECK_FAILED`.
@@ -612,7 +611,7 @@ AI features run on Claude and are optional. When `ANTHROPIC_API_KEY` is missing,
 - **Legal Copilot:** answers questions using the stored legal sources, with citations. Retrieval handles English and Bangla, including English questions about Bangla statutes, through a glossary of statutory terms. `web/legal-corpus/` holds the official text of the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
 - **Evidence graph and Risk Sentinel:** maintenance requests, condition records and the listing are compared with the agreement and payments. Conflicts show every value with its source; participants can mark a flag resolved or not an issue with a reason. `/risk-sentinel` lists open items across agreements.
 - **Recommendation ranking:** AI ranking of a renter's shortlist, alongside the explainable rule-based match scores.
-- **Oversight:** AI usage and cost are recorded (`AIUsageEvent`). Legal reviewers and admins can review AI output.
+- **Oversight:** AI usage and cost are recorded (`AIUsageEvent`). Admins review reported Copilot answers and AI evaluation results.
 
 AI output is assistance and must be checked against the source documents; it is not legal advice.
 
@@ -639,7 +638,7 @@ The demo uses one synthetic dispute and the real legal corpus. Run these from `w
    npm run import-legal-sources -- --as admin@example.com --submit legal-corpus/*.json
    ```
 
-   A legal reviewer then compares each source with the official page and approves it under **Legal review → Legal sources**. The person who imported a source can't approve it. Until approval, Legal Copilot and contract-risk findings don't use it.
+   Another admin then compares each source with the official page and approves it under **Admin → Legal sources**. The admin who imported a source can't approve it, so this needs two admin accounts. Until approval, Legal Copilot and contract-risk findings don't use it.
 2. **Demo listings.** Add 20 realistic listings (Dhaka, Chattogram and Sylhet) with two photos each, uploaded to R2 under `seed/`:
 
    ```bash
@@ -669,7 +668,7 @@ All demo names, places and amounts are invented. Don't seed a database that hold
 
 ## Data, privacy, and AI
 
-- Firebase ID tokens authenticate renters, landlords, and legal reviewers; administrators use password sign-in with an httpOnly session cookie. The API applies role and resource-level checks.
+- Firebase ID tokens authenticate renters and landlords; administrators use password sign-in with an httpOnly session cookie. The API applies role and resource-level checks.
 - Tenancy information and evidence are treated as sensitive. Private uploads use short-lived signed URLs when object storage is configured, and the API checks that each uploaded file's contents match its declared type.
 - Identity numbers and dates of birth are encrypted at rest when `FIELD_ENCRYPTION_KEY` is set, and access to sensitive tenancy records is logged.
 - Users can export their data, request deletion of documents, and delete their account from **Settings**. Retention jobs remove expired material.
@@ -681,7 +680,7 @@ All demo names, places and amounts are invented. Don't seed a database that hold
 ## Security
 
 **Sessions**
-- Renters, landlords, and legal reviewers authenticate with Firebase ID tokens.
+- Renters and landlords authenticate with Firebase ID tokens.
 - Admins authenticate only with an httpOnly, SameSite session cookie, which is `Secure` in production. An admin token sent any other way is refused.
 - Admin passwords are stored as salted scrypt hashes and compared in constant time. An unknown email takes as long to reject as a wrong password. Setup links are single-use and stored hashed.
 
@@ -747,7 +746,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 - **Cloudflare R2 → bucket → CORS policy** allows the app's origin with `GET` and `PUT`, so browsers can upload.
 - **Resend**: in test mode (`EMAIL_FROM=onboarding@resend.dev`) emails reach only the Resend account owner. Verify a domain and send from an address on it.
 - **Check the deployment**: open `/api/v1/health/status`. Anything with `"ok": false` comes with a hint, such as a wrong database password or an unreadable Firebase key.
-- **Data**: a new database needs an admin (`npm run create-admin`) and the legal corpus imported and approved by a legal reviewer (see [Preparing a demo](#preparing-a-demo)).
+- **Data**: a database created before the legal reviewer role was removed needs `npm run remove-legal-reviewers -- --confirm` once. A new database needs an admin (`npm run create-admin`) and the legal corpus imported by one admin and approved by another (see [Preparing a demo](#preparing-a-demo)).
 - **Secrets that were ever shared** (in chats, screenshots or messages) should be rotated: the database password and the Anthropic, Resend and R2 keys. Changing `ADMIN_JWT_SECRET` signs everyone out.
 
 ## Testing
@@ -764,7 +763,7 @@ Unit tests use Node's built-in test runner and replace database and storage call
 
 ### Full feature test (20 November 2026)
 
-This test ran when the AI features used Groq; they now run on Claude, and the Groq limits noted below no longer apply.
+This test ran when the AI features used Groq and Neve still had a legal reviewer role. The AI features now run on Claude, so the Groq limits noted below no longer apply; the legal reviewer role has been removed (admins now approve legal sources and oversee AI), so the reviewer steps below describe the old behaviour.
 
 Every feature was exercised through the running app (`npm run dev`) against a **local MongoDB**, with live Firebase, Cloudflare R2 and Groq, using four test accounts: renter, landlord, legal reviewer and admin. Nothing touched the live database.
 
@@ -838,7 +837,7 @@ Not yet verified: the full live (model-backed) evaluation, which costs money, an
 | Upload fails with "contents don't match its type" | The file isn't really the format it claims, for example a renamed HEIC or HTML file. Convert it and upload again. |
 | Uploads or AI features are unavailable | The optional R2 settings or `ANTHROPIC_API_KEY`. |
 | AI features say they are busy (`503`) | Claude returned a rate limit (`429`) or overload (`529`). Wait a moment and try again; for sustained use, check your Anthropic account's rate limits. |
-| Legal Copilot finds no sources | The legal sources are imported but not approved yet. A legal reviewer must approve them (see [Preparing a demo](#preparing-a-demo)). |
+| Legal Copilot finds no sources | The legal sources are imported but not approved yet. A second admin must approve them (see [Preparing a demo](#preparing-a-demo)). |
 | Emails aren't sent | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, and `EMAIL_FROM` must all be set. |
 | Nearby places or travel times fail | The public Overpass and OSRM services can be slow or rate-limited. List fallback servers in `OVERPASS_API_URL`, or point the routing URLs at your own instances. |
 

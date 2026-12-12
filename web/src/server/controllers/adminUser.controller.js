@@ -56,15 +56,13 @@ export async function listUsers(req, res, next) {
 }
 
 const ROLE_NOTICES = {
-    grant_reviewer: ["You are now a legal reviewer", "Renters and landlords can now share dispute cases with you for review."],
-    revoke_reviewer: ["Your legal reviewer access has ended", "Your account is back to a renter account. Cases shared with you are no longer accessible."],
     make_landlord: ["Your account is now a landlord account", "An admin changed your role. You can now list and manage properties."],
     make_renter: ["Your account is now a renter account", "An admin changed your role. You can search for homes, but can no longer list properties."],
 };
 
 // PATCH /api/v1/admin/users/:userId/role
-// { action: "grant_reviewer" | "revoke_reviewer" | "make_landlord" | "make_renter" }
-export async function changeReviewerRole(req, res, next) {
+// { action: "make_landlord" | "make_renter" }
+export async function changeUserRole(req, res, next) {
     try {
         const { userId } = req.params;
         if (!mongoose.isValidObjectId(userId)) {
@@ -73,7 +71,7 @@ export async function changeReviewerRole(req, res, next) {
         const action = req.body?.action;
         const target = await User.findById(userId);
         const isAgreementParty =
-            ["grant_reviewer", "make_landlord", "make_renter"].includes(action) && target
+            ["make_landlord", "make_renter"].includes(action) && target
                 ? Boolean(await TenancyAgreement.exists({
                     $or: [{ renter: target._id }, { landlord: target._id }],
                 }))

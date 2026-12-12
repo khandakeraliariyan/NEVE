@@ -174,8 +174,9 @@ function RunDetail({ runId }) {
     );
 }
 
-// readOnly: legal reviewers see results but can't record runs.
-export default function AIEvaluations({ readOnly = false, basePath = "/admin/ai-evaluations" }) {
+const basePath = "/admin/ai-evaluations";
+
+export default function AIEvaluations() {
     const { runId } = useParams();
     const router = useRouter();
     const [task, setTask] = useState("");
@@ -192,10 +193,10 @@ export default function AIEvaluations({ readOnly = false, basePath = "/admin/ai-
                 eyebrow="AI reliability"
                 title="AI evaluation benchmarks"
                 description="Record and compare benchmark results for AI tasks evaluated outside Neve: OCR, extraction, evidence linking, citations and suspicious-listing detection."
-                actions={!readOnly && !submitting && <Button onClick={() => setSubmitting(true)}>+ Record a run</Button>}
+                actions={!submitting && <Button onClick={() => setSubmitting(true)}>+ Record a run</Button>}
             />
 
-            {!readOnly && submitting && (
+            {submitting && (
                 <Card className="mb-6">
                     <h2 className="mb-1 text-xl">Record an evaluation run</h2>
                     <p className="mb-4 text-sm text-muted">Use only consented or synthetic benchmark data. Case IDs are hashed before storage.</p>

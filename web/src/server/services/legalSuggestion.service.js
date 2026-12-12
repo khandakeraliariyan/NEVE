@@ -190,7 +190,7 @@ export async function suggestLegalSourcesForAgreement(agreementId, { actorId = n
         .select("sourceKey version title citation jurisdiction sourceUrl reviewedAt sections")
         .lean();
     if (!sources.length) {
-        return { suggested: 0, reason: `No legal sources for ${agreement.jurisdiction} have been approved by a legal reviewer yet.` };
+        return { suggested: 0, reason: `No legal sources for ${agreement.jurisdiction} have been approved yet.` };
     }
 
     const [existing, linked] = await Promise.all([

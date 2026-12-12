@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { sendEmailVerification } from "firebase/auth";
 import { api, uploadFile } from "../../lib/api";
 import { auth } from "../../lib/firebase";
@@ -12,8 +11,7 @@ import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Field, Loading, PageH
 
 const IDENTITY_DOCS = ["national_id", "passport", "driving_licence", "birth_certificate"];
 const OWNERSHIP_DOCS = ["title_deed", "mutation_record", "utility_bill", "holding_tax_receipt", "management_authorisation", "other"];
-const CREDENTIAL_DOCS = ["bar_enrolment_certificate", "practising_certificate", "other_credential"];
-const DOCS = { identity: IDENTITY_DOCS, ownership: OWNERSHIP_DOCS, credential: CREDENTIAL_DOCS };
+const DOCS = { identity: IDENTITY_DOCS, ownership: OWNERSHIP_DOCS };
 // These documents need their number, which is stored encrypted.
 const NUMBERED = ["national_id", "passport"];
 const NUMBER_HINTS = {
@@ -87,7 +85,6 @@ function SubmitForm({ type, properties, onDone }) {
                 {
                     identity: "Identity documents submitted. An admin will review them.",
                     ownership: "Ownership documents submitted. An admin will review them.",
-                    credential: "Credential documents submitted. An admin will review them.",
                 }[type]
             );
         } catch (err) {
@@ -153,7 +150,6 @@ function SubmitForm({ type, properties, onDone }) {
 export default function Verification() {
     const { role } = useAuth();
     const isLandlord = role === "landlord";
-    const isReviewer = role === "legal_reviewer";
     const me = useApi(() => api.get("/verification/me"), []);
     const requests = useApi(() => api.get("/verification/requests"), []);
     const properties = useApi(
@@ -169,7 +165,6 @@ export default function Verification() {
     const list = requests.data?.data ?? [];
     const myProperties = properties.data?.properties ?? [];
     const identityStatus = v.identity?.status ?? "unverified";
-    const credentialStatus = v.credential?.status ?? "unverified";
     const identityDocument = me.data?.data?.identityDocument;
 
     function reloadAll() {
@@ -234,46 +229,18 @@ export default function Verification() {
                             </Button>
                         )}
                     </CheckRow>
-                    {!isReviewer && (
-                        <CheckRow title="Identity" status={identityStatus} at={v.identity?.verifiedAt}>
-                            {identityDocument?.maskedNumber && (
-                                <span className="text-xs text-muted">
-                                    {label(identityDocument.documentType)} {identityDocument.maskedNumber}
-                                </span>
-                            )}
-                            {["unverified", "rejected"].includes(identityStatus) && (
-                                <Button variant="outline" onClick={() => setOpen(open === "identity" ? null : "identity")}>
-                                    {identityStatus === "rejected" ? "Submit again" : "Verify identity"}
-                                </Button>
-                            )}
-                        </CheckRow>
-                    )}
-                    {isReviewer && (
-                        <CheckRow title="Professional credentials" status={credentialStatus} at={v.credential?.verifiedAt}>
-                            {["unverified", "rejected"].includes(credentialStatus) && (
-                                <Button variant="outline" onClick={() => setOpen(open === "credential" ? null : "credential")}>
-                                    {credentialStatus === "rejected" ? "Submit again" : "Verify credentials"}
-                                </Button>
-                            )}
-                        </CheckRow>
-                    )}
-                    {open === "credential" && (
-                        <>
-                            <p className="mt-3 text-xs text-muted">
-                                Add your Bar Council enrolment number in <Link href="/settings" className="text-forest underline">Settings</Link> first; the admin checks
-                                these documents against it.
-                            </p>
-                            <SubmitForm
-                                type="credential"
-                                properties={[]}
-                                onDone={(text) => {
-                                    setOpen(null);
-                                    setMessage(text);
-                                    reloadAll();
-                                }}
-                            />
-                        </>
-                    )}
+                    <CheckRow title="Identity" status={identityStatus} at={v.identity?.verifiedAt}>
+                        {identityDocument?.maskedNumber && (
+                            <span className="text-xs text-muted">
+                                {label(identityDocument.documentType)} {identityDocument.maskedNumber}
+                            </span>
+                        )}
+                        {["unverified", "rejected"].includes(identityStatus) && (
+                            <Button variant="outline" onClick={() => setOpen(open === "identity" ? null : "identity")}>
+                                {identityStatus === "rejected" ? "Submit again" : "Verify identity"}
+                            </Button>
+                        )}
+                    </CheckRow>
                     {open === "identity" && (
                         <SubmitForm
                             type="identity"

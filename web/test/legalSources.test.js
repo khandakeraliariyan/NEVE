@@ -35,23 +35,21 @@ test("validates a draft and normalizes its key", () => {
     assert.deepEqual(validateLegalSourceInput({ title: "New title" }, { partial: true }).value, { title: "New title" });
 });
 
-test("the review workflow allows only the right person at the right step", () => {
+test("only admins move sources through the review workflow, one step at a time", () => {
     const admin = { role: "admin" };
-    const reviewer = { role: "legal_reviewer" };
+    const renter = { role: "renter" };
     assert.equal(checkTransition({ status: "draft" }, "submit", admin).value.to, "in_review");
-    assert.equal(checkTransition({ status: "draft" }, "approve", reviewer).status, 409);
-    assert.equal(checkTransition({ status: "in_review" }, "approve", admin).status, 403);
-    assert.equal(checkTransition({ status: "in_review" }, "approve", reviewer).value.to, "approved");
-    assert.equal(checkTransition({ status: "in_review" }, "request_changes", reviewer).value.to, "draft");
+    assert.equal(checkTransition({ status: "draft" }, "approve", admin).status, 409);
+    assert.equal(checkTransition({ status: "in_review" }, "approve", admin).value.to, "approved");
+    assert.equal(checkTransition({ status: "in_review" }, "request_changes", admin).value.to, "draft");
+    assert.equal(checkTransition({ status: "in_review" }, "reject", admin).value.to, "rejected");
     assert.equal(checkTransition({ status: "approved" }, "retire", admin).value.to, "retired");
     assert.equal(checkTransition({ status: "retired" }, "submit", admin).status, 409);
+    assert.equal(checkTransition({ status: "rejected" }, "approve", admin).status, 409);
     assert.equal(checkTransition({ status: "draft" }, "publish", admin).status, 400);
-    // Reviewers can draft and submit too, and reject or retire sources.
-    assert.equal(checkTransition({ status: "draft" }, "submit", reviewer).value.to, "in_review");
-    assert.equal(checkTransition({ status: "in_review" }, "reject", reviewer).value.to, "rejected");
-    assert.equal(checkTransition({ status: "in_review" }, "reject", admin).status, 403);
-    assert.equal(checkTransition({ status: "rejected" }, "approve", reviewer).status, 409);
-    assert.equal(checkTransition({ status: "approved" }, "retire", reviewer).value.to, "retired");
+    // The removed reviewer role, and everyone else, is refused.
+    assert.equal(checkTransition({ status: "in_review" }, "approve", { role: "legal_reviewer" }).status, 403);
+    assert.equal(checkTransition({ status: "draft" }, "submit", renter).status, 403);
 });
 
 test("flags need a known reason and a note", async () => {

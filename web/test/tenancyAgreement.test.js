@@ -8,24 +8,15 @@ import { isAgreementParticipant } from "../src/server/services/tenancyAgreement.
 
 const objectId = () => new mongoose.Types.ObjectId();
 
-test("agreement visibility is limited to its participants and active shares", () => {
+test("only the renter and landlord take part in an agreement, even with old reviewer shares", () => {
     const renter = objectId();
     const landlord = objectId();
-    const reviewer = objectId();
-    const revokedReviewer = objectId();
-    const agreement = {
-        renter,
-        landlord,
-        sharedWith: [
-            { user: reviewer, revokedAt: null },
-            { user: revokedReviewer, revokedAt: new Date() },
-        ],
-    };
+    const formerReviewer = objectId();
+    const agreement = { renter, landlord, sharedWith: [{ user: formerReviewer, revokedAt: null }] };
 
     assert.equal(isAgreementParticipant(agreement, renter), true);
     assert.equal(isAgreementParticipant(agreement, landlord), true);
-    assert.equal(isAgreementParticipant(agreement, reviewer), true);
-    assert.equal(isAgreementParticipant(agreement, revokedReviewer), false);
+    assert.equal(isAgreementParticipant(agreement, formerReviewer), false);
     assert.equal(isAgreementParticipant(agreement, objectId()), false);
 });
 

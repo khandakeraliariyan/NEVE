@@ -36,7 +36,7 @@ const rewriteSuggestionSchema = new mongoose.Schema(
             ],
             default: [],
         },
-        // A legal reviewer the agreement is shared with can assess it.
+        // Assessments by the removed legal reviewer role; kept as history.
         reviewerAssessments: {
             type: [
                 {

@@ -38,7 +38,7 @@ function caseFixture() {
 
 test("a party's report includes their own drafts but not the other party's", () => {
     const tenancyCase = caseFixture();
-    tenancyCase.statements = visibleStatements(tenancyCase.statements, renter._id, false);
+    tenancyCase.statements = visibleStatements(tenancyCase.statements, renter._id);
     const report = buildCaseReport({ tenancyCase, viewerId: renter._id });
 
     assert.equal(report.statements.length, 2);
@@ -54,21 +54,21 @@ test("a party's report includes their own drafts but not the other party's", () 
     assert.equal(order[0], "Case opened.");
     assert.ok(order.indexOf("Evidence withdrawn: old.pdf.") > order.indexOf("Evidence added: old.pdf."));
     assert.ok(order.some((text) => text.startsWith("The renter shared a statement")));
+    // Older cases keep their legal reviewer notes as history.
     assert.equal(order.at(-1), "Legal reviewer added a note.");
 });
 
-test("a shared reviewer's report has only shared statements and current evidence", () => {
+test("someone outside the case sees only shared statements", () => {
     const tenancyCase = caseFixture();
-    tenancyCase.statements = visibleStatements(tenancyCase.statements, id(), true);
-    const report = buildCaseReport({ tenancyCase, viewerId: id(), isSharedReviewer: true });
+    tenancyCase.statements = visibleStatements(tenancyCase.statements, id());
+    const report = buildCaseReport({ tenancyCase, viewerId: id() });
     assert.deepEqual(report.statements.map((s) => s.body), ["I left the flat clean."]);
-    assert.deepEqual(report.evidence.map((file) => file.name), ["move-out.jpg"]);
-    assert.equal(report.scope.viewer, "shared_reviewer");
+    assert.equal(report.scope.viewer, "party");
 });
 
 test("the case report renders as a PDF", () => {
     const tenancyCase = caseFixture();
-    tenancyCase.statements = visibleStatements(tenancyCase.statements, renter._id, false);
+    tenancyCase.statements = visibleStatements(tenancyCase.statements, renter._id);
     const report = buildCaseReport({
         tenancyCase,
         viewerId: renter._id,

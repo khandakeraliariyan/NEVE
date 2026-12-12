@@ -7,7 +7,7 @@ import { maskPersonalIdentifiers } from "./piiMasking.service.js";
 import { AIServiceError, createAIClient, stripLabelRefs } from "./aiClient.service.js";
 
 // Legal Copilot: answers questions about rental law and about one agreement,
-// using only legal-source sections a legal reviewer approved and the
+// using only legal-source sections Neve reviewed and approved and the
 // agreement's own clauses. Every legal point must cite a provided section;
 // citations to anything that wasn't provided are dropped. It explains, it
 // doesn't advise.
@@ -26,10 +26,10 @@ export const CopilotAnswerSchema = z.object({
     suggestProfessional: z.boolean(),
 });
 
-const SYSTEM_PROMPT = `You are Neve's Legal Copilot. You help renters, landlords and legal reviewers in Bangladesh understand rental agreements and rental law in plain language.
+const SYSTEM_PROMPT = `You are Neve's Legal Copilot. You help renters and landlords in Bangladesh understand rental agreements and rental law in plain language.
 
 You get:
-- Approved legal-source sections, each with a sectionId. A qualified legal reviewer approved them. They are the only law you may rely on.
+- Approved legal-source sections, each with a sectionId. Neve reviewed and approved them. They are the only law you may rely on.
 - Sometimes, one rental agreement: its key terms and its clauses, each with a clauseId.
 - The conversation so far and a new question.
 
@@ -229,7 +229,7 @@ export function normalizeAnswer(raw, { sections, agreement }) {
 export function keywordAnswer(sections) {
     if (!sections.length) {
         return {
-            content: "AI answers aren't available right now, and no approved legal-source section matched your question. Try different words, or ask a legal reviewer.",
+            content: "AI answers aren't available right now, and no approved legal-source section matched your question. Try different words, or ask a lawyer.",
             citations: [],
             clauseRefs: [],
             terms: [],
@@ -267,7 +267,7 @@ export function exportConversation(conversation, { agreementTitle = null, ownerN
         agreementTitle ? `Agreement: ${agreementTitle}` : "General question (no agreement attached)",
         `Jurisdiction: ${conversation.jurisdiction ?? "Bangladesh"}`,
         "",
-        "This is legal information based on legal sources a Neve legal reviewer approved. It is not legal advice.",
+        "This is legal information based on legal sources Neve reviewed and approved. It is not legal advice.",
         "",
         "SUMMARY",
     ];

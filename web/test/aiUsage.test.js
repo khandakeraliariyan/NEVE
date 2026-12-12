@@ -99,7 +99,7 @@ test("admin overview reports users, tenancies, verification and AI summaries", a
     const res = response();
     await getAdminOverview({}, res, (error) => { throw error; });
     const data = res.body.data;
-    assert.deepEqual(data.users, { total: 9, byRole: { renter: 5, landlord: 3, legal_reviewer: 0, admin: 1 }, suspended: 2 });
+    assert.deepEqual(data.users, { total: 9, byRole: { renter: 5, landlord: 3, admin: 1 }, suspended: 2 });
     assert.deepEqual(data.tenancies, { active: 5, disputed: 1, draft: 0, archived: 2 });
     assert.deepEqual(data.verification.pending, { identity: 2, ownership: 0, credential: 0 });
     assert.deepEqual(data.verification.decidedLast30Days, { approved: 6, rejected: 0 });

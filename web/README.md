@@ -1,6 +1,6 @@
 # NEVE app
 
-The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`). Its core is legal intelligence for tenancies: agreement risk checks (ContractMind), Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel. The landing page and the renter and landlord menus lead with these. It also provides public property discovery, and authenticated workflows for renters, landlords, legal reviewers, and administrators. The API is responsible for authorization and business rules.
+The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`). Its core is legal intelligence for tenancies: agreement risk checks (ContractMind), Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel. The landing page and the renter and landlord menus lead with these. It also provides public property discovery, and authenticated workflows for renters, landlords, and administrators. The API is responsible for authorization and business rules.
 
 ## Requirements
 
@@ -87,8 +87,7 @@ Routes live in `src/app/` in three route groups. The group name in parentheses d
 | `(workspace)`: renter | `/renter`, `/saved`, `/saved-searches`, `/recommendations`, `/inquiries`, `/viewings` |
 | `(workspace)`: landlord | `/listings`, `/listings/new`, `/listings/[id]/edit`, `/listings/[id]/media`, `/listings/[id]/claims`, `/listings/viewings`, `/listings/warnings` |
 | `(workspace)`: tenancy | `/agreements`, `/agreements/[agreementId]` with `/documents`, `/clauses`, `/risks`, `/evidence`, `/condition` (and `/condition/compare`), `/maintenance`, `/cases`; `/cases/[caseId]`; `/risk-sentinel` |
-| `(workspace)`: legal reviewer | `/legal-review`, `/legal-review/ai-oversight`, `/legal-review/ai-evaluations` |
-| `(workspace)`: admin | `/admin` with `/users`, `/verifications`, `/moderation`, `/appeals`, `/reviewers`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-evaluations` |
+| `(workspace)`: admin | `/admin` with `/users`, `/verifications`, `/moderation`, `/appeals`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-oversight`, `/ai-evaluations` |
 
 Workspace navigation is role-aware (see `src/nav.js`). Renters and landlords see a **Legal intelligence** group (Risk Sentinel, Legal Copilot, Legal library) right after the dashboard, then **Tenancy** (Agreements & evidence, Obligations & deadlines, invitations). The public menu starts with **Legal AI**, which links to the home page's `#legal-ai` section. Admins sign in with a password through the admin portal rather than Firebase; admin accounts are created with `npm run create-admin`.
 
@@ -98,7 +97,7 @@ Import the repository as one Vercel project with **Root Directory** `web`; `verc
 
 ## Integration notes
 
-- All API calls go through `src/lib/api.js`, to `/api/v1` on the same origin. Requests for signed-in renters, landlords, and legal reviewers carry a Firebase ID token in the `Authorization` header.
+- All API calls go through `src/lib/api.js`, to `/api/v1` on the same origin. Requests for signed-in renters and landlords carry a Firebase ID token in the `Authorization` header.
 - Admin sessions use an httpOnly cookie that the API sets at sign-in, so the session token is never available to page scripts. `src/lib/adminSession.js` remembers only when the session expires. Admin requests are sent with credentials and an `X-Neve-Admin: 1` header, which the API requires as CSRF protection. Signing out calls the API to clear the cookie.
 - Pages and API share one origin, so the admin cookie is first-party and there is no CORS.
 - Leaflet map components need a browser environment.

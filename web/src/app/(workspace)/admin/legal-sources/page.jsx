@@ -7,7 +7,7 @@ export const metadata = { title: "Legal sources" };
 export default function Page() {
     return (
         <RequireAuth roles={ROLES.ADMIN}>
-            <LegalSources mode="admin" />
+            <LegalSources />
         </RequireAuth>
     );
 }

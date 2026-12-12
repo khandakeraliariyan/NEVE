@@ -53,79 +53,6 @@ function NewCaseForm({ agreementId, onCreated, onCancel }) {
     );
 }
 
-function ReviewerShare({ caseData, onChange }) {
-    const [q, setQ] = useState("");
-    const [results, setResults] = useState(null);
-    const [error, setError] = useState(null);
-    const active = (caseData.sharedWith ?? []).filter((s) => !s.revokedAt);
-
-    async function act(action) {
-        setError(null);
-        try {
-            await action();
-            setResults(null);
-            setQ("");
-            onChange();
-        } catch (err) {
-            setError(err);
-        }
-    }
-
-    return (
-        <Card className="space-y-3 text-sm">
-            <p className="eyebrow">Neutral reviewer access</p>
-            <h2 className="text-lg">Legal reviewers</h2>
-            <p className="text-muted">Sharing a case gives read-only access to this case and its selected files only, not the whole agreement.</p>
-            {active.length === 0 ? (
-                <p className="text-muted">Not shared yet.</p>
-            ) : (
-                <ul className="space-y-1">
-                    {active.map((s) => (
-                        <li key={String(s.user?._id ?? s.user)} className="flex items-center justify-between rounded-lg bg-mist px-3 py-2">
-                            <span>
-                                {s.user?.displayName ?? "Reviewer"} <span className="text-xs text-muted">· since {dateTime(s.sharedAt)}</span>
-                            </span>
-                            <button type="button" className="text-xs text-rose-ink underline" onClick={() => act(() => api.del(`/tenancy/cases/${caseData._id}/shares/${s.user?._id ?? s.user}`))}>
-                                Revoke
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-            <form
-                className="flex gap-2"
-                onSubmit={async (e) => {
-                    e.preventDefault();
-                    setError(null);
-                    try {
-                        const payload = await api.get("/users/lookup", { type: "reviewer", q: q.trim() });
-                        setResults(payload.data ?? []);
-                    } catch (err) {
-                        setError(err);
-                    }
-                }}
-            >
-                <input className="field" placeholder="Find a reviewer by name" value={q} onChange={(e) => setQ(e.target.value)} />
-                <Button type="submit" variant="secondary" disabled={q.trim().length < 2}>
-                    Search
-                </Button>
-            </form>
-            {results?.length === 0 && <p className="text-muted">No reviewers match.</p>}
-            <ul className="divide-y divide-line">
-                {(results ?? []).map((u) => (
-                    <li key={u._id} className="flex items-center justify-between py-2">
-                        <span>
-                            {u.displayName} <span className="text-xs text-muted">· {label(u.role)}</span>
-                        </span>
-                        <Button onClick={() => act(() => api.post(`/tenancy/cases/${caseData._id}/shares`, { userId: u._id }))}>Share</Button>
-                    </li>
-                ))}
-            </ul>
-            <ErrorBox error={error} />
-        </Card>
-    );
-}
-
 function CaseDossier({ caseId, canManage }) {
     const detail = useApi(() => api.get(`/tenancy/cases/${caseId}`), [caseId]);
     const [error, setError] = useState(null);
@@ -221,7 +148,6 @@ function CaseDossier({ caseId, canManage }) {
                         Review evidence
                     </ButtonLink>
                 </Card>
-                {canManage && <ReviewerShare caseData={c} onChange={detail.reload} />}
             </aside>
         </div>
     );
@@ -247,7 +173,7 @@ export default function DisputeCases() {
             <PageHeader
                 eyebrow="Dispute support"
                 title="Dispute cases & dossiers"
-                description="Collect the records behind a disagreement and share them with a legal reviewer."
+                description="Collect the records behind a disagreement into one dossier you can download and share."
                 actions={isParticipant && !creating && <Button onClick={() => setCreating(true)}>+ Open new case</Button>}
             />
 

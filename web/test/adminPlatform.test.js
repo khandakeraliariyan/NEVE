@@ -109,11 +109,17 @@ test("a new admin gets no password and a one-time setup link", async () => {
 test("an email that already has an account isn't turned into staff here", async () => {
     mock.method(User, "findOne", () => ({ select: async () => ({ role: "renter", isActive: true, deletedAt: null }) }));
     const res = await run(createStaffAccount, {
-        body: { role: "legal_reviewer", email: "rina@example.com", displayName: "Rina" },
+        body: { role: "admin", email: "rina@example.com", displayName: "Rina" },
         neveUser: { _id: id(), role: "admin" },
     });
     assert.equal(res.statusCode, 409);
-    assert.match(res.body.message, /Legal reviewers page/);
+    assert.match(res.body.message, /already has a Neve renter account/);
+
+    const reviewer = await run(createStaffAccount, {
+        body: { role: "legal_reviewer", email: "new@example.com", displayName: "New" },
+        neveUser: { _id: id(), role: "admin" },
+    });
+    assert.equal(reviewer.statusCode, 400);
 });
 
 test("the setup link sets the admin's password once", async () => {

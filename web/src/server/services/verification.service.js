@@ -10,19 +10,14 @@ export const IDENTITY_DOCUMENT_TYPES = [
 // Document types whose number must be given (and is stored encrypted).
 export const NUMBERED_IDENTITY_DOCUMENTS = ["national_id", "passport"];
 
-export const CREDENTIAL_DOCUMENT_TYPES = [
-    "bar_enrolment_certificate",
-    "practising_certificate",
-    "other_credential",
-];
-
-export const VERIFICATION_TYPES = ["identity", "ownership", "credential"];
+// Older "credential" requests (from legal reviewer accounts) stay in the
+// database as history; new ones can no longer be made.
+export const VERIFICATION_TYPES = ["identity", "ownership"];
 
 // Who can ask for which check.
 export const VERIFICATION_ROLES = {
     identity: ["renter", "landlord"],
     ownership: ["landlord"],
-    credential: ["legal_reviewer"],
 };
 
 // Bangladesh NIDs have 10, 13 or 17 digits; passports 6-9 letters/digits.
@@ -72,12 +67,11 @@ export function validateVerificationSubmission(body = {}, now = new Date()) {
     const { type, documentType, documents, propertyId, note, idNumber, dateOfBirth } = body;
 
     if (!VERIFICATION_TYPES.includes(type)) {
-        return { error: "type must be identity, ownership or credential." };
+        return { error: "type must be identity or ownership." };
     }
     const allowedDocs = {
         identity: IDENTITY_DOCUMENT_TYPES,
         ownership: OWNERSHIP_DOCUMENT_TYPES,
-        credential: CREDENTIAL_DOCUMENT_TYPES,
     }[type];
     if (!allowedDocs.includes(documentType)) {
         return { error: `documentType must be one of: ${allowedDocs.join(", ")}.` };
@@ -163,9 +157,6 @@ export function publicVerificationSummary(user, property = null) {
         emailVerified: Boolean(verification.email?.verified),
         identityVerified: verification.identity?.status === "verified",
     };
-    if (user?.role === "legal_reviewer") {
-        summary.credentialVerified = verification.credential?.status === "verified";
-    }
     if (property) {
         summary.ownershipVerified = property.ownershipVerification?.status === "verified";
     }

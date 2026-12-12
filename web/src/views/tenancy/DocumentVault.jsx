@@ -384,7 +384,7 @@ export default function DocumentVault() {
                         ))}
                     </ul>
                     {isParticipant && <AddDocument agreementId={agreementId} onAdded={docs.reload} />}
-                    <Disclaimer title="Privacy">Private documents are visible only to you. Shared documents are visible to the other party and to any legal reviewer you shared this agreement with. Neve doesn&apos;t verify what documents say.</Disclaimer>
+                    <Disclaimer title="Privacy">Private documents are visible only to you. Shared documents are visible to the other party. Neve doesn&apos;t verify what documents say.</Disclaimer>
                 </div>
             </div>
         </div>

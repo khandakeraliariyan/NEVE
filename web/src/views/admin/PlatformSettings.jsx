@@ -18,9 +18,10 @@ function initialForm(data) {
         landlordSignupsOpen: data.landlordSignupsOpen,
         aiEnabled: data.integrations?.aiEnabled !== false,
         emailEnabled: data.integrations?.emailEnabled !== false,
-        copilotRoles: data.rolePermissions?.copilotRoles ?? ["renter", "landlord", "legal_reviewer"],
-        reviewersCanDraftSources: data.rolePermissions?.reviewersCanDraftSources !== false,
-        reviewersCanSeeAiEvaluations: data.rolePermissions?.reviewersCanSeeAiEvaluations !== false,
+        // Older settings may still list the removed legal_reviewer role.
+        copilotRoles: (data.rolePermissions?.copilotRoles ?? ["renter", "landlord"]).filter((role) =>
+            COPILOT_ROLES.some(([choice]) => choice === role)
+        ),
         landlordsCanInviteRenters: data.rolePermissions?.landlordsCanInviteRenters !== false,
         privacyPolicy: data.privacyPolicy?.text ?? "",
         ...Object.fromEntries(DATA_POLICIES.map(([key]) => [key, data.dataPolicies?.[key] ?? ""])),
@@ -40,7 +41,6 @@ const policyValue = (value) => (value === "" || value === null || value === unde
 const COPILOT_ROLES = [
     ["renter", "Renters"],
     ["landlord", "Landlords"],
-    ["legal_reviewer", "Legal reviewers"],
 ];
 
 function SettingsForm() {
@@ -78,8 +78,6 @@ function SettingsFields({ data, onSaved }) {
                 integrations: { aiEnabled: form.aiEnabled, emailEnabled: form.emailEnabled },
                 rolePermissions: {
                     copilotRoles: form.copilotRoles,
-                    reviewersCanDraftSources: form.reviewersCanDraftSources,
-                    reviewersCanSeeAiEvaluations: form.reviewersCanSeeAiEvaluations,
                     landlordsCanInviteRenters: form.landlordsCanInviteRenters,
                 },
                 privacyPolicy: { text: form.privacyPolicy.trim() },
@@ -173,14 +171,6 @@ function SettingsFields({ data, onSaved }) {
                         ))}
                     </div>
                 </div>
-                <label className="flex items-center gap-3 text-sm">
-                    <input type="checkbox" className="h-5 w-5 accent-forest" checked={form.reviewersCanDraftSources} onChange={set("reviewersCanDraftSources")} />
-                    Legal reviewers can draft and upload legal sources
-                </label>
-                <label className="flex items-center gap-3 text-sm">
-                    <input type="checkbox" className="h-5 w-5 accent-forest" checked={form.reviewersCanSeeAiEvaluations} onChange={set("reviewersCanSeeAiEvaluations")} />
-                    Legal reviewers can see AI evaluation results
-                </label>
                 <label className="flex items-center gap-3 text-sm">
                     <input type="checkbox" className="h-5 w-5 accent-forest" checked={form.landlordsCanInviteRenters} onChange={set("landlordsCanInviteRenters")} />
                     Landlords can invite renters to tenancy records

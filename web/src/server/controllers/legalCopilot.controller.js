@@ -25,7 +25,7 @@ const noStore = (res) => res.set("Cache-Control", "private, no-store");
 const inProgress = new Set();
 
 export const COPILOT_DISCLAIMER =
-    "Legal Copilot explains legal sources a Neve legal reviewer approved and the clauses of your agreement. It is legal information, not legal advice, and it doesn't decide disputes.";
+    "Legal Copilot explains legal sources Neve reviewed and approved and the clauses of your agreement. It is legal information, not legal advice, and it doesn't decide disputes.";
 
 async function loadAgreement(req, agreementId) {
     if (!agreementId) return { agreement: null };
@@ -184,7 +184,7 @@ export async function askQuestion(req, res, next) {
 }
 
 // PATCH /api/v1/copilot/conversations/:conversationId/messages/:messageId/report  { reason }
-// Reports an answer as wrong or misleading for legal reviewers to check.
+// Reports an answer as wrong or misleading for an admin to check.
 export async function reportAnswer(req, res, next) {
     try {
         const reason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
@@ -196,7 +196,7 @@ export async function reportAnswer(req, res, next) {
         message.report = { reason, reportedAt: new Date() };
         await conversation.save();
         await notifyCopilotAnswerReported({ actorId: userId(req) });
-        return res.json({ success: true, data: message, message: "Thanks. A legal reviewer will look at this answer." });
+        return res.json({ success: true, data: message, message: "Thanks. Neve's team will look at this answer." });
     } catch (error) {
         next(error);
     }
@@ -229,10 +229,10 @@ export async function getCitedSection(req, res, next) {
     }
 }
 
-// --- Legal reviewer oversight ---------------------------------------------------
+// --- Admin oversight ---------------------------------------------------
 
-// GET /api/v1/legal-review/copilot/reports?status=open|reviewed
-// Reported answers with the question that led to them. Reviewers see no
+// GET /api/v1/admin/ai-oversight/copilot/reports?status=open|reviewed
+// Reported answers with the question that led to them. Admins see no
 // names, agreement or other messages, and personal identifiers are masked.
 export async function listReportedAnswers(req, res, next) {
     try {
@@ -274,7 +274,7 @@ export async function listReportedAnswers(req, res, next) {
     }
 }
 
-// PATCH /api/v1/legal-review/copilot/reports/:conversationId/:messageId  { verdict, note }
+// PATCH /api/v1/admin/ai-oversight/copilot/reports/:conversationId/:messageId  { verdict, note }
 export async function reviewReportedAnswer(req, res, next) {
     try {
         const { verdict } = req.body ?? {};
@@ -294,9 +294,9 @@ export async function reviewReportedAnswer(req, res, next) {
     }
 }
 
-// GET /api/v1/legal-review/copilot/quality?days=30
+// GET /api/v1/admin/ai-oversight/copilot/quality?days=30
 // Counts only: how answers were grounded, how many were reported, and the
-// reviewers' verdicts. No conversation content.
+// admins' verdicts. No conversation content.
 export async function copilotQualitySummary(req, res, next) {
     try {
         const days = Math.min(365, Math.max(1, Number(req.query.days ?? 30) || 30));

@@ -27,7 +27,7 @@ function ReportedAnswer({ item, onReviewed }) {
         setBusy(true);
         setError(null);
         try {
-            await api.patch(`/legal-review/copilot/reports/${item.conversationId}/${item.messageId}`, { verdict, note: note.trim() });
+            await api.patch(`/admin/ai-oversight/copilot/reports/${item.conversationId}/${item.messageId}`, { verdict, note: note.trim() });
             await onReviewed();
         } catch (err) {
             setError(err);
@@ -87,13 +87,13 @@ function ReportedAnswer({ item, onReviewed }) {
     );
 }
 
-// Legal reviewers check the quality of Legal Copilot: reported answers and
+// Admins check the quality of Legal Copilot: reported answers and
 // overall grounding. They see no names or agreement text.
 export default function AiOversight() {
     const [tab, setTab] = useState("open");
     const [days, setDays] = useState(30);
-    const reports = useApi(() => api.get("/legal-review/copilot/reports", { status: tab }), [tab]);
-    const quality = useApi(() => api.get("/legal-review/copilot/quality", { days }), [days]);
+    const reports = useApi(() => api.get("/admin/ai-oversight/copilot/reports", { status: tab }), [tab]);
+    const quality = useApi(() => api.get("/admin/ai-oversight/copilot/quality", { days }), [days]);
     const q = quality.data?.data;
     const items = reports.data?.data ?? [];
     const share = (n) => (q?.answers ? percent(n / q.answers) : "–");
@@ -124,7 +124,7 @@ export default function AiOversight() {
             </div>
             {q?.verdicts && Object.keys(q.verdicts).length > 0 && (
                 <Card className="mb-6 text-sm">
-                    <p className="eyebrow mb-2">Reviewer verdicts in this period</p>
+                    <p className="eyebrow mb-2">Review verdicts in this period</p>
                     <div className="flex flex-wrap gap-2">
                         {Object.entries(q.verdicts).map(([verdict, count]) => (
                             <Badge key={verdict} tone={verdict === "accurate" ? "green" : "amber"}>

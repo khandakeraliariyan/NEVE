@@ -3,7 +3,7 @@ import { defineModel } from "./defineModel.js";
 
 // The latest contract-risk analysis of one agreement. Findings are
 // prompts for the parties to check wording, never verdicts that a clause is
-// unlawful. Each finding keeps the parties' and reviewers' responses across
+// unlawful. Each finding keeps the parties' responses (and older reviewer notes) across
 // re-runs (matched by its key).
 
 export const RISK_TYPES = [

@@ -19,7 +19,6 @@ router.use(
     allowRoles(
         "renter",
         "landlord",
-        "legal_reviewer",
         "admin"
     )
 );

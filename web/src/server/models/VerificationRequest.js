@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 import { defineModel } from "./defineModel.js";
 
-// An identity, property-ownership or legal-reviewer credential verification
+// An identity or property-ownership verification (older records may also be
+// legal-reviewer credential checks)
 // that an admin reviews from private documents. Neve records the review outcome; it never decides
 // verification automatically.
 const verificationRequestSchema = new mongoose.Schema(
@@ -78,7 +79,7 @@ const verificationRequestSchema = new mongoose.Schema(
                 select: false,
             },
         },
-        // Credential requests: what the reviewer claims, for the admin to check.
+        // Older credential requests from the removed legal reviewer role.
         credentialDetails: {
             barEnrolmentNumber: { type: String, trim: true, maxlength: 50, default: "" },
             jurisdictions: { type: [String], default: [] },

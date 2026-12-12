@@ -15,6 +15,7 @@
     "backup": "node scripts/backup.js",
     "restore-backup": "node scripts/restoreBackup.js",
     "import-legal-sources": "node scripts/importLegalSources.js",
+    "remove-legal-reviewers": "node scripts/removeLegalReviewers.js",
     "seed-demo": "node scripts/seedDemo.js",
     "seed-listings": "node scripts/seedListings.js",
     "seed-demo-data": "node scripts/seedDemoData.js",

@@ -21,14 +21,14 @@ function usersByRole(map) {
     mock.method(User, "find", (filter) => ({ distinct: async () => map[filter.role] ?? [] }));
 }
 
-test("the new reviewer notification types are registered with links", () => {
+test("the legal source and evaluation notification types are registered with links", () => {
     for (const type of ["legal_source_decided", "legal_source_published", "citation_review_requested", "ai_evaluation_recorded"]) {
         assert.ok(NOTIFICATION_TYPES.includes(type), type);
         assert.notEqual(defaultNotificationLink({ type }), "/notifications", type);
     }
 });
 
-test("the author hears a reviewer's decision, but not their own", async () => {
+test("the author hears another admin's decision, but not their own", async () => {
     const author = id();
     const reviewer = id();
     const created = mock.method(Notification, "create", async (doc) => doc);
@@ -45,22 +45,22 @@ test("the author hears a reviewer's decision, but not their own", async () => {
     assert.equal(created.mock.callCount(), 1);
 });
 
-test("publishing a version tells other reviewers and admins once each", async () => {
+test("publishing a version tells the other admins once each", async () => {
     const actor = id();
-    const otherReviewer = id();
-    const admin = id();
-    usersByRole({ legal_reviewer: [actor, otherReviewer], admin: [admin] });
+    const otherAdmin = id();
+    usersByRole({ legal_reviewer: [id()], admin: [actor, otherAdmin] });
     const created = mock.method(Notification, "create", async (doc) => doc);
 
     await notifyLegalSourcePublished({ source: source(), replacedVersions: 1, actorId: actor });
-    const recipients = created.mock.calls.map((call) => String(call.arguments[0].recipient)).sort();
-    assert.deepEqual(recipients, [String(otherReviewer), String(admin)].sort());
+    const recipients = created.mock.calls.map((call) => String(call.arguments[0].recipient));
+    assert.deepEqual(recipients, [String(otherAdmin)]);
     assert.match(created.mock.calls[0].arguments[0].message, /replaces the previously approved version/);
+    assert.equal(created.mock.calls[0].arguments[0].link, "/admin/legal-sources");
 });
 
-test("citation review requests summarise what is affected and skip when nothing is", async () => {
-    const reviewer = id();
-    usersByRole({ legal_reviewer: [reviewer] });
+test("citation review requests go to admins, summarise what is affected and skip when nothing is", async () => {
+    const admin = id();
+    usersByRole({ admin: [admin] });
     const created = mock.method(Notification, "create", async (doc) => doc);
 
     await notifyCitationReviewRequested({ source: source(), affectedAnswers: 0, affectedAgreements: 0 });
@@ -68,24 +68,23 @@ test("citation review requests summarise what is affected and skip when nothing 
 
     await notifyCitationReviewRequested({ source: source(), affectedAnswers: 3, affectedAgreements: 1 });
     const doc = created.mock.calls[0].arguments[0];
+    assert.equal(String(doc.recipient), String(admin));
     assert.equal(doc.type, "citation_review_requested");
     assert.match(doc.message, /3 Legal Copilot answers and 1 agreement cite/);
 });
 
-test("evaluation runs are announced with headline scores and role-specific links", async () => {
-    const reviewer = id();
+test("evaluation runs are announced to the other admins with headline scores", async () => {
     const admin = id();
     const submitter = id();
-    usersByRole({ legal_reviewer: [reviewer], admin: [admin, submitter] });
+    usersByRole({ legal_reviewer: [id()], admin: [admin, submitter] });
     const created = mock.method(Notification, "create", async (doc) => doc);
     const run = { _id: id(), task: "legal_citation", datasetName: "bd-tenancy", caseCount: 40, status: "completed", f1: 0.8765, exactMatchRate: null };
 
     await notifyAIEvaluationRecorded({ run, actorId: submitter });
     const docs = created.mock.calls.map((call) => call.arguments[0]);
-    assert.equal(docs.length, 2);
-    const byRecipient = Object.fromEntries(docs.map((doc) => [String(doc.recipient), doc]));
-    assert.equal(byRecipient[String(reviewer)].link, `/legal-review/ai-evaluations/${run._id}`);
-    assert.equal(byRecipient[String(admin)].link, `/admin/ai-evaluations/${run._id}`);
+    assert.equal(docs.length, 1);
+    assert.equal(String(docs[0].recipient), String(admin));
+    assert.equal(docs[0].link, `/admin/ai-evaluations/${run._id}`);
     assert.match(docs[0].title, /legal citation/);
     assert.match(docs[0].message, /F1 87.7%/);
 });

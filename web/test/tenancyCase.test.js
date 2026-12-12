@@ -32,55 +32,15 @@ test("tenancy case rejects unsupported statuses", () => {
     assert.ok(tenancyCase.validateSync().errors.status);
 });
 
-test("case access distinguishes participants, shared reviewers, and revoked shares", () => {
+test("only the agreement's parties can open a case, even with old reviewer shares", () => {
     const renter = objectId();
-    const outsider = objectId();
-    const reviewer = objectId();
-    const agreement = {
-        renter,
-        landlord: objectId(),
-    };
-    const tenancyCase = {
-        sharedWith: [
-            { user: reviewer, revokedAt: null },
-            { user: objectId(), revokedAt: new Date() },
-        ],
-    };
+    const formerReviewer = objectId();
+    const agreement = { renter, landlord: objectId() };
+    const tenancyCase = { sharedWith: [{ user: formerReviewer, revokedAt: null }] };
 
-    assert.equal(
-        resolveTenancyCaseAccessScope({
-            tenancyCase,
-            agreement,
-            userId: renter,
-            userRole: "renter",
-        }),
-        "manage"
-    );
-    assert.equal(
-        resolveTenancyCaseAccessScope({
-            tenancyCase,
-            agreement,
-            userId: outsider,
-            userRole: "renter",
-        }),
-        null
-    );
-    assert.equal(
-        resolveTenancyCaseAccessScope({
-            tenancyCase,
-            agreement: null,
-            userId: reviewer,
-            userRole: "legal_reviewer",
-        }),
-        "read_only"
-    );
-    assert.equal(
-        resolveTenancyCaseAccessScope({
-            tenancyCase,
-            agreement: null,
-            userId: objectId(),
-            userRole: "renter",
-        }),
-        null
-    );
+    assert.equal(resolveTenancyCaseAccessScope({ tenancyCase, agreement, userId: renter }), "manage");
+    assert.equal(resolveTenancyCaseAccessScope({ tenancyCase, agreement, userId: objectId() }), null);
+    assert.equal(resolveTenancyCaseAccessScope({ tenancyCase, agreement: null, userId: formerReviewer }), null);
+    assert.equal(resolveTenancyCaseAccessScope({ tenancyCase, agreement, userId: formerReviewer }), null);
 });
+

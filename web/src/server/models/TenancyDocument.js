@@ -5,8 +5,7 @@ import { defineModel } from "./defineModel.js";
 // photos, notices, correspondence and more. Files are never replaced: a new
 // upload adds a version, and earlier versions stay readable with their
 // SHA-256 hashes, so changes are traceable. "private" documents are visible
-// only to the person who added them; "shared" ones to both parties and to
-// legal reviewers the agreement is shared with.
+// only to the person who added them; "shared" ones to both parties.
 
 export const DOCUMENT_CATEGORIES = [
     "agreement",

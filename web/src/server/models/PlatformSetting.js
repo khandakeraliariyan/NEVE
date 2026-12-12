@@ -29,9 +29,7 @@ const platformSettingSchema = new mongoose.Schema(
         },
         // Optional capabilities per role. Core role rules stay in code.
         rolePermissions: {
-            copilotRoles: { type: [String], default: ["renter", "landlord", "legal_reviewer"] },
-            reviewersCanDraftSources: { type: Boolean, default: true },
-            reviewersCanSeeAiEvaluations: { type: Boolean, default: true },
+            copilotRoles: { type: [String], default: ["renter", "landlord"] },
             landlordsCanInviteRenters: { type: Boolean, default: true },
         },
         // Retention and backup limits. null means "use the server's

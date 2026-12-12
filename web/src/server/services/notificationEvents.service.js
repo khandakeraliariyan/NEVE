@@ -11,7 +11,6 @@ import {
 } from "./notification.service.js";
 import { propertyThumbnailUrl } from "./notificationLinks.service.js";
 import { formatBdt, formatDateTime } from "./notificationTemplates.js";
-import { settingsSnapshot } from "./platformSettings.service.js";
 
 // One function per thing that happens in Neve and who hears about it.
 // Each one swallows its own errors: a failed notification never fails the
@@ -307,17 +306,17 @@ export function notifyListingReportResponded({ property }) {
 
 export function notifyLegalSourceFlagged({ source, reason, actorId }) {
     return safely("legal source flagged", async () => {
-        const [reviewers, admins] = await Promise.all([activeUserIds("legal_reviewer"), activeUserIds("admin")]);
+        const admins = await activeUserIds("admin");
         const name = [source.title, source.citation].filter(Boolean).join(", ") || "A legal source";
         return notifyAll(
-            [...reviewers, ...admins]
+            admins
                 .filter((recipient) => String(recipient) !== String(actorId))
                 .map((recipient) => ({
                     recipient,
                     type: "legal_source_flagged",
                     title: "A legal source was flagged",
                     message: `${name} (version ${source.version ?? 1}) was flagged: ${String(reason).replace(/_/g, " ")}.`,
-                    link: "/legal-review",
+                    link: "/admin/legal-sources",
                 })),
             "legal source flagged"
         );
@@ -326,16 +325,16 @@ export function notifyLegalSourceFlagged({ source, reason, actorId }) {
 
 export function notifyCopilotAnswerReported({ actorId }) {
     return safely("copilot answer reported", async () => {
-        const reviewers = await activeUserIds("legal_reviewer");
+        const admins = await activeUserIds("admin");
         return notifyAll(
-            reviewers
+            admins
                 .filter((recipient) => String(recipient) !== String(actorId))
                 .map((recipient) => ({
                     recipient,
                     type: "copilot_answer_reported",
                     title: "A Legal Copilot answer needs review",
                     message: "Someone reported a Legal Copilot answer as wrong or misleading.",
-                    link: "/legal-review/ai-oversight",
+                    link: "/admin/ai-oversight",
                 })),
             "copilot answer reported"
         );
@@ -344,17 +343,18 @@ export function notifyCopilotAnswerReported({ actorId }) {
 
 export function notifyLegalSourceSubmitted({ source, actorId }) {
     return safely("legal source submitted", async () => {
-        const reviewers = await activeUserIds("legal_reviewer");
+        // Every other admin: the author can't approve their own source.
+        const admins = await activeUserIds("admin");
         const name = [source.title, source.citation].filter(Boolean).join(", ") || "A legal source";
         return notifyAll(
-            reviewers
-                .filter((reviewer) => String(reviewer) !== String(actorId))
-                .map((reviewer) => ({
-                    recipient: reviewer,
+            admins
+                .filter((admin) => String(admin) !== String(actorId))
+                .map((admin) => ({
+                    recipient: admin,
                     type: "legal_source_submitted",
                     title: "Legal source submitted for review",
                     message: `${name} (version ${source.version ?? 1}, ${source.jurisdiction ?? "Bangladesh"}) is waiting for review.`,
-                    link: "/legal-review",
+                    link: "/admin/legal-sources",
                 })),
             "legal source submitted"
         );
@@ -370,61 +370,61 @@ const DECISION_COPY = {
     request_changes: { title: "Changes requested on your legal source", verb: "needs changes before it can be approved" },
 };
 
-// The author of a draft hears the reviewer's decision.
+// The author of a draft hears the reviewing admin's decision.
 export function notifyLegalSourceDecided({ source, action, note = "", actorId }) {
     return safely("legal source decided", async () => {
         const copy = DECISION_COPY[action];
         if (!copy || !source.createdBy || String(source.createdBy) === String(actorId)) return;
-        const reason = note.trim() ? ` Reviewer note: ${note.trim().slice(0, 300)}` : "";
+        const reason = note.trim() ? ` Review note: ${note.trim().slice(0, 300)}` : "";
         return notifyAll(
             [{
                 recipient: source.createdBy,
                 type: "legal_source_decided",
                 title: copy.title,
                 message: `${sourceName(source)} (version ${source.version ?? 1}) ${copy.verb}.${reason}`,
-                link: "/legal-review",
+                link: "/admin/legal-sources",
             }],
             "legal source decided"
         );
     });
 }
 
-// Reviewers and admins hear when a new version enters the knowledge base.
+// Admins hear when a new version enters the knowledge base.
 export function notifyLegalSourcePublished({ source, replacedVersions = 0, actorId }) {
     return safely("legal source published", async () => {
-        const [reviewers, admins] = await Promise.all([activeUserIds("legal_reviewer"), activeUserIds("admin")]);
+        const admins = await activeUserIds("admin");
         const replaced = replacedVersions ? " It replaces the previously approved version." : "";
         return notifyAll(
-            [...new Set([...reviewers, ...admins].map(String))]
+            [...new Set(admins.map(String))]
                 .filter(notMe(actorId))
                 .map((recipient) => ({
                     recipient,
                     type: "legal_source_published",
                     title: "Legal source updated",
                     message: `${sourceName(source)} version ${source.version ?? 1} (${source.jurisdiction ?? "Bangladesh"}) is now approved.${replaced}`,
-                    link: "/legal-review",
+                    link: "/admin/legal-sources",
                 })),
             "legal source published"
         );
     });
 }
 
-// Reviewers check answers that cite a source version that is no longer current.
+// Admins check answers that cite a source version that is no longer current.
 export function notifyCitationReviewRequested({ source, affectedAnswers, affectedAgreements, actorId }) {
     return safely("citation review requested", async () => {
         if (!affectedAnswers && !affectedAgreements) return;
-        const reviewers = await activeUserIds("legal_reviewer");
+        const admins = await activeUserIds("admin");
         const parts = [
             affectedAnswers ? `${affectedAnswers} Legal Copilot answer${affectedAnswers === 1 ? "" : "s"}` : null,
             affectedAgreements ? `${affectedAgreements} agreement${affectedAgreements === 1 ? "" : "s"}` : null,
         ].filter(Boolean);
         return notifyAll(
-            reviewers.filter(notMe(actorId)).map((recipient) => ({
+            admins.filter(notMe(actorId)).map((recipient) => ({
                 recipient,
                 type: "citation_review_requested",
                 title: "Citations need review",
                 message: `${parts.join(" and ")} cite ${sourceName(source)} version ${source.version ?? 1}, which is no longer current. Check that the cited guidance still holds.`,
-                link: "/legal-review/ai-oversight",
+                link: "/admin/legal-sources",
             })),
             "citation review requested"
         );
@@ -433,14 +433,10 @@ export function notifyCitationReviewRequested({ source, affectedAnswers, affecte
 
 const percent = (value) => (value == null ? null : `${Math.round(value * 1000) / 10}%`);
 
-// A new evaluation run is announced to admins, and to reviewers when they may see evaluations.
+// A new evaluation run is announced to admins.
 export function notifyAIEvaluationRecorded({ run, actorId }) {
     return safely("ai evaluation recorded", async () => {
-        const reviewersAllowed = settingsSnapshot().rolePermissions?.reviewersCanSeeAiEvaluations !== false;
-        const [reviewers, admins] = await Promise.all([
-            reviewersAllowed ? activeUserIds("legal_reviewer") : [],
-            activeUserIds("admin"),
-        ]);
+        const admins = await activeUserIds("admin");
         const scores = [
             run.f1 != null ? `F1 ${percent(run.f1)}` : null,
             run.exactMatchRate != null ? `exact match ${percent(run.exactMatchRate)}` : null,
@@ -449,7 +445,6 @@ export function notifyAIEvaluationRecorded({ run, actorId }) {
         const task = String(run.task).replace(/_/g, " ");
         return notifyAll(
             [
-                ...reviewers.filter(notMe(actorId)).map((recipient) => ({ recipient, link: `/legal-review/ai-evaluations/${run._id}` })),
                 ...admins.filter(notMe(actorId)).map((recipient) => ({ recipient, link: `/admin/ai-evaluations/${run._id}` })),
             ].map(({ recipient, link }) => ({
                 recipient,
@@ -459,24 +454,6 @@ export function notifyAIEvaluationRecorded({ run, actorId }) {
                 link,
             })),
             "ai evaluation recorded"
-        );
-    });
-}
-
-// A reviewer is told when an admin assigns a source to them.
-export function notifyLegalSourceAssigned({ source, reviewerId, note = "", actorId }) {
-    return safely("legal source assigned", async () => {
-        if (String(reviewerId) === String(actorId)) return;
-        const extra = note.trim() ? ` Note: ${note.trim().slice(0, 300)}` : "";
-        return notifyAll(
-            [{
-                recipient: reviewerId,
-                type: "legal_source_assigned",
-                title: "A legal source was assigned to you",
-                message: `${sourceName(source)} (version ${source.version ?? 1}, ${source.status.replace("_", " ")}) is assigned to you for review.${extra}`,
-                link: "/legal-review",
-            }],
-            "legal source assigned"
         );
     });
 }

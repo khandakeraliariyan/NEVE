@@ -79,7 +79,7 @@ export async function listAuthEvents(req, res, next) {
             filter.user = req.query.userId;
         }
         if (req.query.role) {
-            if (!["renter", "landlord", "legal_reviewer", "admin"].includes(req.query.role)) return res.status(400).json({ success: false, message: "Invalid role." });
+            if (!["renter", "landlord", "admin"].includes(req.query.role)) return res.status(400).json({ success: false, message: "Invalid role." });
             filter.user = { $in: await User.find({ role: req.query.role }).distinct("_id") };
         }
         const [items, total] = await Promise.all([

@@ -754,16 +754,6 @@ export async function listMaintenanceRequests(req, res, next) {
             $or: [
                 { renter: actorId(req) },
                 { landlord: actorId(req) },
-                ...(req.neveUser.role === "legal_reviewer"
-                    ? [{
-                        sharedWith: {
-                            $elemMatch: {
-                                user: actorId(req),
-                                revokedAt: null,
-                            },
-                        },
-                    }]
-                    : []),
             ],
         }).select("_id");
         let agreementIds = agreements.map((agreement) => agreement._id);

@@ -11,36 +11,23 @@ const PAGE_SIZE = 20;
 const SOURCE_TYPES = ["act", "ordinance", "rule", "regulation", "court_decision", "official_guidance", "other"];
 const TOPICS = ["rent", "deposit", "term", "notice", "maintenance", "utilities", "other"];
 
-// Admins and legal reviewers draft and submit; legal reviewers approve,
-// send back, reject, flag and mark sources outdated.
-const MODES = {
-    admin: {
-        base: "/admin/legal-sources",
-        transition: (id) => `/admin/legal-sources/${id}/status`,
-        create: "/admin/legal-sources",
-        update: (id) => `/admin/legal-sources/${id}`,
-        resolveFlag: (id, flagId) => `/admin/legal-sources/${id}/flags/${flagId}`,
-        statuses: ["all", "draft", "in_review", "approved", "rejected", "retired", "flagged"],
-        initial: "all",
-        outdated: "/admin/legal-sources/outdated-citations",
-        assignmentFilters: [["", "Any assignment"], ["none", "Unassigned"]],
-    },
-    reviewer: {
-        base: "/legal-review/sources",
-        transition: (id) => `/legal-review/sources/${id}`,
-        create: "/legal-review/sources",
-        update: (id) => `/legal-review/sources/${id}/content`,
-        resolveFlag: (id, flagId) => `/legal-review/sources/${id}/flags/${flagId}`,
-        statuses: ["in_review", "approved", "draft", "flagged", "rejected", "retired", "all"],
-        initial: "in_review",
-        outdated: "/legal-review/citations/outdated",
-        assignmentFilters: [["", "Any assignment"], ["me", "Assigned to me"], ["none", "Unassigned"]],
-    },
+// Admins draft, submit, approve, send back, reject, flag and retire sources.
+// Nobody approves a source they drafted.
+const CFG = {
+    base: "/admin/legal-sources",
+    transition: (id) => `/admin/legal-sources/${id}/status`,
+    create: "/admin/legal-sources",
+    update: (id) => `/admin/legal-sources/${id}`,
+    flag: (id) => `/admin/legal-sources/${id}/flags`,
+    resolveFlag: (id, flagId) => `/admin/legal-sources/${id}/flags/${flagId}`,
+    statuses: ["in_review", "approved", "draft", "flagged", "rejected", "retired", "all"],
+    initial: "in_review",
+    outdated: "/admin/legal-sources/outdated-citations",
 };
 const FLAG_REASONS = ["questionable_authenticity", "outdated", "incorrect_reference", "wrong_jurisdiction", "misleading_text", "other"];
 
 const DONE_TEXT = {
-    submit: "Submitted for review. Legal reviewers can now check it.",
+    submit: "Submitted for review. Another admin can now check and approve it.",
     retire: "Source retired.",
     approve: "Source approved. It can now be cited in agreement explanations.",
     request_changes: "Sent back to the author with your notes.",
@@ -73,8 +60,8 @@ function blankForm(from) {
 }
 
 // Create a source (or a new version of one), or edit a draft.
-function SourceForm({ initial, editing, mode, onCancel, onSaved }) {
-    const cfg = MODES[mode];
+function SourceForm({ initial, editing, onCancel, onSaved }) {
+    const cfg = CFG;
     const [form, setForm] = useState(initial);
     const [documentFile, setDocumentFile] = useState(null);
     const [busy, setBusy] = useState(false);
@@ -152,7 +139,7 @@ function SourceForm({ initial, editing, mode, onCancel, onSaved }) {
                     <Field label="Language">
                         <input className="field" maxLength={40} value={form.language} onChange={(e) => set("language", e.target.value)} />
                     </Field>
-                    <Field label="Official document (optional)" hint="PDF or text of the original, so reviewers can check authenticity" className="md:col-span-2">
+                    <Field label="Official document (optional)" hint="PDF or text of the original, so the approving admin can check authenticity" className="md:col-span-2">
                         <input className="field" type="file" accept="application/pdf,text/plain" onChange={(e) => setDocumentFile(e.target.files?.[0] ?? null)} />
                     </Field>
                     <Field label="What changed in this version" className="md:col-span-2">
@@ -235,8 +222,8 @@ function SourceForm({ initial, editing, mode, onCancel, onSaved }) {
     );
 }
 
-function Flags({ source, mode, onChanged }) {
-    const cfg = MODES[mode];
+function Flags({ source, onChanged }) {
+    const cfg = CFG;
     const [form, setForm] = useState({ reason: "outdated", sectionId: "", note: "" });
     const [resolution, setResolution] = useState({});
     const [busy, setBusy] = useState(false);
@@ -283,7 +270,7 @@ function Flags({ source, mode, onChanged }) {
                     </li>
                 ))}
             </ul>
-            {mode === "reviewer" && (
+            {(
                 <div className="space-y-2 rounded-xl bg-mist p-3">
                     <p className="text-xs font-semibold">Flag a concern</p>
                     <div className="grid gap-2 md:grid-cols-2">
@@ -302,7 +289,7 @@ function Flags({ source, mode, onChanged }) {
                         disabled={busy || !form.note.trim()}
                         onClick={() =>
                             act(async () => {
-                                await api.post(`/legal-review/sources/${source._id}/flags`, { reason: form.reason, note: form.note.trim(), sectionId: form.sectionId || null });
+                                await api.post(cfg.flag(source._id), { reason: form.reason, note: form.note.trim(), sectionId: form.sectionId || null });
                                 setForm({ reason: "outdated", sectionId: "", note: "" });
                             })
                         }
@@ -311,49 +298,6 @@ function Flags({ source, mode, onChanged }) {
                     </Button>
                 </div>
             )}
-            <ErrorBox error={error} />
-        </div>
-    );
-}
-
-// Admins pick a verified, active reviewer; the list comes from reviewer activity.
-function AssignmentControl({ source, reviewers, onChanged }) {
-    const [reviewerId, setReviewerId] = useState("");
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState(null);
-    const eligible = reviewers.filter((r) => r.reviewer.isActive && r.reviewer.credentialStatus === "verified" && String(r.reviewer._id) !== String(source.assignedReviewer?.user));
-
-    async function assign(value) {
-        setBusy(true);
-        setError(null);
-        try {
-            await api.patch(`/admin/legal-sources/${source._id}/assignment`, { reviewerId: value });
-            setReviewerId("");
-            onChanged(value ? "Source assigned. The reviewer has been notified." : "Assignment cleared.");
-        } catch (err) {
-            setError(err);
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    if (["rejected", "retired"].includes(source.status)) return null;
-    return (
-        <div className="space-y-2 rounded-xl border border-line p-3">
-            <p className="eyebrow">Assign a reviewer</p>
-            <div className="flex flex-wrap gap-2">
-                <select className="field max-w-xs" value={reviewerId} onChange={(e) => setReviewerId(e.target.value)} aria-label="Reviewer">
-                    <option value="">Choose a verified reviewer…</option>
-                    {eligible.map((r) => (
-                        <option key={r.reviewer._id} value={r.reviewer._id}>
-                            {r.reviewer.displayName || "Reviewer"} · {r.openAssignments.in_review + r.openAssignments.draft} open
-                        </option>
-                    ))}
-                </select>
-                <Button variant="secondary" disabled={busy || !reviewerId} onClick={() => assign(reviewerId)}>Assign</Button>
-                {source.assignedReviewer && <Button variant="ghost" disabled={busy} onClick={() => assign(null)}>Unassign</Button>}
-            </div>
-            {!eligible.length && <p className="text-xs text-muted">No other active reviewer has verified credentials.</p>}
             <ErrorBox error={error} />
         </div>
     );
@@ -374,8 +318,8 @@ function Applicability({ applicability }) {
     );
 }
 
-function SourceDetail({ id, mode, reviewers, onClose, onChanged, onEdit, onNewVersion }) {
-    const cfg = MODES[mode];
+function SourceDetail({ id, onClose, onChanged, onEdit, onNewVersion }) {
+    const cfg = CFG;
     const { profile } = useAuth();
     const detail = useApi(() => api.get(`${cfg.base}/${id}`), [id]);
     const [note, setNote] = useState("");
@@ -387,7 +331,6 @@ function SourceDetail({ id, mode, reviewers, onClose, onChanged, onEdit, onNewVe
         if (confirmText && !window.confirm(confirmText)) return;
         if (action === "request_changes" && !note.trim()) return setError("Explain the changes needed.");
         if (action === "reject" && !note.trim()) return setError("Explain why the source is rejected.");
-        if (action === "retire" && mode === "reviewer" && !note.trim()) return setError("Say why the source is outdated.");
         setBusy(true);
         setError(null);
         try {
@@ -403,7 +346,7 @@ function SourceDetail({ id, mode, reviewers, onClose, onChanged, onEdit, onNewVe
     }
 
     const actions = [];
-    if (s && (mode === "admin" || mode === "reviewer")) {
+    if (s) {
         if (s.status === "draft") {
             actions.push(<Button key="edit" variant="outline" onClick={() => onEdit(s)}>Edit</Button>);
             actions.push(<Button key="submit" disabled={busy} onClick={() => transition("submit")}>Submit for review</Button>);
@@ -412,14 +355,14 @@ function SourceDetail({ id, mode, reviewers, onClose, onChanged, onEdit, onNewVe
         if (["approved", "draft"].includes(s.status)) {
             actions.push(
                 <Button key="retire" variant="danger" disabled={busy} onClick={() => transition("retire", "Retire this source? It will no longer be used for agreement explanations.")}>
-                    {mode === "reviewer" && s.status === "approved" ? "Mark outdated" : "Retire"}
+                    {s.status === "approved" ? "Mark outdated" : "Retire"}
                 </Button>
             );
         }
     }
-    const assignee = s?.assignedReviewer?.user ? String(s.assignedReviewer.user) : null;
-    const assignedElsewhere = mode === "reviewer" && assignee && assignee !== String(profile?._id);
-    if (s && mode === "reviewer" && s.status === "in_review" && !assignedElsewhere) {
+    // The approving admin must be someone other than the source's author.
+    const ownSource = s && String(s.createdBy?._id ?? s.createdBy) === String(profile?._id);
+    if (s && s.status === "in_review" && !ownSource) {
         actions.push(<Button key="approve" disabled={busy} onClick={() => transition("approve")}>Approve</Button>);
         actions.push(<Button key="changes" variant="outline" disabled={busy} onClick={() => transition("request_changes")}>Request changes</Button>);
         actions.push(<Button key="reject" variant="danger" disabled={busy} onClick={() => transition("reject", "Reject this source? It will be excluded from the knowledge base.")}>Reject</Button>);
@@ -457,24 +400,10 @@ function SourceDetail({ id, mode, reviewers, onClose, onChanged, onEdit, onNewVe
                         <a href={s.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-forest underline">Official text ↗</a>
                     )}
                     {s.changeSummary && <p className="rounded-xl bg-mist px-3 py-2 text-muted">{s.changeSummary}</p>}
-                    {s.reviewNote && <p className="rounded-xl border border-amber px-3 py-2"><span className="font-medium">Reviewer note:</span> {s.reviewNote}</p>}
+                    {s.reviewNote && <p className="rounded-xl border border-amber px-3 py-2"><span className="font-medium">Review note:</span> {s.reviewNote}</p>}
                     <Applicability applicability={s.applicability} />
-                    {assignee && (
-                        <p className="rounded-xl bg-sage/60 px-3 py-2">
-                            {mode === "reviewer"
-                                ? assignee === String(profile?._id)
-                                    ? "Assigned to you."
-                                    : "Assigned to another reviewer; only they can approve, reject or request changes."
-                                : `Assigned to ${reviewers.find((r) => String(r.reviewer._id) === assignee)?.reviewer.displayName || "a reviewer"}`}
-                            <span className="text-xs text-muted"> · since {dateTime(s.assignedReviewer.assignedAt)}</span>
-                        </p>
-                    )}
-                    {mode === "admin" && (
-                        <AssignmentControl
-                            source={s}
-                            reviewers={reviewers}
-                            onChanged={(text) => { detail.reload(); onChanged(text); }}
-                        />
+                    {s.status === "in_review" && ownSource && (
+                        <p className="rounded-xl bg-sage/60 px-3 py-2">You drafted this source, so another admin must approve, reject or request changes.</p>
                     )}
 
                     <div>
@@ -506,7 +435,7 @@ function SourceDetail({ id, mode, reviewers, onClose, onChanged, onEdit, onNewVe
                         </div>
                     )}
 
-                    <Flags source={s} mode={mode} onChanged={detail.reload} />
+                    <Flags source={s} onChanged={detail.reload} />
 
                     {s.history?.length > 0 && (
                         <div>
@@ -527,8 +456,8 @@ function SourceDetail({ id, mode, reviewers, onClose, onChanged, onEdit, onNewVe
     );
 }
 
-function OutdatedCitations({ mode }) {
-    const outdated = useApi(() => api.get(MODES[mode].outdated, { limit: 100 }), [mode]);
+function OutdatedCitations() {
+    const outdated = useApi(() => api.get(CFG.outdated, { limit: 100 }), []);
     const rows = outdated.data?.data ?? [];
     return (
         <div>
@@ -571,55 +500,9 @@ function OutdatedCitations({ mode }) {
     );
 }
 
-function ReviewerWorkload({ activity }) {
-    const rows = activity.data?.data?.reviewers ?? [];
-    return (
-        <div>
-            <p className="mb-4 text-sm text-muted">Open assignments and review decisions in the last {activity.data?.data?.days ?? 90} days. Assign sources from a source's detail panel.</p>
-            <ErrorBox error={activity.error} onRetry={activity.reload} />
-            {activity.loading && <Loading />}
-            {!activity.loading && !activity.error && rows.length === 0 && <Empty title="No legal reviewers yet">Create reviewer accounts in Users.</Empty>}
-            {rows.length > 0 && (
-                <Card className="overflow-x-auto p-0">
-                    <table className="w-full min-w-[640px] text-sm">
-                        <thead className="bg-mist text-left">
-                            <tr>
-                                {["Reviewer", "Credentials", "Open assignments", "Approved", "Changes requested", "Rejected", "Flags", "Last activity"].map((h) => (
-                                    <th key={h} className="px-4 py-3 text-xs uppercase tracking-wide text-muted">{h}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody className="divide-y divide-line">
-                            {rows.map((row) => (
-                                <tr key={row.reviewer._id}>
-                                    <td className="px-4 py-3">
-                                        <p className="font-medium">{row.reviewer.displayName || "Reviewer"}</p>
-                                        <p className="text-xs text-muted">{row.reviewer.jurisdictions.join(", ") || "No jurisdictions listed"}{row.reviewer.isActive ? "" : " · suspended"}</p>
-                                    </td>
-                                    <td className="px-4 py-3"><StatusBadge status={row.reviewer.credentialStatus === "verified" ? "approved" : row.reviewer.credentialStatus} /></td>
-                                    <td className="px-4 py-3">{row.openAssignments.in_review} in review · {row.openAssignments.draft} draft</td>
-                                    <td className="px-4 py-3">{row.decisions.approved}</td>
-                                    <td className="px-4 py-3">{row.decisions.changes_requested}</td>
-                                    <td className="px-4 py-3">{row.decisions.rejected}</td>
-                                    <td className="px-4 py-3">{row.decisions.flagged}</td>
-                                    <td className="px-4 py-3 text-xs text-muted">{row.lastActivityAt ? dateTime(row.lastActivityAt) : "—"}</td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                </Card>
-            )}
-        </div>
-    );
-}
-
-export default function LegalSources({ mode = "admin" }) {
-    const cfg = MODES[mode];
-    const { profile } = useAuth();
+export default function LegalSources() {
+    const cfg = CFG;
     const [view, setView] = useState("sources");
-    const [assignedTo, setAssignedTo] = useState("");
-    const activity = useApi(() => api.get("/admin/legal-sources/reviewer-activity"), [], { enabled: mode === "admin" });
-    const reviewers = activity.data?.data?.reviewers ?? [];
     const [status, setStatus] = useState(cfg.initial);
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState(null);
@@ -630,30 +513,19 @@ export default function LegalSources({ mode = "admin" }) {
             api.get(cfg.base, {
                 status: status === "all" || status === "flagged" ? undefined : status,
                 flagged: status === "flagged" ? "true" : undefined,
-                assignedTo: assignedTo || undefined,
                 page,
                 limit: PAGE_SIZE,
             }),
-        [status, page, assignedTo]
+        [status, page]
     );
-    const assigneeName = (source) => {
-        const id = source.assignedReviewer?.user ? String(source.assignedReviewer.user) : null;
-        if (!id) return null;
-        if (mode === "reviewer") return id === String(profile?._id) ? "You" : "Another reviewer";
-        return reviewers.find((r) => String(r.reviewer._id) === id)?.reviewer.displayName || "Reviewer";
-    };
     const items = list.data?.data ?? [];
 
     return (
         <div>
             <PageHeader
-                eyebrow={mode === "admin" ? "Legal-source pack" : "Legal review"}
-                title={mode === "admin" ? "Legal sources" : "Legal review workspace"}
-                description={
-                    mode === "admin"
-                        ? "Draft official legal texts and send them to a legal reviewer. Only approved sources are used to explain agreement clauses."
-                        : "Check each section, version and effective date against the official text, then approve it, send it back, or reject it. Flag questionable or outdated sources, and add new ones."
-                }
+                eyebrow="Legal-source pack"
+                title="Legal sources"
+                description="Draft official legal texts and submit them for review. Another admin checks each section, version and effective date against the official text, then approves it, sends it back, or rejects it. Only approved sources are cited by Legal Copilot and agreement analysis."
                 actions={!form && (
                     <Button onClick={() => { setForm({ initial: blankForm(), editing: null }); setSelected(null); setMessage(null); }}>New source</Button>
                 )}
@@ -665,7 +537,6 @@ export default function LegalSources({ mode = "admin" }) {
                     tabs={[
                         { value: "sources", label: "Sources" },
                         { value: "outdated", label: "Outdated citations" },
-                        ...(mode === "admin" ? [{ value: "workload", label: "Reviewer workload" }] : []),
                     ]}
                     active={view}
                     onChange={setView}
@@ -673,15 +544,12 @@ export default function LegalSources({ mode = "admin" }) {
             )}
 
             {!form && view === "outdated" ? (
-                <OutdatedCitations mode={mode} />
-            ) : !form && view === "workload" ? (
-                <ReviewerWorkload activity={activity} />
+                <OutdatedCitations />
             ) : form ? (
                 <SourceForm
                     key={form.editing ?? form.initial.sourceKey ?? "new"}
                     initial={form.initial}
                     editing={form.editing}
-                    mode={mode}
                     onCancel={() => setForm(null)}
                     onSaved={(saved) => {
                         setForm(null);
@@ -693,22 +561,17 @@ export default function LegalSources({ mode = "admin" }) {
             ) : (
                 <>
                     <Tabs
-                        tabs={cfg.statuses.map((s) => ({ value: s, label: s === "in_review" && mode === "reviewer" ? "Waiting for review" : label(s) }))}
+                        tabs={cfg.statuses.map((s) => ({ value: s, label: s === "in_review" ? "Waiting for review" : label(s) }))}
                         active={status}
                         onChange={(v) => { setStatus(v); setPage(1); setSelected(null); }}
                     />
-                    <div className="mb-4">
-                        <select className="field max-w-xs" value={assignedTo} onChange={(e) => { setAssignedTo(e.target.value); setPage(1); setSelected(null); }} aria-label="Assignment">
-                            {cfg.assignmentFilters.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
-                        </select>
-                    </div>
                     <div className={`grid gap-6 ${selected ? "lg:grid-cols-[1fr_32rem]" : ""}`}>
                         <div>
                             {list.loading && <Loading text="Loading sources…" />}
                             <ErrorBox error={list.error} onRetry={list.reload} />
                             {!list.loading && !list.error && items.length === 0 && (
-                                <Empty title={mode === "reviewer" && status === "in_review" ? "Nothing waiting for review" : "No sources here"}>
-                                    {mode === "admin" ? "Create a source to start the legal-source pack." : "You'll be notified when a source is submitted or flagged."}
+                                <Empty title={status === "in_review" ? "Nothing waiting for review" : "No sources here"}>
+                                    {status === "in_review" ? "Admins are notified when a source is submitted or flagged." : "Create a source to start the legal-source pack."}
                                 </Empty>
                             )}
                             {items.length > 0 && (
@@ -716,7 +579,7 @@ export default function LegalSources({ mode = "admin" }) {
                                     <table className="w-full min-w-[560px] text-sm">
                                         <thead className="bg-mist text-left">
                                             <tr>
-                                                {["Source", "Version", "Jurisdiction", "Status", "Assigned", "Updated"].map((h) => (
+                                                {["Source", "Version", "Jurisdiction", "Status", "Updated"].map((h) => (
                                                     <th key={h} className="px-4 py-3 text-xs uppercase tracking-wide text-muted">{h}</th>
                                                 ))}
                                             </tr>
@@ -731,7 +594,6 @@ export default function LegalSources({ mode = "admin" }) {
                                                     <td className="px-4 py-3">v{s.version}</td>
                                                     <td className="px-4 py-3 text-xs">{s.jurisdiction}</td>
                                                     <td className="px-4 py-3"><StatusBadge status={s.status} /></td>
-                                                    <td className="px-4 py-3 text-xs">{assigneeName(s) ?? <span className="text-muted">—</span>}</td>
                                                     <td className="px-4 py-3 text-xs text-muted">{date(s.updatedAt)}</td>
                                                 </tr>
                                             ))}
@@ -745,10 +607,8 @@ export default function LegalSources({ mode = "admin" }) {
                             <SourceDetail
                                 key={selected}
                                 id={selected}
-                                mode={mode}
-                                reviewers={reviewers}
                                 onClose={() => setSelected(null)}
-                                onChanged={(text) => { setMessage(text); list.reload(); if (mode === "admin") activity.reload(); }}
+                                onChanged={(text) => { setMessage(text); list.reload(); }}
                                 onEdit={(s) => setForm({ initial: blankForm(s), editing: s._id })}
                                 onNewVersion={(s) => setForm({ initial: blankForm(s), editing: null })}
                             />
@@ -757,9 +617,7 @@ export default function LegalSources({ mode = "admin" }) {
                 </>
             )}
             <Disclaimer className="mt-6" title="Review rules">
-                {mode === "admin"
-                    ? "A source can't be approved by the person who drafted it. Approved sources can't be edited; create a new version instead."
-                    : "You can't approve a source you drafted; another reviewer must. Rejected and retired sources are never cited. Approved sources are labelled as reviewed, with your review date, wherever they are cited."}
+                A source can&apos;t be approved by the admin who drafted it; another admin must. Approved sources can&apos;t be edited; create a new version instead. Rejected and retired sources are never cited.
             </Disclaimer>
         </div>
     );

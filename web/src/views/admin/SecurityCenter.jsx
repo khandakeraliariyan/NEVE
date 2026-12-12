@@ -68,7 +68,7 @@ function AuthLog() {
                     }}
                 >
                     <option value="">All roles</option>
-                    {["renter", "landlord", "legal_reviewer", "admin"].map((r) => (
+                    {["renter", "landlord", "admin"].map((r) => (
                         <option key={r} value={r}>
                             {label(r)}
                         </option>

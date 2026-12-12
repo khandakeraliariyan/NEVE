@@ -5,7 +5,6 @@ import {
     createProfile,
     getMyProfile,
     updateMyProfile,
-    lookupUsers,
     getPublicProfile,
 } from "../../../../../server/controllers/user.controller.js";
 
@@ -48,22 +47,15 @@ router.patch("/me", authenticateUser, updateMyProfile);
 router.put("/me/photo", authenticateUser, setMyProfilePhoto);
 router.delete("/me/photo", authenticateUser, removeMyProfilePhoto);
 
-const anyRole = allowRoles("renter", "landlord", "legal_reviewer", "admin");
+const anyRole = allowRoles("renter", "landlord", "admin");
 router.get("/me/sessions", authenticateUser, anyRole, getMySessions);
 router.post("/me/sessions/revoke-others", authenticateUser, anyRole, revokeMyOtherSessions);
 router.delete("/me/sessions/:sessionId", authenticateUser, anyRole, revokeMySession);
 router.get("/me/login-history", authenticateUser, anyRole, getMyLoginHistory);
 // Appeals and account complaints; reachable while the account is suspended.
-const appellant = allowSuspendedRoles("renter", "landlord", "legal_reviewer");
+const appellant = allowSuspendedRoles("renter", "landlord");
 router.get("/me/appeals", authenticateUser, appellant, getMyAppeals);
 router.post("/me/appeals", authenticateUser, appellant, submitAppeal);
-
-router.get(
-    "/lookup",
-    authenticateUser,
-    allowRoles("renter", "landlord"),
-    lookupUsers
-);
 
 router.post(
     "/me/favorites/:propertyId",

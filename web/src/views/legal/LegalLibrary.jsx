@@ -113,7 +113,7 @@ export default function LegalLibrary() {
             <PageHeader
                 eyebrow="Tenancy"
                 title="Legal library"
-                description="The acts, rules and provisions Neve's legal reviewers have approved. Legal Copilot and agreement analysis cite only these sources."
+                description="The acts, rules and provisions Neve has reviewed and approved. Legal Copilot and agreement analysis cite only these sources."
             />
 
             <form

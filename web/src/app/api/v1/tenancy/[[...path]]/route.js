@@ -11,15 +11,12 @@ import {
     getAgreementEvidenceReport,
     getTenancyAgreement,
     listTenancyAgreements,
-    revokeAgreementShare,
-    shareAgreement,
     updateAgreementObligation,
     updateAgreementEvidenceLink,
     confirmAgreementEvidenceLink,
     addAgreementLegalLink,
     suggestClauseRewrite,
     respondToClauseRewrite,
-    assessClauseRewrite,
     suggestAgreementEvidenceLinks,
     reviewSuggestedEvidenceLink,
     addAgreementRecordLink,
@@ -86,13 +83,9 @@ import {
     createTenancyCase,
     getTenancyCase,
     getTenancyCaseReport,
-    listSharedTenancyCases,
     listTenancyCases,
     removeCaseEvidence,
-    revokeTenancyCaseShare,
-    shareTenancyCase,
     updateTenancyCaseStatus,
-    addCaseReviewEntry,
     addCaseIssue,
     addCaseStatement,
     removeCaseIssue,
@@ -106,11 +99,7 @@ const router = Router();
 
 router.use(
     authenticateUser,
-    allowRoles(
-        "renter",
-        "landlord",
-        "legal_reviewer"
-    )
+    allowRoles("renter", "landlord")
 );
 
 router.post("/agreements", allowRoles("renter", "landlord"), createTenancyAgreement);
@@ -151,27 +140,10 @@ router.post(
     allowRoles("renter", "landlord"),
     createTenancyCase
 );
-router.get(
-    "/cases",
-    allowRoles("legal_reviewer"),
-    listSharedTenancyCases
-);
 router.get("/cases/:caseId", getTenancyCase);
 router.get("/cases/:caseId/report", getTenancyCaseReport);
 router.post("/cases/:caseId/evidence", addCaseEvidence);
 router.delete("/cases/:caseId/evidence/:fileId", removeCaseEvidence);
-router.post(
-    "/cases/:caseId/shares",
-    allowRoles("renter", "landlord"),
-    shareTenancyCase
-);
-router.delete(
-    "/cases/:caseId/shares/:userId",
-    allowRoles("renter", "landlord"),
-    revokeTenancyCaseShare
-);
-// Reviewers and parties both post; the controller limits which kinds each may use.
-router.post("/cases/:caseId/review-entries", addCaseReviewEntry);
 router.post("/cases/:caseId/statements", allowRoles("renter", "landlord"), addCaseStatement);
 router.patch("/cases/:caseId/statements/:statementId", allowRoles("renter", "landlord"), updateCaseStatement);
 router.post("/cases/:caseId/issues", allowRoles("renter", "landlord"), addCaseIssue);
@@ -264,7 +236,7 @@ router.post(
 // Approved legal sources for clauses: suggestions and hand-linking candidates.
 router.get(
     "/agreements/:agreementId/legal-suggestions",
-    allowRoles("renter", "landlord", "legal_reviewer", "admin"),
+    allowRoles("renter", "landlord"),
     listLegalSuggestions
 );
 router.post(
@@ -280,7 +252,7 @@ router.patch(
 );
 router.get(
     "/agreements/:agreementId/clauses/:clauseId/legal-sources",
-    allowRoles("renter", "landlord", "legal_reviewer", "admin"),
+    allowRoles("renter", "landlord"),
     listClauseLegalSources
 );
 router.post(
@@ -293,11 +265,6 @@ router.patch(
     allowRoles("renter", "landlord"),
     respondToClauseRewrite
 );
-router.patch(
-    "/agreements/:agreementId/clauses/:clauseId/rewrite-suggestions/:suggestionId/assessment",
-    allowRoles("legal_reviewer"),
-    assessClauseRewrite
-);
 // Evidence vault: categorised documents with versions, amendments and notices.
 router.get("/agreements/:agreementId/documents", listDocuments);
 router.post("/agreements/:agreementId/documents", allowRoles("renter", "landlord"), createDocument);
@@ -309,7 +276,7 @@ router.get("/agreements/:agreementId/documents/:documentId/versions/:version/acc
 // Contract risk analysis and the agreement analysis report.
 router.get(
     "/agreements/:agreementId/risk-analysis",
-    allowRoles("renter", "landlord", "legal_reviewer"),
+    allowRoles("renter", "landlord"),
     getRiskAnalysis
 );
 router.post(
@@ -320,12 +287,12 @@ router.post(
 );
 router.patch(
     "/agreements/:agreementId/risk-analysis/findings/:findingId",
-    allowRoles("renter", "landlord", "legal_reviewer"),
+    allowRoles("renter", "landlord"),
     updateRiskFinding
 );
 router.get(
     "/agreements/:agreementId/analysis-report",
-    allowRoles("renter", "landlord", "legal_reviewer"),
+    allowRoles("renter", "landlord"),
     downloadAnalysisReport
 );
 router.post(
@@ -373,16 +340,6 @@ router.patch(
     "/agreements/:agreementId/payments/:paymentId",
     allowRoles("renter", "landlord"),
     updateAgreementPayment
-);
-router.post(
-    "/agreements/:agreementId/shares",
-    allowRoles("renter", "landlord"),
-    shareAgreement
-);
-router.delete(
-    "/agreements/:agreementId/shares/:userId",
-    allowRoles("renter", "landlord"),
-    revokeAgreementShare
 );
 router.patch(
     "/agreements/:agreementId/status",

@@ -4,11 +4,11 @@
 //   npm run import-legal-sources -- --as admin@example.com --submit legal-corpus/x.json
 //   npm run import-legal-sources -- --dry-run legal-corpus/*.json
 //
-// --as      the admin or legal reviewer the drafts are recorded under.
-// --submit  also send each draft for legal review (status in_review).
+// --as      the admin the drafts are recorded under.
+// --submit  also send each draft for review (status in_review).
 // --dry-run validate the files without touching the database.
 //
-// Nothing is ever approved here. A legal reviewer must read each source,
+// Nothing is ever approved here. Another admin must read each source,
 // check it against the official text and approve it in the Neve workspace
 // before Legal Copilot or risk analysis can use it.
 import { readFile } from "node:fs/promises";
@@ -47,8 +47,8 @@ async function main() {
     ]);
     await connectDatabase();
     try {
-        const actor = await User.findOne({ email: actorEmail, role: { $in: ["admin", "legal_reviewer"] }, isActive: true }).select("_id role");
-        if (!actor) throw new Error(`No active admin or legal reviewer has the email ${actorEmail}.`);
+        const actor = await User.findOne({ email: actorEmail, role: "admin", isActive: true }).select("_id role");
+        if (!actor) throw new Error(`No active admin has the email ${actorEmail}.`);
         for (const { file, value, note } of prepared) {
             if (await LegalSource.exists({ sourceKey: value.sourceKey, status: { $in: ["draft", "in_review"] } })) {
                 console.log(`- ${file}: skipped, ${value.sourceKey} already has a draft or a version in review.`);
@@ -68,7 +68,7 @@ async function main() {
             });
             console.log(`+ ${file}: ${source.sourceKey} version ${source.version} created as ${source.status}.`);
         }
-        console.log("\nA legal reviewer must check and approve these sources before they are used.");
+        console.log("\nAnother admin must check and approve these sources before they are used.");
     } finally {
         await mongoose.disconnect();
     }

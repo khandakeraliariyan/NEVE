@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api, downloadAuthenticated } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
-import { useAuth } from "../../context/AuthContext";
 import { date, dateTime, relativeTime } from "../../lib/format";
 import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader } from "../../components/ui";
 
@@ -50,7 +49,7 @@ function CitedSection({ citation }) {
                                 {data.source.citation ? `${data.source.citation} · ` : ""}
                                 {data.source.jurisdiction}
                                 {data.source.effectiveFrom ? ` · in force from ${date(data.source.effectiveFrom)}` : ""}
-                                {data.source.reviewedAt ? ` · approved by a legal reviewer ${date(data.source.reviewedAt)}` : ""}
+                                {data.source.reviewedAt ? ` · approved ${date(data.source.reviewedAt)}` : ""}
                             </p>
                             {data.source.sourceUrl && (
                                 <a className="text-forest underline" href={data.source.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -149,7 +148,7 @@ function Answer({ message, conversationId, agreementId, onAsk, onReported }) {
             {reporting && (
                 <div className="space-y-2 rounded-lg bg-mist p-3">
                     <textarea className="field min-h-16" maxLength={1000} placeholder="What's wrong or misleading?" value={reason} onChange={(e) => setReason(e.target.value)} />
-                    <p className="text-xs text-muted">A legal reviewer sees your question and this answer, but not your agreement.</p>
+                    <p className="text-xs text-muted">A Neve admin sees your question and this answer, but not your agreement.</p>
                     <div className="flex gap-2">
                         <Button className="px-3 py-1 text-xs" disabled={busy || !reason.trim()} onClick={report}>
                             Send report
@@ -311,7 +310,6 @@ export function Conversation({ conversationId, onChanged = () => {}, compact = f
 }
 
 function NewConversation({ defaultAgreementId, onCreated }) {
-    const { profile } = useAuth();
     const agreements = useApi(() => api.get("/tenancy/agreements", { page: 1, limit: 100 }), []);
     const [agreementId, setAgreementId] = useState(defaultAgreementId ?? "");
     const [busy, setBusy] = useState(false);
@@ -341,7 +339,6 @@ function NewConversation({ defaultAgreementId, onCreated }) {
                     </option>
                 ))}
             </select>
-            {profile?.role === "legal_reviewer" && <p className="text-xs text-muted">You can attach agreements that were shared with you.</p>}
             <Button className="w-full" disabled={busy} onClick={create}>
                 {busy ? "Starting…" : "New conversation"}
             </Button>
@@ -351,7 +348,7 @@ function NewConversation({ defaultAgreementId, onCreated }) {
 }
 
 // Legal Copilot: questions about rental law and your agreements, answered
-// from legal sources a legal reviewer approved.
+// from legal sources Neve reviewed and approved.
 export default function LegalCopilot() {
     const params = useSearchParams();
     const router = useRouter();
@@ -384,7 +381,7 @@ export default function LegalCopilot() {
             <PageHeader
                 eyebrow="Legal Copilot"
                 title="Ask about your agreement and your rights"
-                description="Answers come from legal sources a Neve legal reviewer approved and from the clauses of your agreement, with every source shown."
+                description="Answers come from legal sources Neve reviewed and approved and from the clauses of your agreement, with every source shown."
             />
             <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
                 <aside className="space-y-4">

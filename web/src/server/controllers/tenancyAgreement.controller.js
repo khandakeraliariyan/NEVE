@@ -280,13 +280,6 @@ export async function listTenancyAgreements(req, res, next) {
             $or: [
                 { renter: id },
                 { landlord: id },
-                ...(req.neveUser.role === "legal_reviewer"
-                    ? [{
-                        sharedWith: {
-                            $elemMatch: { user: id, revokedAt: null },
-                        },
-                    }]
-                    : []),
             ],
         };
         const [agreements, total] = await Promise.all([
@@ -969,125 +962,6 @@ export async function updateAgreementEvidenceLink(req, res, next) {
 
         setPrivateResponse(res);
         return res.json({ success: true, data: link });
-    } catch (error) {
-        next(error);
-    }
-}
-
-export async function shareAgreement(req, res, next) {
-    try {
-        const agreement = await getParticipantAgreement(req, res);
-        if (!agreement) {
-            return;
-        }
-
-        const { userId: reviewerId } = req.body ?? {};
-        if (!validId(reviewerId)) {
-            return res.status(400).json({
-                success: false,
-                message: "A valid reviewer userId is required.",
-            });
-        }
-
-        const reviewer = await User.findOne({
-            _id: reviewerId,
-            role: "legal_reviewer",
-            isActive: true,
-        }).select("_id");
-
-        if (!reviewer) {
-            return res.status(404).json({
-                success: false,
-                message: "Active legal reviewer not found.",
-            });
-        }
-        if (
-            [agreement.renter, agreement.landlord].some(
-                (participant) => String(participant) === String(reviewer._id)
-            )
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Agreement participants already have access.",
-            });
-        }
-
-        const existing = agreement.sharedWith.find(
-            (entry) => String(entry.user) === String(reviewer._id)
-        );
-        if (existing && existing.revokedAt === null) {
-            return res.status(409).json({
-                success: false,
-                message: "This reviewer already has access.",
-            });
-        }
-        if (existing) {
-            existing.sharedBy = userId(req);
-            existing.sharedAt = new Date();
-            existing.revokedAt = null;
-        } else {
-            agreement.sharedWith.push({
-                user: reviewer._id,
-                sharedBy: userId(req),
-                sharedAt: new Date(),
-                revokedAt: null,
-            });
-        }
-        await saveAuditedChange(
-            agreement,
-            req,
-            "reviewer_access_granted",
-            "reviewer",
-            reviewer._id
-        );
-
-        setPrivateResponse(res);
-        return res.status(201).json({
-            success: true,
-            message: "Read-only access granted for this agreement only.",
-        });
-    } catch (error) {
-        next(error);
-    }
-}
-
-export async function revokeAgreementShare(req, res, next) {
-    try {
-        const agreement = await getParticipantAgreement(req, res);
-        if (!agreement) {
-            return;
-        }
-
-        const { userId: reviewerId } = req.params;
-        if (!validId(reviewerId)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid reviewer user ID.",
-            });
-        }
-
-        const sharedUser = agreement.sharedWith.find(
-            (entry) =>
-                String(entry.user) === String(reviewerId) &&
-                entry.revokedAt === null
-        );
-        if (!sharedUser) {
-            return res.status(404).json({
-                success: false,
-                message: "Active reviewer access not found.",
-            });
-        }
-
-        sharedUser.revokedAt = new Date();
-        await saveAuditedChange(
-            agreement,
-            req,
-            "reviewer_access_revoked",
-            "reviewer",
-            reviewerId
-        );
-        setPrivateResponse(res);
-        return res.json({ success: true, message: "Reviewer access revoked." });
     } catch (error) {
         next(error);
     }
@@ -1951,7 +1825,7 @@ export async function suggestClauseRewrite(req, res, next) {
             usage: result.usage,
             latencyMs: result.latencyMs,
             disclaimer:
-                "A drafting suggestion for the parties to discuss, based only on legal sources a Neve legal reviewer approved. It isn't legal advice and doesn't change the clause.",
+                "A drafting suggestion for the parties to discuss, based only on legal sources Neve reviewed and approved. It isn't legal advice and doesn't change the clause.",
         });
     } catch (error) {
         if (error instanceof ExtractionError) {
@@ -1999,40 +1873,6 @@ export async function respondToClauseRewrite(req, res, next) {
             data: suggestion,
             bothAgree: agreedBy.has(String(agreement.renter)) && agreedBy.has(String(agreement.landlord)),
         });
-    } catch (error) {
-        next(error);
-    }
-}
-
-// PATCH .../clauses/:clauseId/rewrite-suggestions/:suggestionId/assessment
-// { verdict: "endorsed"|"has_concerns", note? }  (legal reviewer with access)
-export async function assessClauseRewrite(req, res, next) {
-    try {
-        if (req.neveUser.role !== "legal_reviewer") {
-            return res.status(403).json({ success: false, message: "Only a legal reviewer can assess suggestions." });
-        }
-        const agreement = await getAccessibleAgreement(req, res);
-        if (!agreement) return;
-        const { verdict, note = "" } = req.body ?? {};
-        if (!["endorsed", "has_concerns"].includes(verdict)) {
-            return res.status(400).json({ success: false, message: "verdict must be endorsed or has_concerns." });
-        }
-        if (typeof note !== "string" || note.length > 2000) {
-            return res.status(400).json({ success: false, message: "note must be at most 2000 characters." });
-        }
-        if (verdict === "has_concerns" && !note.trim()) {
-            return res.status(400).json({ success: false, message: "Describe the concerns in note." });
-        }
-        const found = findSuggestion(agreement, req, res);
-        if (!found) return;
-        const { clause, suggestion } = found;
-        suggestion.reviewerAssessments = suggestion.reviewerAssessments.filter(
-            (entry) => String(entry.reviewer) !== String(userId(req))
-        );
-        suggestion.reviewerAssessments.push({ reviewer: userId(req), verdict, note: note.trim(), assessedAt: new Date() });
-        await saveAuditedChange(agreement, req, "clause_rewrite_assessed", "clause", clause._id);
-        setPrivateResponse(res);
-        return res.json({ success: true, data: suggestion });
     } catch (error) {
         next(error);
     }

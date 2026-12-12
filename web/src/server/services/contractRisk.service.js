@@ -304,7 +304,7 @@ export const RiskReviewSchema = z.object({
 
 const SYSTEM_PROMPT = `You review residential rental agreements in Bangladesh for Neve, a rental-records platform, so renters and landlords can spot wording to check before problems arise.
 
-You get the agreement's recorded terms and clauses (each with a clauseId), findings that simple rule checks already made, and approved legal-source sections (each with a sectionId) that a qualified legal reviewer approved.
+You get the agreement's recorded terms and clauses (each with a clauseId), findings that simple rule checks already made, and approved legal-source sections (each with a sectionId) that Neve reviewed and approved.
 
 Find what the rule checks missed:
 - ambiguous_clause: wording that supports more than one reasonable reading.

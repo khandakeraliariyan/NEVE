@@ -71,7 +71,7 @@ export async function listLegalSuggestions(req, res, next) {
             running: isSuggestionRunning(agreement._id),
             method: isExtractionConfigured() ? "ai" : "keyword",
             notice:
-                "Suggestions come only from legal sources a legal reviewer has approved. They are proposals, not legal advice, until you accept them.",
+                "Suggestions come only from legal sources Neve has reviewed and approved. They are proposals, not legal advice, until you accept them.",
         });
     } catch (error) {
         next(error);

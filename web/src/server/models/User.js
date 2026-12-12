@@ -79,6 +79,7 @@ const userSchema = new mongoose.Schema(
                 contactAddress: { type: String, trim: true, maxlength: 300, default: "" },
                 contactHours: { type: String, trim: true, maxlength: 100, default: "" },
             },
+            // From the removed legal reviewer role; kept so older data still loads.
             reviewer: {
                 barEnrolmentNumber: { type: String, trim: true, maxlength: 50, default: "" },
                 jurisdictions: { type: [{ type: String, trim: true, maxlength: 100 }], default: [] },
@@ -138,7 +139,6 @@ const userSchema = new mongoose.Schema(
             enum: [
                 "renter",
                 "landlord",
-                "legal_reviewer",
                 "admin",
             ],
             default: "renter",
@@ -260,7 +260,7 @@ const userSchema = new mongoose.Schema(
                 },
                 verifiedAt: { type: Date, default: null },
             },
-            // Legal reviewers' professional credentials, checked by an admin.
+            // From the removed legal reviewer role; kept as history.
             credential: {
                 status: {
                     type: String,

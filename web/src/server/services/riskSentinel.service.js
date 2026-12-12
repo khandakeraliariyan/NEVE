@@ -109,13 +109,13 @@ export function buildSentinel(entries) {
                 priority: finding.severity,
                 priorityReason:
                     needsLegal
-                        ? "High priority and linked to an approved legal source, so a legal reviewer may want to look at it."
+                        ? "High priority and linked to an approved legal source, so it may be worth asking a lawyer about it."
                         : finding.severity === "high"
                             ? "Money, housing security or the end of the tenancy is at stake."
                             : "Wording that could be read more than one way or is incomplete.",
                 method: finding.method,
                 status,
-                awaitingReview: status === "open" && !(finding.reviewerNotes ?? []).length,
+                awaitingReview: status === "open",
                 link: `/agreements/${ref.agreementId}/risks`,
                 updatedAt: finding.statusAt ?? riskAnalysis.runAt,
             });

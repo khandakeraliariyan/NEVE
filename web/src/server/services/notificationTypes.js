@@ -121,13 +121,12 @@ export function defaultNotificationLink(notification) {
         case "legal_source_decided":
         case "legal_source_assigned":
         case "legal_source_published":
-            return "/legal-review";
         case "citation_review_requested":
-            return "/legal-review/ai-oversight";
+            return "/admin/legal-sources";
         case "ai_evaluation_recorded":
-            return "/legal-review/ai-evaluations";
+            return "/admin/ai-evaluations";
         case "copilot_answer_reported":
-            return "/legal-review/ai-oversight";
+            return "/admin/ai-oversight";
         case "verification_reviewed":
             return "/verification";
         case "account_appeal_submitted":

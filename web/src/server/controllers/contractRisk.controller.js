@@ -132,7 +132,7 @@ export async function runRiskAnalysis(req, res, next) {
 }
 
 // PATCH /api/v1/tenancy/agreements/:agreementId/risk-analysis/findings/:findingId
-// Parties: { status, note? }. Legal reviewers it was shared with: { verdict, note }.
+// Parties only: { status, note? }.
 export async function updateRiskFinding(req, res, next) {
     try {
         const agreement = await loadAgreement(req, res);
@@ -144,20 +144,11 @@ export async function updateRiskFinding(req, res, next) {
         const note = typeof req.body?.note === "string" ? req.body.note.trim() : "";
         if (note.length > 1000) return res.status(400).json({ success: false, message: "note must be at most 1000 characters." });
 
-        if (req.neveUser.role === "legal_reviewer") {
-            const verdict = req.body?.verdict;
-            if (!["agree", "disagree", "needs_context"].includes(verdict)) {
-                return res.status(400).json({ success: false, message: "verdict must be agree, disagree or needs_context." });
-            }
-            if (verdict !== "agree" && !note) return res.status(400).json({ success: false, message: "Explain your view in a note." });
-            found.reviewerNotes.push({ reviewer: userId(req), verdict, note });
-        } else {
-            if (!canManageAgreement(agreement, userId(req))) return res.status(403).json({ success: false, message: "You can't change this finding." });
-            if (!FINDING_STATUSES.includes(req.body?.status)) {
-                return res.status(400).json({ success: false, message: `status must be one of: ${FINDING_STATUSES.join(", ")}.` });
-            }
-            Object.assign(found, { status: req.body.status, statusBy: userId(req), statusAt: new Date(), statusNote: note });
+        if (!canManageAgreement(agreement, userId(req))) return res.status(403).json({ success: false, message: "You can't change this finding." });
+        if (!FINDING_STATUSES.includes(req.body?.status)) {
+            return res.status(400).json({ success: false, message: `status must be one of: ${FINDING_STATUSES.join(", ")}.` });
         }
+        Object.assign(found, { status: req.body.status, statusBy: userId(req), statusAt: new Date(), statusNote: note });
         await analysis.save();
         return respond(res, analysis.toObject());
     } catch (error) {

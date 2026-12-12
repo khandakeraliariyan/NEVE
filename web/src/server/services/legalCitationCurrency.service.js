@@ -117,7 +117,7 @@ export async function referenceCounts(sourceIds, deps = {}) {
     return counts;
 }
 
-// After versions leave the approved knowledge base, ask reviewers to check
+// After versions leave the approved knowledge base, ask admins to check
 // what still cites them. Never throws: the source change has already happened.
 export async function flagOutdatedCitations({ retiredSources, actorId }, deps = {}) {
     try {

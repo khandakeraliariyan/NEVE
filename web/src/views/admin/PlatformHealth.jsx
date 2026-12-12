@@ -50,7 +50,7 @@ export default function PlatformHealth() {
     const pendingVerifications = Object.values(o?.verification?.pending ?? {}).reduce((sum, n) => sum + n, 0);
     const usage = o?.aiUsageLast30Days;
     const platformTiles = [
-        ["Registered users", o?.users?.total, `${roles.renter ?? 0} renters · ${roles.landlord ?? 0} landlords · ${roles.legal_reviewer ?? 0} reviewers · ${roles.admin ?? 0} admins`],
+        ["Registered users", o?.users?.total, `${roles.renter ?? 0} renters · ${roles.landlord ?? 0} landlords · ${roles.admin ?? 0} admins`],
         ["Suspended accounts", o?.users?.suspended, "Deactivated by an admin"],
         ["Active tenancies", o?.tenancies?.active, `${o?.tenancies?.disputed ?? 0} disputed · ${o?.tenancies?.archived ?? 0} archived`],
         ["Pending verifications", pendingVerifications, `${o?.verification?.pending?.identity ?? 0} identity · ${o?.verification?.pending?.ownership ?? 0} ownership · ${o?.verification?.pending?.credential ?? 0} credentials`],
