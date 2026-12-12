@@ -1,5 +1,6 @@
 "use client";
 import Announcement from "./Announcement";
+import CopilotLauncher from "./CopilotLauncher";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -133,6 +134,7 @@ export default function WorkspaceLayout({ children }) {
                     {children}
                 </main>
             </div>
+            <CopilotLauncher />
         </div>
     );
 }
