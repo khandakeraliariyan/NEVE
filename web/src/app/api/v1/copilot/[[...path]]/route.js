@@ -19,7 +19,7 @@ import { apiRoutes } from "../../../../../server/http/route.js";
 
 const router = Router();
 
-router.use(authenticateUser, allowRoles("renter", "landlord", "legal_reviewer"));
+router.use(authenticateUser, allowRoles("renter", "landlord"));
 router.use(
     requirePermission(
         (settings, user) => (settings.rolePermissions.copilotRoles ?? []).includes(user.role),

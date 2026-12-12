@@ -14,7 +14,7 @@ import {
 
 const AuthContext = createContext(null);
 
-// Two kinds of session: Firebase for renters, landlords and legal reviewers,
+// Two kinds of session: Firebase for renters and landlords,
 // and an httpOnly session cookie for admins (see lib/adminSession.js).
 export function AuthProvider({ children }) {
     const [firebaseUser, setFirebaseUser] = useState(null);
@@ -169,8 +169,6 @@ export function homePathForRole(role) {
             return "/renter";
         case "landlord":
             return "/dashboard";
-        case "legal_reviewer":
-            return "/cases";
         case "admin":
             return "/admin";
         default:

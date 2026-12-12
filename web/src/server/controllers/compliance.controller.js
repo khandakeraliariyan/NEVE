@@ -15,7 +15,7 @@ const SELECT = "title renter landlord status obligations extraction.proposedObli
 
 // GET /api/v1/tenancy/compliance
 // Every agreement the user is a party to (or that was shared with a
-// legal reviewer), excluding archived ones unless ?includeArchived=true.
+// excluding archived ones unless ?includeArchived=true.
 export async function getMyCompliance(req, res, next) {
     try {
         const id = userId(req);
@@ -23,7 +23,6 @@ export async function getMyCompliance(req, res, next) {
             $or: [
                 { renter: id },
                 { landlord: id },
-                ...(req.neveUser.role === "legal_reviewer" ? [{ sharedWith: { $elemMatch: { user: id, revokedAt: null } } }] : []),
             ],
         };
         if (req.query.includeArchived !== "true") filter.status = { $ne: "archived" };

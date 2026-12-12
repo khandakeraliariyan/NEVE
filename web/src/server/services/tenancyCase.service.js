@@ -1,64 +1,23 @@
 import ConditionReport from "../models/ConditionReport.js";
 import MaintenanceRequest from "../models/MaintenanceRequest.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
-import TenancyCase, {
-    PARTY_ENTRY_KINDS,
-    REVIEWER_ENTRY_KINDS,
-} from "../models/TenancyCase.js";
+import TenancyCase from "../models/TenancyCase.js";
 import TenancyEvidenceLink from "../models/TenancyEvidenceLink.js";
-import UploadedFile from "../models/UploadedFile.js";
 
-export function resolveTenancyCaseAccessScope({
-    tenancyCase,
-    agreement,
-    userId,
-    userRole,
-}) {
+// Only the agreement's renter and landlord can open its cases.
+export function resolveTenancyCaseAccessScope({ agreement, userId }) {
     const isAgreementParty =
         agreement &&
         [agreement.renter, agreement.landlord].some(
             (participant) => String(participant) === String(userId)
         );
-    if (isAgreementParty) return "manage";
-
-    if (
-        userRole === "legal_reviewer" &&
-        (agreement ||
-            tenancyCase.sharedWith.some(
-                (share) =>
-                    String(share.user) === String(userId) &&
-                    share.revokedAt === null
-            ))
-    ) {
-        return "read_only";
-    }
-    return null;
+    return isAgreementParty ? "manage" : null;
 }
 
-// Reviewers post notes, questions, and opinions; parties reply with responses.
-// Closed cases are frozen so the record of a finished review can't grow.
-export function validateCaseReviewEntry({ kind, body, isReviewer, caseStatus }) {
-    if (caseStatus === "closed") {
-        return { error: "This case is closed, so no new review entries can be added.", status: 409 };
-    }
-    const allowedKinds = isReviewer ? REVIEWER_ENTRY_KINDS : PARTY_ENTRY_KINDS;
-    if (!allowedKinds.includes(kind)) {
-        return {
-            error: `kind must be one of: ${allowedKinds.join(", ")}.`,
-            status: 400,
-        };
-    }
-    if (typeof body !== "string" || !body.trim() || body.trim().length > 4000) {
-        return { error: "body must be text of 1 to 4000 characters.", status: 400 };
-    }
-    return { value: { kind, body: body.trim() } };
-}
-
-// Statements: a party sees all of their own and the other party's shared
-// ones; a shared legal reviewer sees shared ones only.
-export function visibleStatements(statements = [], userId, isReviewer) {
+// Statements: a party sees all of their own and the other party's shared ones.
+export function visibleStatements(statements = [], userId) {
     return statements.filter(
-        (s) => s.visibility === "shared" || (!isReviewer && String(s.author?._id ?? s.author) === String(userId))
+        (s) => s.visibility === "shared" || String(s.author?._id ?? s.author) === String(userId)
     );
 }
 
@@ -113,80 +72,17 @@ export async function isEvidenceForAgreement(fileId, agreementId) {
     return Boolean(link || condition || maintenance);
 }
 
-export function buildSharedCaseFilter({ userId, status }) {
-    if (
-        status !== undefined &&
-        !["open", "resolved", "closed"].includes(status)
-    ) {
-        return { error: "Provide a supported case status." };
-    }
-    return {
-        filter: {
-            sharedWith: { $elemMatch: { user: userId, revokedAt: null } },
-            ...(status !== undefined ? { status } : {}),
-        },
-    };
-}
-
-export async function findCaseForUser(caseId, userId, userRole) {
+export async function findCaseForUser(caseId, userId) {
     const tenancyCase = await TenancyCase.findById(caseId);
     if (!tenancyCase) return null;
 
     const agreement = await TenancyAgreement.findOne({
         _id: tenancyCase.agreement,
-        $or: [
-            { renter: userId },
-            { landlord: userId },
-            ...(userRole === "legal_reviewer"
-                ? [
-                    {
-                        sharedWith: {
-                            $elemMatch: { user: userId, revokedAt: null },
-                        },
-                    },
-                ]
-                : []),
-        ],
+        $or: [{ renter: userId }, { landlord: userId }],
     }).select("_id renter landlord");
 
-    const accessScope = resolveTenancyCaseAccessScope({
-        tenancyCase,
-        agreement,
-        userId,
-        userRole,
-    });
-    if (!accessScope) return null;
-
-    return {
-        tenancyCase,
-        agreement,
-        isSharedReviewer: accessScope === "read_only",
-    };
-}
-
-export async function findSharedCaseForEvidenceFile(fileId, userId, userRole) {
-    if (userRole !== "legal_reviewer") return null;
-
-    const file = await UploadedFile.findOne({
-        _id: fileId,
-        purpose: "tenancy_evidence",
-        status: "uploaded",
-    }).select("_id");
-    if (!file) return null;
-
-    const tenancyCase = await TenancyCase.findOne({
-        evidence: {
-            $elemMatch: {
-                file: fileId,
-                removedAt: null,
-            },
-        },
-        sharedWith: {
-            $elemMatch: { user: userId, revokedAt: null },
-        },
-    }).select("_id agreement");
-
-    return tenancyCase ?? null;
+    if (!resolveTenancyCaseAccessScope({ agreement, userId })) return null;
+    return { tenancyCase, agreement };
 }
 
 const idOf = (value) => (value?._id ?? value ? String(value?._id ?? value) : null);
@@ -195,8 +91,8 @@ const nameOf = (person) => (person && typeof person === "object" ? person.displa
 // A dispute case report: what one viewer may see of a case, in the order a
 // mediator reads it. `tenancyCase` has authors and files populated and its
 // statements already filtered with visibleStatements().
-export function buildCaseReport({ tenancyCase, viewerId, isSharedReviewer = false, agreement = null, generatedAt = new Date() }) {
-    const evidence = (tenancyCase.evidence ?? []).filter((entry) => !isSharedReviewer || entry.removedAt === null);
+export function buildCaseReport({ tenancyCase, viewerId, agreement = null, generatedAt = new Date() }) {
+    const evidence = tenancyCase.evidence ?? [];
     const issues = (tenancyCase.issues ?? []).map((issue) => ({
         title: issue.title,
         description: issue.description ?? "",
@@ -238,6 +134,7 @@ export function buildCaseReport({ tenancyCase, viewerId, isSharedReviewer = fals
         ...files.map((file) => ({ at: file.addedAt, text: `Evidence added: ${file.name}.` })),
         ...files.filter((file) => file.removedAt).map((file) => ({ at: file.removedAt, text: `Evidence withdrawn: ${file.name}.` })),
         ...statements.filter((s) => s.sharedAt).map((s) => ({ at: s.sharedAt, text: `The ${s.authorRole} shared a statement${s.title ? `: ${s.title}` : ""}.` })),
+        // Review entries are history: legal reviewers no longer exist, but older cases have their notes.
         ...reviewEntries.map((entry) => ({ at: entry.createdAt, text: `${entry.authorRole === "legal_reviewer" ? "Legal reviewer" : `The ${entry.authorRole}`} added a ${String(entry.kind).replace(/_/g, " ")}.` })),
     ]
         .filter((event) => event.at && Number.isFinite(new Date(event.at).getTime()))
@@ -255,7 +152,7 @@ export function buildCaseReport({ tenancyCase, viewerId, isSharedReviewer = fals
             openedBy: nameOf(tenancyCase.createdBy),
             openedByRole: tenancyCase.createdBy?.role ?? null,
             createdAt: tenancyCase.createdAt ?? null,
-            viewer: isSharedReviewer ? "shared_reviewer" : "party",
+            viewer: "party",
         },
         agreement: agreement
             ? { title: agreement.title ?? null, propertyTitle: agreement.propertyTitle ?? null, renterName: agreement.renterName ?? null, landlordName: agreement.landlordName ?? null }

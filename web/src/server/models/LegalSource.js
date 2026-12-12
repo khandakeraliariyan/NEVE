@@ -4,7 +4,7 @@ import { defineModel } from "./defineModel.js";
 import { CLAUSE_CATEGORIES } from "../services/agreementExtraction.service.js";
 
 // One version of a law, regulation or official guidance used as a legal
-// source. Admins draft versions; a legal reviewer approves them. Approved
+// source. Admins draft versions; another admin approves them. Approved
 // versions for a jurisdiction form its legal-source pack. Approving a new
 // version retires the previous approved version of the same source.
 
@@ -32,7 +32,7 @@ const reviewEventSchema = new mongoose.Schema(
         actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
         action: {
             type: String,
-            enum: ["created", "edited", "submitted", "approved", "changes_requested", "rejected", "retired", "flagged", "flag_resolved", "assigned", "unassigned"],
+            enum: ["created", "edited", "submitted", "approved", "changes_requested", "rejected", "retired", "flagged", "flag_resolved", "assigned", "unassigned"], // assigned/unassigned: older records only
             required: true,
         },
         note: { type: String, trim: true, maxlength: 2000, default: "" },
@@ -85,21 +85,11 @@ const legalSourceSchema = new mongoose.Schema(
         reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
         reviewedAt: { type: Date, default: null },
         reviewNote: { type: String, trim: true, maxlength: 2000, default: "" },
-        // Set by an admin: only this reviewer may decide the source while assigned.
-        assignedReviewer: {
-            type: {
-                _id: false,
-                user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-                assignedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-                assignedAt: { type: Date, default: Date.now },
-            },
-            default: null,
-        },
         retiredAt: { type: Date, default: null },
         rejectedAt: { type: Date, default: null },
         // The uploaded original (PDF or text), for checking authenticity.
         documentFile: { type: mongoose.Schema.Types.ObjectId, ref: "UploadedFile", default: null },
-        // Concerns raised by legal reviewers: questionable, outdated or
+        // Concerns raised by admins: questionable, outdated or
         // incorrect sources and section references.
         flags: {
             type: [
@@ -128,6 +118,5 @@ legalSourceSchema.index(
     { unique: true, partialFilterExpression: { status: "approved" }, name: "one_approved_version" }
 );
 legalSourceSchema.index({ jurisdiction: 1, status: 1 });
-legalSourceSchema.index({ "assignedReviewer.user": 1, status: 1 });
 
 export default defineModel("LegalSource", legalSourceSchema);

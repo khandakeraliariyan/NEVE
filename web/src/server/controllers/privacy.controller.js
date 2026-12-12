@@ -66,7 +66,6 @@ async function fileHasReferences(fileId) {
 export async function exportMyData(req, res, next) {
     try {
         const actorId = req.neveUser._id;
-        const role = req.neveUser.role;
         const [
             profile,
             preferences,
@@ -74,7 +73,6 @@ export async function exportMyData(req, res, next) {
             inquiries,
             viewings,
             agreements,
-            sharedCases,
             uploadedFiles,
             propertyReports,
             communicationReports,
@@ -102,25 +100,8 @@ export async function exportMyData(req, res, next) {
                 $or: [
                     { renter: actorId },
                     { landlord: actorId },
-                    ...(role === "legal_reviewer"
-                        ? [{
-                            sharedWith: {
-                                $elemMatch: {
-                                    user: actorId,
-                                    revokedAt: null,
-                                },
-                            },
-                        }]
-                        : []),
                 ],
             }).lean(),
-            role === "legal_reviewer"
-                ? TenancyCase.find({
-                    sharedWith: {
-                        $elemMatch: { user: actorId, revokedAt: null },
-                    },
-                }).select("_id").lean()
-                : Promise.resolve([]),
             UploadedFile.find({ uploadedBy: actorId })
                 .select("purpose originalName mimeType sizeBytes status createdAt")
                 .lean(),
@@ -135,39 +116,17 @@ export async function exportMyData(req, res, next) {
         ]);
         const inquiryIds = inquiries.map((inquiry) => inquiry._id);
         const agreementIds = agreements.map((agreement) => agreement._id);
-        const caseIds = sharedCases.map((tenancyCase) => tenancyCase._id);
         const [messages, conditionReports, maintenanceRequests, evidenceLinks, cases] =
             await Promise.all([
                 InquiryMessage.find({ inquiry: { $in: inquiryIds } }).lean(),
                 ConditionReport.find({ agreement: { $in: agreementIds } }).lean(),
                 MaintenanceRequest.find({ agreement: { $in: agreementIds } }).lean(),
                 TenancyEvidenceLink.find({ agreement: { $in: agreementIds } }).lean(),
-                TenancyCase.find({
-                    $or: [
-                        { agreement: { $in: agreementIds } },
-                        { _id: { $in: caseIds } },
-                    ],
-                }).lean(),
+                TenancyCase.find({ agreement: { $in: agreementIds } })
+                    .select("-sharedWith")
+                    .lean(),
             ]);
 
-        const caseOnlyIds = cases
-            .filter(
-                (tenancyCase) =>
-                    caseIds.some((id) => String(id) === String(tenancyCase._id)) &&
-                    !agreementIds.some(
-                        (id) => String(id) === String(tenancyCase.agreement)
-                    )
-            )
-            .map((tenancyCase) => tenancyCase._id);
-        const caseOnlyFiles = cases
-            .filter((tenancyCase) =>
-                caseOnlyIds.some((id) => String(id) === String(tenancyCase._id))
-            )
-            .flatMap((tenancyCase) =>
-                tenancyCase.evidence
-                    .filter((entry) => entry.removedAt === null)
-                    .map((entry) => entry.file)
-            );
         const agreementFileIds = [
             ...agreements.map((agreement) => agreement.documentFile),
             ...agreements.flatMap((agreement) =>
@@ -192,7 +151,6 @@ export async function exportMyData(req, res, next) {
         ];
         const accessibleFileIds = new Set([
             ...uploadedFiles.map((file) => String(file._id)),
-            ...caseOnlyFiles.map(String),
             ...agreementFileIds.filter(Boolean).map(String),
         ]);
         const files = await UploadedFile.find({
@@ -220,22 +178,7 @@ export async function exportMyData(req, res, next) {
             conditionReports,
             maintenanceRequests,
             evidenceLinks,
-            cases: cases.map((tenancyCase) => {
-                if (
-                    !caseOnlyIds.some(
-                        (id) => String(id) === String(tenancyCase._id)
-                    )
-                ) {
-                    return tenancyCase;
-                }
-                return {
-                    ...tenancyCase,
-                    sharedWith: undefined,
-                    evidence: tenancyCase.evidence.filter(
-                        (entry) => entry.removedAt === null
-                    ),
-                };
-            }),
+            cases,
             files,
             fileAccessInstructions:
                 "File records include metadata only. Use GET /api/v1/uploads/:fileId/access-url for each authorized file to retrieve its private content.",

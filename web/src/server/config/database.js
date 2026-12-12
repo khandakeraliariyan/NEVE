@@ -20,8 +20,15 @@ export function connectDatabase() {
             console.log("MongoDB connected successfully");
 
             // The driver reconnects on its own; these just make a dropped
-            // connection and its recovery visible in the log.
+            // connection and its recovery visible in the log. A deliberate
+            // close (mongoose.disconnect(), as scripts do at the end) emits
+            // "disconnecting" first and isn't reported as a lost connection.
+            let closing = false;
+            mongoose.connection.on("disconnecting", () => {
+                closing = true;
+            });
             mongoose.connection.on("disconnected", () => {
+                if (closing) return;
                 console.warn("MongoDB connection lost. Reconnecting...");
             });
             mongoose.connection.on("reconnected", () => {

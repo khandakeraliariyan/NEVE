@@ -10,17 +10,12 @@ export function isAgreementParticipant(agreement, userId) {
     const id = String(userId);
     return (
         String(agreement.renter) === id ||
-        String(agreement.landlord) === id ||
-        agreement.sharedWith.some(
-            (entry) =>
-                String(entry.user) === id &&
-                entry.revokedAt === null
-        )
+        String(agreement.landlord) === id
     );
 }
 
-// The third (role) argument is accepted for call-site compatibility; only the
-// agreement's renter and landlord may manage it.
+// Only the agreement's renter and landlord may manage it. A third (role)
+// argument some callers still pass is ignored.
 export function canManageAgreement(agreement, userId) {
     const id = String(userId);
     return (
@@ -29,23 +24,14 @@ export function canManageAgreement(agreement, userId) {
     );
 }
 
-export async function findAccessibleAgreement(
-    agreementId,
-    userId,
-    userRole
-) {
+// Only the renter and landlord can open an agreement. The role argument some
+// callers pass is ignored.
+export async function findAccessibleAgreement(agreementId, userId) {
     return TenancyAgreement.findOne({
         _id: agreementId,
         $or: [
             { renter: userId },
             { landlord: userId },
-            ...(userRole === "legal_reviewer"
-                ? [{
-                    sharedWith: {
-                        $elemMatch: { user: userId, revokedAt: null },
-                    },
-                }]
-                : []),
         ],
     });
 }
@@ -96,16 +82,6 @@ export async function findAgreementForEvidenceFile(
                 $or: [
                     { renter: userId },
                     { landlord: userId },
-                    ...(userRole === "legal_reviewer"
-                        ? [{
-                            sharedWith: {
-                                $elemMatch: {
-                                    user: userId,
-                                    revokedAt: null,
-                                },
-                            },
-                        }]
-                        : []),
                 ],
             },
         ],

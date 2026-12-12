@@ -175,29 +175,14 @@ test("identity requests are refused when encryption isn't configured", async () 
     assert.equal(res.statusCode, 503);
 });
 
-test("only legal reviewers verify credentials, and they need an enrolment number first", async () => {
-    const renterRes = await run(submitVerificationRequest, {
-        neveUser: renter(),
-        body: { type: "credential", documentType: "bar_enrolment_certificate", documents: [String(id())] },
-    });
-    assert.equal(renterRes.statusCode, 403);
-
-    const reviewer = { ...renter(), role: "legal_reviewer", verification: {}, profile: { reviewer: { barEnrolmentNumber: "" } } };
-    const missing = await run(submitVerificationRequest, {
-        neveUser: reviewer,
-        body: { type: "credential", documentType: "bar_enrolment_certificate", documents: [String(id())] },
-    });
-    assert.equal(missing.statusCode, 400);
-
-    reviewer.profile.reviewer = { barEnrolmentNumber: "BC/1234/2015", jurisdictions: ["Dhaka"] };
-    mock.method(UploadedFile, "countDocuments", async () => 1);
-    const create = mock.method(VerificationRequest, "create", async (doc) => ({ toObject: () => doc }));
-    const ok = await run(submitVerificationRequest, {
-        neveUser: reviewer,
-        body: { type: "credential", documentType: "bar_enrolment_certificate", documents: [String(id())] },
-    });
-    assert.equal(ok.statusCode, 201);
-    assert.deepEqual(create.mock.calls[0].arguments[0].credentialDetails, { barEnrolmentNumber: "BC/1234/2015", jurisdictions: ["Dhaka"], expertise: "", qualifications: [] });
+test("credential checks, which only legal reviewers had, can no longer be requested", async () => {
+    for (const neveUser of [renter(), { ...renter(), role: "legal_reviewer" }]) {
+        const res = await run(submitVerificationRequest, {
+            neveUser,
+            body: { type: "credential", documentType: "bar_enrolment_certificate", documents: [String(id())] },
+        });
+        assert.equal(res.statusCode, 400);
+    }
 });
 
 test("approving identity copies the encrypted number to the profile", async () => {
@@ -252,11 +237,6 @@ test("role-specific profile fields are validated per role", () => {
     assert.ok(validateProfileFields({ renterProfile: { householdSize: 0 } }, "renter").error);
     assert.ok(validateProfileFields({ renterProfile: { emergencyContact: { name: "Karim" } } }, "renter").error);
     assert.ok(validateProfileFields({ renterProfile: { nid: "1" } }, "renter").error);
-    assert.equal(
-        validateProfileFields({ reviewerProfile: { barEnrolmentNumber: "BC/1234/2015", jurisdictions: ["Dhaka", "Dhaka"] } }, "legal_reviewer")
-            .updates["profile.reviewer.jurisdictions"].length,
-        1
-    );
     assert.ok(validateProfileFields({ privacy: { showPhone: true } }, "renter").error);
 });
 

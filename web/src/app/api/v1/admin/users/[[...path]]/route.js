@@ -4,7 +4,7 @@ import { createStaffAccount, renewAdminSetupLink } from "../../../../../../serve
 
 import {
     changeAccountStatus,
-    changeReviewerRole,
+    changeUserRole,
     listUsers,
 } from "../../../../../../server/controllers/adminUser.controller.js";
 import { decideAppeal, listAppeals } from "../../../../../../server/controllers/accountAppeal.controller.js";
@@ -23,7 +23,7 @@ router.get("/appeals", listAppeals);
 router.patch("/appeals/:appealId", decideAppeal);
 router.post("/staff", createStaffAccount);
 router.post("/:userId/setup-link", renewAdminSetupLink);
-router.patch("/:userId/role", changeReviewerRole);
+router.patch("/:userId/role", changeUserRole);
 router.patch("/:userId/status", changeAccountStatus);
 
 const handler = apiRoutes([{ prefix: "/api/v1/admin/users", router }]);

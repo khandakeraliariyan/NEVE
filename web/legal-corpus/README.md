@@ -2,8 +2,8 @@
 
 Each file here is one legal source, ready to load as a **draft** with
 `npm run import-legal-sources`. Nothing in this folder is used by Neve until
-a legal reviewer has checked the source against the official text and
-approved it in the workspace (**Legal review → Legal sources**).
+an admin has checked the source against the official text and
+approved it in the admin console (**Admin → Legal sources**).
 
 | File | Source | Text | Retrieved from |
 |---|---|---|---|
@@ -11,7 +11,7 @@ approved it in the workspace (**Legal review → Legal sources**).
 | `bd-transfer-of-property-act-1882-ch5.json` | The Transfer of Property Act, 1882 (Act No. IV of 1882), Chapter V: leases, sections 105-117 | Official English text | Internet Archive copy (2024-08-05) of <https://bdlaws.minlaw.gov.bd/act-48/chapter-details-164.html>; the live page timed out. **Compare with the live page before approving.** |
 
 The Contract Act, 1872 is not included yet: it is long and only a few
-sections bear on tenancies, so a legal reviewer should choose them.
+sections bear on tenancies, so someone with legal training should choose them.
 
 ## Rules for adding a source
 
@@ -35,8 +35,8 @@ npm run import-legal-sources -- --dry-run legal-corpus/*.json            # valid
 npm run import-legal-sources -- --as admin@example.com --submit legal-corpus/*.json
 ```
 
-Then a legal reviewer opens each source, compares it with the official page,
-and approves it. The reviewer must not be the person the drafts were imported
+Then another admin opens each source, compares it with the official page,
+and approves it. That admin must not be the one the drafts were imported
 under (`--as`): NEVE refuses self-approval. Approval makes it available to Legal Copilot and to the legal
 references on contract-risk findings.
 

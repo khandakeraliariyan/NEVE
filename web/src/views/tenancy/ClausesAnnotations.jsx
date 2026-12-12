@@ -198,7 +198,6 @@ export default function ClausesAnnotations() {
                                 agreementId={agreementId}
                                 me={profile?._id}
                                 isParticipant={isParticipant}
-                                isReviewer={profile?.role === "legal_reviewer"}
                                 onChanged={refresh}
                             />
                             <p className="text-xs text-muted">
@@ -230,8 +229,8 @@ export default function ClausesAnnotations() {
                         </Link>
                     </Card>
                     <Disclaimer title="Not legal guidance">
-                        AI-found clauses and summaries are proposals until someone on the agreement confirms them. Legal sources come only from sources a legal
-                        reviewer approved. Nothing here is legal advice.
+                        AI-found clauses and summaries are proposals until someone on the agreement confirms them. Legal sources come only from sources Neve
+                        reviewed and approved. Nothing here is legal advice.
                     </Disclaimer>
                 </aside>
             </div>

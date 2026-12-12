@@ -12,7 +12,7 @@ import { summarizeAIUsage } from "../services/aiUsage.service.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const ACTIVE_TENANCY_STATUSES = ["shared", "under_review", "disputed"];
-const ROLES = ["renter", "landlord", "legal_reviewer", "admin"];
+const ROLES = ["renter", "landlord", "admin"];
 
 // Turns [{ _id, count }] into { key: count } with every expected key present.
 export function countsByKey(rows, keys) {

@@ -20,9 +20,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     landlordSignupsOpen: true,
     integrations: { aiEnabled: true, emailEnabled: true },
     rolePermissions: {
-        copilotRoles: ["renter", "landlord", "legal_reviewer"],
-        reviewersCanDraftSources: true,
-        reviewersCanSeeAiEvaluations: true,
+        copilotRoles: ["renter", "landlord"],
         landlordsCanInviteRenters: true,
     },
     dataPolicies: {
@@ -31,10 +29,10 @@ export const DEFAULT_SETTINGS = Object.freeze({
         abandonedUploadHours: null,
         backupRetentionCount: null,
     },
-    privacyPolicy: { version: 1, text: 'Neve keeps your rental records private by default. Tenancy documents, statements and identity details are visible only to you, the other party where you share them, and legal reviewers you choose. Personal identifiers are removed before any document or question is sent to an AI model. You can export your data or ask for your account to be deleted at any time from Settings.', updatedAt: null },
+    privacyPolicy: { version: 1, text: 'Neve keeps your rental records private by default. Tenancy documents, statements and identity details are visible only to you, and the other party where you share them. Personal identifiers are removed before any document or question is sent to an AI model. You can export your data or ask for your account to be deleted at any time from Settings.', updatedAt: null },
 });
 
-export const COPILOT_ROLE_CHOICES = ["renter", "landlord", "legal_reviewer"];
+export const COPILOT_ROLE_CHOICES = ["renter", "landlord"];
 
 let settingsCache = null;
 let templatesCache = null;
@@ -126,9 +124,7 @@ export const SettingsSchema = z
         integrations: z.object({ aiEnabled: z.boolean(), emailEnabled: z.boolean() }).partial().strict().optional(),
         rolePermissions: z
             .object({
-                copilotRoles: z.array(z.enum(COPILOT_ROLE_CHOICES)).max(3),
-                reviewersCanDraftSources: z.boolean(),
-                reviewersCanSeeAiEvaluations: z.boolean(),
+                copilotRoles: z.array(z.enum(COPILOT_ROLE_CHOICES)).max(COPILOT_ROLE_CHOICES.length),
                 landlordsCanInviteRenters: z.boolean(),
             })
             .partial()

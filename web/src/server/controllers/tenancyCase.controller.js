@@ -9,10 +9,8 @@ import { renderCaseReportPdf } from "../services/reportPdf.service.js";
 import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
 import {
     buildCaseReport,
-    buildSharedCaseFilter,
     findCaseForUser,
     isEvidenceForAgreement,
-    validateCaseReviewEntry,
     validateIssueInput,
     validateStatementInput,
     visibleStatements,
@@ -26,11 +24,7 @@ async function getCase(req, res) {
         return null;
     }
 
-    const result = await findCaseForUser(
-        req.params.caseId,
-        req.neveUser._id,
-        req.neveUser.role
-    );
+    const result = await findCaseForUser(req.params.caseId, req.neveUser._id);
     if (!result) {
         res.status(404).json({ success: false, message: "Case not found." });
         return null;
@@ -71,20 +65,7 @@ export async function listTenancyCases(req, res, next) {
 
         const agreement = await TenancyAgreement.findOne({
             _id: agreementId,
-            $or: [
-                { renter: req.neveUser._id },
-                { landlord: req.neveUser._id },
-                ...(req.neveUser.role === "legal_reviewer"
-                    ? [{
-                        sharedWith: {
-                            $elemMatch: {
-                                user: req.neveUser._id,
-                                revokedAt: null,
-                            },
-                        },
-                    }]
-                    : []),
-            ],
+            $or: [{ renter: req.neveUser._id }, { landlord: req.neveUser._id }],
         }).select("_id");
         if (!agreement) {
             return res.status(404).json({
@@ -125,81 +106,6 @@ export async function listTenancyCases(req, res, next) {
         return res.json({
             success: true,
             data: cases,
-            pagination: {
-                page,
-                limit,
-                total,
-                totalPages: Math.ceil(total / limit),
-            },
-        });
-    } catch (error) {
-        next(error);
-    }
-}
-
-// Cases shared directly with a reviewer, who may not have agreement access.
-export async function listSharedTenancyCases(req, res, next) {
-    try {
-        const page = Number(req.query.page ?? 1);
-        const limit = Number(req.query.limit ?? 20);
-        if (
-            !Number.isInteger(page) ||
-            page < 1 ||
-            !Number.isInteger(limit) ||
-            limit < 1 ||
-            limit > 100
-        ) {
-            return res.status(400).json({
-                success: false,
-                message: "Page must be positive and limit must be between 1 and 100.",
-            });
-        }
-
-        const { filter, error } = buildSharedCaseFilter({
-            userId: req.neveUser._id,
-            status: req.query.status,
-        });
-        if (error) {
-            return res.status(400).json({ success: false, message: error });
-        }
-
-        const [cases, total] = await Promise.all([
-            TenancyCase.find(filter)
-                .select("-sharedWith -reviewEntries.body -statements")
-                .populate("createdBy", "displayName role")
-                .populate(
-                    "evidence.file",
-                    "originalName mimeType sizeBytes status"
-                )
-                .sort({ updatedAt: -1 })
-                .skip((page - 1) * limit)
-                .limit(limit)
-                .lean(),
-            TenancyCase.countDocuments(filter),
-        ]);
-        await Promise.all(
-            cases.map((tenancyCase) =>
-                recordSensitiveAccess({
-                    actor: req.neveUser._id,
-                    action: "tenancy_case_listed",
-                    resourceType: "case",
-                    resourceId: tenancyCase._id,
-                    agreement: tenancyCase.agreement,
-                    details: { scope: "shared_case" },
-                    ipAddress: req.ip,
-                })
-            )
-        );
-
-        setPrivateResponse(res);
-        return res.json({
-            success: true,
-            data: cases.map((tenancyCase) => ({
-                ...tenancyCase,
-                evidence: tenancyCase.evidence.filter(
-                    (entry) => entry.removedAt === null
-                ),
-            })),
             pagination: {
                 page,
                 limit,
@@ -272,7 +178,7 @@ export async function getTenancyCase(req, res, next) {
         const result = await getCase(req, res);
         if (!result) return;
 
-        const { tenancyCase, agreement, isSharedReviewer } = result;
+        const { tenancyCase, agreement } = result;
         const populated = await TenancyCase.findById(tenancyCase._id)
             .populate("evidence.file", "originalName mimeType sizeBytes status")
             .populate("createdBy", "displayName role")
@@ -280,26 +186,19 @@ export async function getTenancyCase(req, res, next) {
             .populate("statements.author", "displayName role")
             .populate("issues.addedBy", "displayName role")
             .lean();
-        populated.statements = visibleStatements(populated.statements, req.neveUser._id, isSharedReviewer);
+        populated.statements = visibleStatements(populated.statements, req.neveUser._id);
         await recordSensitiveAccess({
             actor: req.neveUser._id,
             action: "tenancy_case_viewed",
             resourceType: "case",
             resourceId: tenancyCase._id,
             agreement: tenancyCase.agreement,
-            details: { scope: isSharedReviewer ? "shared_case" : "agreement" },
+            details: { scope: "agreement" },
             ipAddress: req.ip,
         });
 
-        if (isSharedReviewer) {
-            populated.evidence = populated.evidence.filter(
-                (entry) => entry.removedAt === null
-            );
-            populated.sharedWith = undefined;
-            populated.agreement = String(tenancyCase.agreement);
-        } else {
-            populated.agreement = String(agreement._id);
-        }
+        populated.sharedWith = undefined;
+        populated.agreement = String(agreement._id);
         setPrivateResponse(res);
         return res.json({ success: true, data: populated });
     } catch (error) {
@@ -311,13 +210,7 @@ export async function addCaseEvidence(req, res, next) {
     try {
         const result = await getCase(req, res);
         if (!result) return;
-        const { tenancyCase, agreement, isSharedReviewer } = result;
-        if (isSharedReviewer) {
-            return res.status(403).json({
-                success: false,
-                message: "Shared reviewers have read-only case access.",
-            });
-        }
+        const { tenancyCase, agreement } = result;
 
         const { fileId } = req.body ?? {};
         if (!mongoose.isValidObjectId(fileId)) {
@@ -380,13 +273,7 @@ export async function removeCaseEvidence(req, res, next) {
     try {
         const result = await getCase(req, res);
         if (!result) return;
-        const { tenancyCase, agreement, isSharedReviewer } = result;
-        if (isSharedReviewer) {
-            return res.status(403).json({
-                success: false,
-                message: "Shared reviewers have read-only case access.",
-            });
-        }
+        const { tenancyCase, agreement } = result;
 
         const { fileId } = req.params;
         if (!mongoose.isValidObjectId(fileId)) {
@@ -426,269 +313,6 @@ export async function removeCaseEvidence(req, res, next) {
     }
 }
 
-export async function shareTenancyCase(req, res, next) {
-    try {
-        const result = await getCase(req, res);
-        if (!result) return;
-        const { tenancyCase, agreement } = result;
-        if (!isParticipant(agreement, req.neveUser._id)) {
-            return res.status(403).json({
-                success: false,
-                message: "Only agreement participants can share a case.",
-            });
-        }
-        const { userId } = req.body ?? {};
-        if (!mongoose.isValidObjectId(userId)) {
-            return res.status(400).json({
-                success: false,
-                message: "A valid reviewer userId is required.",
-            });
-        }
-        const reviewer = await User.findOne({
-            _id: userId,
-            role: "legal_reviewer",
-            isActive: true,
-        }).select("_id");
-        if (!reviewer) {
-            return res.status(404).json({
-                success: false,
-                message: "Active legal reviewer not found.",
-            });
-        }
-        if (isParticipant(agreement, reviewer._id)) {
-            return res.status(400).json({
-                success: false,
-                message: "Agreement participants already have access.",
-            });
-        }
-        const existing = tenancyCase.sharedWith.find(
-            (share) => String(share.user) === String(reviewer._id)
-        );
-        if (existing && existing.revokedAt === null) {
-            return res.status(409).json({
-                success: false,
-                message: "This reviewer already has access to the case.",
-            });
-        }
-        if (existing) {
-            existing.sharedBy = req.neveUser._id;
-            existing.sharedAt = new Date();
-            existing.revokedAt = null;
-            existing.revokedBy = null;
-        } else {
-            tenancyCase.sharedWith.push({
-                user: reviewer._id,
-                sharedBy: req.neveUser._id,
-            });
-        }
-        await tenancyCase.save();
-        await recordSensitiveAccess({
-            actor: req.neveUser._id,
-            action: "tenancy_case_shared",
-            resourceType: "case",
-            resourceId: tenancyCase._id,
-            agreement: agreement._id,
-            details: { reviewerId: String(reviewer._id) },
-            outcome: "completed",
-            ipAddress: req.ip,
-        });
-
-        // Keep case details out of the text, as it outlives a revoked share.
-        let notificationStatus = "created";
-        try {
-            await createNotification({
-                recipient: reviewer._id,
-                type: "tenancy_case_shared",
-                title: "A tenancy case was shared with you",
-                message: "You have read-only access to a tenancy case and its selected evidence.",
-                relatedCase: tenancyCase._id,
-            });
-        } catch (error) {
-            console.error("Create case share notification error:", error);
-            notificationStatus = "failed";
-        }
-
-        setPrivateResponse(res);
-        return res.status(201).json({
-            success: true,
-            message: "Read-only access granted to this case and its selected evidence.",
-            notificationStatus,
-        });
-    } catch (error) {
-        next(error);
-    }
-}
-
-export async function revokeTenancyCaseShare(req, res, next) {
-    try {
-        const result = await getCase(req, res);
-        if (!result) return;
-        const { tenancyCase, agreement } = result;
-        if (!isParticipant(agreement, req.neveUser._id)) {
-            return res.status(403).json({
-                success: false,
-                message: "Only agreement participants can revoke a case share.",
-            });
-        }
-        const { userId } = req.params;
-        if (!mongoose.isValidObjectId(userId)) {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid reviewer user ID.",
-            });
-        }
-        const share = tenancyCase.sharedWith.find(
-            (entry) =>
-                String(entry.user) === String(userId) &&
-                entry.revokedAt === null
-        );
-        if (!share) {
-            return res.status(404).json({
-                success: false,
-                message: "Active case share not found.",
-            });
-        }
-        share.revokedAt = new Date();
-        share.revokedBy = req.neveUser._id;
-        await tenancyCase.save();
-        await recordSensitiveAccess({
-            actor: req.neveUser._id,
-            action: "tenancy_case_share_revoked",
-            resourceType: "case",
-            resourceId: tenancyCase._id,
-            agreement: agreement._id,
-            details: { reviewerId: String(userId) },
-            outcome: "completed",
-            ipAddress: req.ip,
-        });
-        setPrivateResponse(res);
-        return res.json({ success: true, message: "Case access revoked." });
-    } catch (error) {
-        next(error);
-    }
-}
-
-const REVIEW_ENTRY_TITLES = {
-    note: "A reviewer added a note to a tenancy case",
-    question: "A reviewer asked a question on a tenancy case",
-    opinion: "A reviewer gave a written opinion on a tenancy case",
-    response: "A party replied on a tenancy case you are reviewing",
-};
-
-// Who should hear about a new entry: the parties when a reviewer posts, and
-// reviewers with live access when a party posts. Never the author.
-async function reviewEntryRecipients(tenancyCase, authorId, authorIsReviewer) {
-    const agreement = await TenancyAgreement.findById(tenancyCase.agreement)
-        .select("renter landlord sharedWith")
-        .lean();
-    const ids = new Set();
-    if (authorIsReviewer) {
-        if (agreement) {
-            ids.add(String(agreement.renter));
-            ids.add(String(agreement.landlord));
-        }
-    } else {
-        const activeShares = [
-            ...tenancyCase.sharedWith,
-            ...(agreement?.sharedWith ?? []),
-        ].filter((share) => share.revokedAt === null);
-        activeShares.forEach((share) => ids.add(String(share.user)));
-    }
-    ids.delete(String(authorId));
-    if (authorIsReviewer || ids.size === 0) return [...ids];
-
-    // Only reviewers who are still active staff hear about party replies.
-    const reviewers = await User.find({
-        _id: { $in: [...ids] },
-        role: "legal_reviewer",
-        isActive: true,
-    }).select("_id").lean();
-    return reviewers.map((user) => String(user._id));
-}
-
-export async function addCaseReviewEntry(req, res, next) {
-    try {
-        const result = await getCase(req, res);
-        if (!result) return;
-        const { tenancyCase, agreement, isSharedReviewer } = result;
-        if (!isSharedReviewer && !isParticipant(agreement, req.neveUser._id)) {
-            return res.status(403).json({
-                success: false,
-                message: "Only shared reviewers and agreement participants can post here.",
-            });
-        }
-
-        const { value, error, status } = validateCaseReviewEntry({
-            kind: req.body?.kind,
-            body: req.body?.body,
-            isReviewer: isSharedReviewer,
-            caseStatus: tenancyCase.status,
-        });
-        if (error) {
-            return res.status(status).json({ success: false, message: error });
-        }
-
-        tenancyCase.reviewEntries.push({
-            author: req.neveUser._id,
-            authorRole: req.neveUser.role,
-            kind: value.kind,
-            body: value.body,
-        });
-        await tenancyCase.save();
-        const entry = tenancyCase.reviewEntries.at(-1);
-        await recordSensitiveAccess({
-            actor: req.neveUser._id,
-            action: "case_review_entry_added",
-            resourceType: "case",
-            resourceId: tenancyCase._id,
-            agreement: tenancyCase.agreement,
-            details: { entryId: String(entry._id), kind: value.kind },
-            outcome: "completed",
-            ipAddress: req.ip,
-        });
-
-        // Keep the entry text out of notifications, as they outlive access.
-        let notificationStatus = "created";
-        try {
-            const recipients = await reviewEntryRecipients(
-                tenancyCase,
-                req.neveUser._id,
-                isSharedReviewer
-            );
-            await Promise.all(
-                recipients.map((recipient) =>
-                    createNotification({
-                        recipient,
-                        type: "tenancy_case_review_activity",
-                        title: REVIEW_ENTRY_TITLES[value.kind],
-                        message: "Open the case to read the new entry.",
-                        relatedCase: tenancyCase._id,
-                    })
-                )
-            );
-        } catch (notifyError) {
-            console.error("Create case review notification error:", notifyError);
-            notificationStatus = "failed";
-        }
-
-        setPrivateResponse(res);
-        return res.status(201).json({
-            success: true,
-            data: {
-                ...entry.toObject(),
-                author: {
-                    _id: req.neveUser._id,
-                    displayName: req.neveUser.displayName,
-                    role: req.neveUser.role,
-                },
-            },
-            notificationStatus,
-        });
-    } catch (error) {
-        next(error);
-    }
-}
-
 const partyRole = (agreement, userId) =>
     String(agreement.renter) === String(userId) ? "renter" : String(agreement.landlord) === String(userId) ? "landlord" : null;
 
@@ -696,7 +320,7 @@ async function getPartyCase(req, res) {
     const result = await getCase(req, res);
     if (!result) return null;
     const role = result.agreement && partyRole(result.agreement, req.neveUser._id);
-    if (result.isSharedReviewer || !role) {
+    if (!role) {
         res.status(403).json({ success: false, message: "Only the renter or landlord can do this." });
         return null;
     }
@@ -710,9 +334,8 @@ async function getPartyCase(req, res) {
 async function notifyStatementShared(tenancyCase, agreement, authorId, role) {
     try {
         const other = role === "renter" ? agreement.landlord : agreement.renter;
-        const reviewers = (tenancyCase.sharedWith ?? []).filter((s) => s.revokedAt === null).map((s) => s.user);
         await Promise.all(
-            [other, ...reviewers]
+            [other]
                 .filter((recipient) => recipient && String(recipient) !== String(authorId))
                 .map((recipient) =>
                     createNotification({
@@ -837,8 +460,8 @@ export async function updateTenancyCaseStatus(req, res, next) {
     try {
         const result = await getCase(req, res);
         if (!result) return;
-        const { tenancyCase, agreement, isSharedReviewer } = result;
-        if (isSharedReviewer || !isParticipant(agreement, req.neveUser._id)) {
+        const { tenancyCase, agreement } = result;
+        if (!isParticipant(agreement, req.neveUser._id)) {
             return res.status(403).json({
                 success: false,
                 message: "Only agreement participants can update case status.",
@@ -881,7 +504,7 @@ export async function getTenancyCaseReport(req, res, next) {
         }
         const result = await getCase(req, res);
         if (!result) return;
-        const { tenancyCase, isSharedReviewer } = result;
+        const { tenancyCase } = result;
 
         const populated = await TenancyCase.findById(tenancyCase._id)
             .populate("evidence.file", "originalName mimeType sizeBytes status sha256")
@@ -890,7 +513,7 @@ export async function getTenancyCaseReport(req, res, next) {
             .populate("statements.author", "displayName role")
             .populate("issues.addedBy", "displayName role")
             .lean();
-        populated.statements = visibleStatements(populated.statements, req.neveUser._id, isSharedReviewer);
+        populated.statements = visibleStatements(populated.statements, req.neveUser._id);
 
         const agreement = await TenancyAgreement.findById(tenancyCase.agreement).select("title property renter landlord").lean();
         let agreementInfo = null;
@@ -908,14 +531,14 @@ export async function getTenancyCaseReport(req, res, next) {
             };
         }
 
-        const report = buildCaseReport({ tenancyCase: populated, viewerId: req.neveUser._id, isSharedReviewer, agreement: agreementInfo });
+        const report = buildCaseReport({ tenancyCase: populated, viewerId: req.neveUser._id, agreement: agreementInfo });
         await recordSensitiveAccess({
             actor: req.neveUser._id,
             action: format === "pdf" ? "tenancy_case_report_pdf_generated" : "tenancy_case_report_generated",
             resourceType: "case",
             resourceId: tenancyCase._id,
             agreement: tenancyCase.agreement,
-            details: { scope: isSharedReviewer ? "shared_case" : "agreement" },
+            details: { scope: "agreement" },
             ipAddress: req.ip,
         });
 

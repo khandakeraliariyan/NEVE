@@ -3,9 +3,8 @@ export const ROLES = {
     RENTER: ["renter"],
     LANDLORD: ["landlord"],
     INQUIRY: ["renter", "landlord"],
-    TENANCY: ["renter", "landlord", "legal_reviewer"],
-    REVIEWER: ["legal_reviewer"],
+    TENANCY: ["renter", "landlord"],
     ADMIN: ["admin"],
-    VERIFICATION: ["renter", "landlord", "legal_reviewer"],
-    ANY: ["renter", "landlord", "legal_reviewer", "admin"],
+    VERIFICATION: ["renter", "landlord"],
+    ANY: ["renter", "landlord", "admin"],
 };

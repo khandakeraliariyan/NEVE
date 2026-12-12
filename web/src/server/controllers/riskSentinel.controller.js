@@ -12,8 +12,7 @@ const userId = (req) => req.neveUser._id;
 const noStore = (res) => res.set("Cache-Control", "private, no-store");
 
 // GET /api/v1/tenancy/risk-sentinel
-// Open items across the agreements the user takes part in (legal reviewers:
-// agreements shared with them).
+// Open items across the agreements the user takes part in.
 export async function getRiskSentinel(req, res, next) {
     try {
         const id = userId(req);
@@ -22,7 +21,6 @@ export async function getRiskSentinel(req, res, next) {
             $or: [
                 { renter: id },
                 { landlord: id },
-                ...(req.neveUser.role === "legal_reviewer" ? [{ sharedWith: { $elemMatch: { user: id, revokedAt: null } } }] : []),
             ],
         };
         const agreements = await TenancyAgreement.find(filter)

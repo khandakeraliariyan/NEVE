@@ -7,12 +7,9 @@ import { Badge, Button, ErrorBox } from "../../components/ui";
 
 const RESPONSE_TEXT = { agree: "agrees", dismiss: "dismissed it" };
 
-function RewriteSuggestion({ suggestion, clause, agreement, agreementId, me, isParticipant, isReviewer, onChanged }) {
+function RewriteSuggestion({ suggestion, clause, agreement, agreementId, me, isParticipant, onChanged }) {
     const [busy, setBusy] = useState(null);
     const [error, setError] = useState(null);
-    const [assessing, setAssessing] = useState(false);
-    const [verdict, setVerdict] = useState("endorsed");
-    const [note, setNote] = useState("");
     const base = `/tenancy/agreements/${agreementId}/clauses/${clause._id}/rewrite-suggestions/${suggestion._id}`;
     const renterId = String(idOf(agreement.renter));
     const landlordId = String(idOf(agreement.landlord));
@@ -22,6 +19,7 @@ function RewriteSuggestion({ suggestion, clause, agreement, agreementId, me, isP
         return "Someone";
     };
     const responses = suggestion.responses ?? [];
+    // Assessments from the retired legal reviewer role, kept as history.
     const assessments = suggestion.reviewerAssessments ?? [];
     const myResponse = responses.find((r) => String(r.user) === String(me))?.response;
     const agreed = new Set(responses.filter((r) => r.response === "agree").map((r) => String(r.user)));
@@ -116,47 +114,6 @@ function RewriteSuggestion({ suggestion, clause, agreement, agreementId, me, isP
                     </Button>
                 </div>
             )}
-            {isReviewer && !assessing && (
-                <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => setAssessing(true)}>
-                    Assess this suggestion
-                </Button>
-            )}
-            {isReviewer && assessing && (
-                <div className="space-y-2 rounded-lg bg-mist p-3">
-                    <select className="field max-w-xs" value={verdict} onChange={(e) => setVerdict(e.target.value)}>
-                        <option value="endorsed">Endorse</option>
-                        <option value="has_concerns">Has concerns</option>
-                    </select>
-                    <textarea
-                        className="field min-h-16"
-                        maxLength={2000}
-                        placeholder={verdict === "has_concerns" ? "Describe the concerns (required)" : "Note (optional)"}
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                    />
-                    <div className="flex gap-2">
-                        <Button
-                            className="px-3 py-1 text-xs"
-                            disabled={Boolean(busy) || (verdict === "has_concerns" && !note.trim())}
-                            onClick={() =>
-                                act(
-                                    "assess",
-                                    async () => {
-                                        await api.patch(`${base}/assessment`, { verdict, note: note.trim() });
-                                        setAssessing(false);
-                                    },
-                                    "Assessment saved."
-                                )
-                            }
-                        >
-                            Save assessment
-                        </Button>
-                        <Button variant="ghost" className="px-3 py-1 text-xs" onClick={() => setAssessing(false)}>
-                            Cancel
-                        </Button>
-                    </div>
-                </div>
-            )}
             <p className="text-xs text-muted">
                 Suggested {dateTime(suggestion.createdAt)}. Agreeing doesn&apos;t change the clause; update the agreement together if you both want the new wording.
             </p>
@@ -166,13 +123,13 @@ function RewriteSuggestion({ suggestion, clause, agreement, agreementId, me, isP
 }
 
 // AI-drafted balanced wording for one clause, which the parties can agree
-// with or dismiss and a legal reviewer can assess.
-export default function ClauseRewrites({ clause, agreement, agreementId, me, isParticipant, isReviewer, onChanged }) {
+// with or dismiss.
+export default function ClauseRewrites({ clause, agreement, agreementId, me, isParticipant, onChanged }) {
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const list = clause.rewriteSuggestions ?? [];
-    if (!isParticipant && !(isReviewer && list.length)) return null;
+    if (!isParticipant) return null;
 
     async function suggest() {
         setBusy(true);
@@ -213,7 +170,6 @@ export default function ClauseRewrites({ clause, agreement, agreementId, me, isP
                         agreementId={agreementId}
                         me={me}
                         isParticipant={isParticipant}
-                        isReviewer={isReviewer}
                         onChanged={onChanged}
                     />
                 ))}

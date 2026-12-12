@@ -23,7 +23,6 @@ import {
 } from "../services/fileUpload.service.js";
 import { canManageProperty } from "../services/propertyAccess.service.js";
 import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
-import { findSharedCaseForEvidenceFile } from "../services/tenancyCase.service.js";
 
 const getUserId = (req) => req.neveUser?._id;
 
@@ -291,18 +290,10 @@ export const getFileAccessUrl = async (req, res) => {
                 req.neveUser.role
             )
             : null;
-        const sharedCase = file.purpose === "tenancy_evidence"
-            ? await findSharedCaseForEvidenceFile(
-                file._id,
-                getUserId(req),
-                req.neveUser.role
-            )
-            : null;
-        const isLegalStaff = ["admin", "legal_reviewer"].includes(req.neveUser.role);
         const allowed = file.purpose === "tenancy_evidence"
-            ? isUploader || Boolean(agreement) || Boolean(sharedCase)
+            ? isUploader || Boolean(agreement)
             : file.purpose === "legal_source_document"
-                ? isUploader || isLegalStaff
+                ? isUploader || isAdmin
             : isAdmin ||
                 isUploader ||
                 (propertyMediaFields[file.purpose] && isPropertyOwner);

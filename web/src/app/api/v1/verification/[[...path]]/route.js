@@ -15,8 +15,7 @@ import { apiRoutes } from "../../../../../server/http/route.js";
 const router = Router();
 
 router.use(authenticateUser);
-// Legal reviewers use the same routes for credential checks.
-router.use(allowRoles("renter", "landlord", "legal_reviewer"));
+router.use(allowRoles("renter", "landlord"));
 
 router.get("/me", getMyVerification);
 router.post("/contact/sync", syncContactVerification);

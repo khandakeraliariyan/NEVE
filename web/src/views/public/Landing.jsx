@@ -28,7 +28,7 @@ const LEGAL_AI = [
     {
         tag: "Legal Copilot",
         title: "Ask the law, get citations",
-        text: "Ask about rent, advances, repairs or eviction in English or Bangla. Answers cite only legal sources a legal reviewer has approved: the Premises Rent Control Act, 1991 and the leases chapter of the Transfer of Property Act, 1882.",
+        text: "Ask about rent, advances, repairs or eviction in English or Bangla. Answers cite only legal sources Neve has reviewed and approved: the Premises Rent Control Act, 1991 and the leases chapter of the Transfer of Property Act, 1882.",
         note: "Legal information, not legal advice",
         to: "/copilot",
     },
@@ -91,7 +91,7 @@ const FAQS = [
     ],
     [
         "Which laws does Neve use?",
-        "The official text of the Premises Rent Control Act, 1991 and Chapter V (leases) of the Transfer of Property Act, 1882. A legal reviewer must approve each source before Neve uses it.",
+        "The official text of the Premises Rent Control Act, 1991 and Chapter V (leases) of the Transfer of Property Act, 1882. Each source is reviewed and approved before Neve uses it.",
     ],
     [
         "Does Neve decide who is right in a dispute?",

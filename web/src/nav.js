@@ -50,16 +50,6 @@ const LANDLORD_NAV = [
         ],
     },
 ];
-const TENANCY_NAV = [
-    {
-        title: "Tenancy",
-        items: [
-            { to: "/agreements", label: "Tenancy dashboard", end: true },
-            { to: "/copilot", label: "Legal Copilot" },
-            { to: "/legal-library", label: "Legal library" },
-        ],
-    },
-];
 // Legal intelligence is Neve's core, so renters and landlords see it first.
 // Agreement risk checks and the evidence graph open from each agreement.
 const PARTY_TENANCY_NAV = (invitationsLabel) => [
@@ -80,18 +70,6 @@ const PARTY_TENANCY_NAV = (invitationsLabel) => [
         ],
     },
 ];
-const REVIEWER_NAV = [
-    {
-        title: "Active review",
-        items: [
-            { to: "/cases", label: "Case queue", end: true },
-            { to: "/risk-sentinel", label: "Risk Sentinel" },
-            { to: "/legal-review", label: "Legal sources", end: true },
-            { to: "/legal-review/ai-oversight", label: "AI oversight" },
-            { to: "/legal-review/ai-evaluations", label: "AI evaluations" },
-        ],
-    },
-];
 const ADMIN_NAV = [
     {
         title: "Trust & safety",
@@ -105,7 +83,6 @@ const ADMIN_NAV = [
         items: [
             { to: "/admin/users", label: "Users" },
             { to: "/admin/appeals", label: "Account appeals" },
-            { to: "/admin/reviewers", label: "Legal reviewers" },
             { to: "/admin/legal-sources", label: "Legal sources" },
         ],
     },
@@ -119,6 +96,7 @@ const ADMIN_NAV = [
             { to: "/admin/system", label: "System jobs & delivery" },
             { to: "/admin/system-errors", label: "System errors" },
             { to: "/admin/settings", label: "Platform settings" },
+            { to: "/admin/ai-oversight", label: "AI oversight" },
             { to: "/admin/ai-evaluations", label: "AI evaluations" },
             { to: "/admin/ai-usage", label: "AI usage & cost" },
         ],
@@ -127,7 +105,7 @@ const ADMIN_NAV = [
 
 function accountNav(role) {
     const items = [{ to: "/notifications", label: "Notifications" }];
-    if (["renter", "landlord", "legal_reviewer"].includes(role)) items.push({ to: "/verification", label: "Verification" });
+    if (["renter", "landlord"].includes(role)) items.push({ to: "/verification", label: "Verification" });
     items.push({ to: "/settings", label: "Settings" });
     return [{ title: "Account", items }];
 }
@@ -142,8 +120,6 @@ function roleNav(role) {
             return [RENTER_NAV[0], ...PARTY_TENANCY_NAV("Invitations"), ...RENTER_NAV.slice(1)];
         case "landlord":
             return [...LANDLORD_OVERVIEW_NAV, ...PARTY_TENANCY_NAV("Invite a renter"), ...LANDLORD_NAV];
-        case "legal_reviewer":
-            return [...TENANCY_NAV, ...REVIEWER_NAV];
         case "admin":
             return ADMIN_NAV;
         default:
@@ -154,6 +130,5 @@ function roleNav(role) {
 export const ROLE_LABELS = {
     renter: "Renter workspace",
     landlord: "Landlord workspace",
-    legal_reviewer: "Legal reviewer",
     admin: "Admin console",
 };

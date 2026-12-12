@@ -7,7 +7,7 @@ import { date, label } from "../../lib/format";
 import { useApi } from "../../hooks/useApi";
 import { Badge, Card, Disclaimer, ErrorBox, Loading } from "../../components/ui";
 
-const ROLE_TITLES = { renter: "Renter", landlord: "Property owner", legal_reviewer: "Legal reviewer" };
+const ROLE_TITLES = { renter: "Renter", landlord: "Property owner" };
 
 function Avatar({ profile, size = "h-20 w-20 text-2xl" }) {
     if (profile.photoURL) {
@@ -114,21 +114,6 @@ export default function PublicProfile() {
                                 <p className="text-sm">{profile.landlord.typicalResponseTime ?? "Not enough replies yet"}</p>
                                 {profile.landlord.contactHours && <p className="mt-1 text-xs text-muted">Prefers {profile.landlord.contactHours}</p>}
                             </div>
-                        </Card>
-                    )}
-
-                    {profile.reviewer && (profile.reviewer.jurisdictions.length > 0 || profile.reviewer.expertise || profile.reviewer.qualifications?.length > 0) && (
-                        <Card>
-                            <h2 className="mb-2 text-xl">Practice</h2>
-                            {profile.reviewer.jurisdictions.length > 0 && <p className="text-sm">Jurisdictions: {profile.reviewer.jurisdictions.join(", ")}</p>}
-                            {profile.reviewer.expertise && <p className="mt-1 text-sm text-muted">{profile.reviewer.expertise}</p>}
-                            {profile.reviewer.qualifications?.length > 0 && (
-                                <ul className="mt-2 space-y-0.5 text-sm">
-                                    {profile.reviewer.qualifications.map((q, i) => (
-                                        <li key={i}>{q.title}{q.institution ? `, ${q.institution}` : ""}{q.year ? ` (${q.year})` : ""}</li>
-                                    ))}
-                                </ul>
-                            )}
                         </Card>
                     )}
 

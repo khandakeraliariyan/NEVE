@@ -5,7 +5,6 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { api, downloadAuthenticated } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
-import { useAuth } from "../../context/AuthContext";
 import { dateTime, label } from "../../lib/format";
 import { useAgreement } from "./useAgreement";
 import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Loading, Stat } from "../../components/ui";
@@ -59,7 +58,7 @@ function DecisionTrace({ finding, clauses, analysis }) {
     if (!finding.legalReferences?.length) limits.push("No approved legal source is linked to this finding.");
     const humanReview = [
         finding.status !== "open" ? `Marked ${label(finding.status)}${finding.statusAt ? ` on ${dateTime(finding.statusAt)}` : ""}${finding.statusNote ? `: “${finding.statusNote}”` : ""}.` : "Not yet responded to by the parties.",
-        finding.reviewerNotes?.length ? `${finding.reviewerNotes.length} legal reviewer view(s), shown above.` : "No legal reviewer has looked at it yet.",
+        ...(finding.reviewerNotes?.length ? [`${finding.reviewerNotes.length} earlier legal reviewer view(s), shown above.`] : []),
     ];
     const rows = [
         ["What was detected", `${TYPE_TEXT[finding.type] ?? label(finding.type)}: ${finding.title}`],
@@ -91,12 +90,10 @@ function DecisionTrace({ finding, clauses, analysis }) {
     );
 }
 
-function Finding({ finding, clauses, analysis, agreementId, isParticipant, isReviewer, onChanged }) {
+function Finding({ finding, clauses, analysis, agreementId, isParticipant, onChanged }) {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const [note, setNote] = useState("");
-    const [reviewing, setReviewing] = useState(false);
-    const [verdict, setVerdict] = useState("agree");
     const base = `/tenancy/agreements/${agreementId}/risk-analysis/findings/${finding._id}`;
     const clauseNumber = new Map(clauses.map((c, i) => [String(c._id), `Clause ${i + 1}${c.heading ? `: ${c.heading}` : ""}`]));
 
@@ -105,7 +102,6 @@ function Finding({ finding, clauses, analysis, agreementId, isParticipant, isRev
         setError(null);
         try {
             await api.patch(base, body);
-            setReviewing(false);
             setNote("");
             await onChanged();
         } catch (err) {
@@ -182,29 +178,6 @@ function Finding({ finding, clauses, analysis, agreementId, isParticipant, isRev
                     </div>
                 </div>
             )}
-            {isReviewer && !reviewing && (
-                <Button variant="outline" className="px-3 py-1 text-xs" onClick={() => setReviewing(true)}>
-                    Add a reviewer view
-                </Button>
-            )}
-            {isReviewer && reviewing && (
-                <div className="space-y-2 rounded-lg bg-mist p-3">
-                    <select className="field max-w-xs" value={verdict} onChange={(e) => setVerdict(e.target.value)}>
-                        <option value="agree">I agree this should be checked</option>
-                        <option value="disagree">I disagree with this finding</option>
-                        <option value="needs_context">It depends on more context</option>
-                    </select>
-                    <textarea className="field min-h-16" maxLength={1000} placeholder={verdict === "agree" ? "Note (optional)" : "Explain your view (required)"} value={note} onChange={(e) => setNote(e.target.value)} />
-                    <div className="flex gap-2">
-                        <Button className="px-3 py-1 text-xs" disabled={busy || (verdict !== "agree" && !note.trim())} onClick={() => update({ verdict, note: note.trim() })}>
-                            Save
-                        </Button>
-                        <Button variant="ghost" className="px-3 py-1 text-xs" onClick={() => setReviewing(false)}>
-                            Cancel
-                        </Button>
-                    </div>
-                </div>
-            )}
             <ErrorBox error={error} />
         </li>
     );
@@ -214,13 +187,11 @@ function Finding({ finding, clauses, analysis, agreementId, isParticipant, isRev
 // agreement's wording, with suggested actions and questions.
 export default function ContractRisks() {
     const { agreementId } = useParams();
-    const { profile } = useAuth();
     const { agreement, loading, error, isParticipant } = useAgreement(agreementId);
     const risk = useApi(() => api.get(`/tenancy/agreements/${agreementId}/risk-analysis`), [agreementId]);
     const [running, setRunning] = useState(false);
     const [runError, setRunError] = useState(null);
     const [filter, setFilter] = useState("active");
-    const isReviewer = profile?.role === "legal_reviewer";
 
     if ((loading && !agreement) || (risk.loading && !risk.data)) return <Loading text="Loading risk analysis…" />;
     if (error?.status === 404 || error?.status === 400) return <NotFound />;
@@ -300,7 +271,7 @@ export default function ContractRisks() {
                             )}
                             <ul className="space-y-4">
                                 {findings.map((f) => (
-                                    <Finding key={f._id} finding={f} clauses={clauses} analysis={analysis} agreementId={agreementId} isParticipant={isParticipant} isReviewer={isReviewer} onChanged={risk.reload} />
+                                    <Finding key={f._id} finding={f} clauses={clauses} analysis={analysis} agreementId={agreementId} isParticipant={isParticipant} onChanged={risk.reload} />
                                 ))}
                             </ul>
                         </>

@@ -121,14 +121,15 @@ export function validateApplicability(input) {
 }
 
 // Allowed status moves: who may make them, and from where.
-// Admins and legal reviewers draft and submit; only legal reviewers decide.
-// Rejected sources are never part of the approved knowledge base.
+// Admins draft, submit and decide; the controller stops an admin approving
+// a source they drafted. Rejected sources are never part of the approved
+// knowledge base.
 export const TRANSITIONS = {
-    submit: { from: ["draft"], to: "in_review", roles: ["admin", "legal_reviewer"] },
-    approve: { from: ["in_review"], to: "approved", roles: ["legal_reviewer"] },
-    request_changes: { from: ["in_review"], to: "draft", roles: ["legal_reviewer"] },
-    reject: { from: ["in_review"], to: "rejected", roles: ["legal_reviewer"] },
-    retire: { from: ["approved", "draft"], to: "retired", roles: ["admin", "legal_reviewer"] },
+    submit: { from: ["draft"], to: "in_review", roles: ["admin"] },
+    approve: { from: ["in_review"], to: "approved", roles: ["admin"] },
+    request_changes: { from: ["in_review"], to: "draft", roles: ["admin"] },
+    reject: { from: ["in_review"], to: "rejected", roles: ["admin"] },
+    retire: { from: ["approved", "draft"], to: "retired", roles: ["admin"] },
 };
 
 export const TRANSITION_HISTORY = {
@@ -139,7 +140,7 @@ export const TRANSITION_HISTORY = {
     retire: "retired",
 };
 
-// Review decisions an assignment reserves for the assigned reviewer.
+// The review decisions (as opposed to submitting or retiring).
 export const DECISIONS = new Set(["approve", "request_changes", "reject"]);
 
 export function checkTransition(source, action, actor) {
@@ -151,10 +152,6 @@ export function checkTransition(source, action, actor) {
     }
     if (!transition.from.includes(source.status)) {
         return { error: `A ${source.status} legal source can't be moved with ${action}.`, status: 409 };
-    }
-    const assignee = source.assignedReviewer?.user;
-    if (DECISIONS.has(action) && assignee && String(assignee) !== String(actor._id)) {
-        return { error: "This legal source is assigned to another reviewer.", status: 403 };
     }
     return { value: transition };
 }

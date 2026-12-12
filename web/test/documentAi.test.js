@@ -265,7 +265,7 @@ test("already suggested or linked sections aren't suggested again, and no approv
     const none = models();
     none.LegalSourceModel = { find: () => ({ select: () => lean([]) }) };
     const empty = await suggestLegalSourcesForAgreement(agreement._id, {}, { ...none, isExtractionConfigured: () => false });
-    assert.match(empty.reason, /approved by a legal reviewer/);
+    assert.match(empty.reason, /have been approved yet/);
 });
 
 test("accepting a suggestion creates the clause's legal link", async () => {

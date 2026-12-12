@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import { api } from "../../lib/api";
 import { date, label } from "../../lib/format";
 import { useApi } from "../../hooks/useApi";
@@ -9,10 +8,10 @@ import { useAuth } from "../../context/AuthContext";
 import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Field, Loading, PageHeader, Pagination } from "../../components/ui";
 
 const PAGE_SIZE = 20;
-const ROLES = ["renter", "landlord", "legal_reviewer", "admin"];
+const ROLES = ["renter", "landlord", "admin"];
 
 function StaffForm({ onDone, onCancel }) {
-    const [form, setForm] = useState({ role: "legal_reviewer", email: "", displayName: "" });
+    const [form, setForm] = useState({ email: "", displayName: "" });
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const set = (key) => (event) => setForm({ ...form, [key]: event.target.value });
@@ -23,7 +22,7 @@ function StaffForm({ onDone, onCancel }) {
         setError(null);
         try {
             const payload = await api.post("/admin/users/staff", {
-                role: form.role,
+                role: "admin",
                 email: form.email.trim(),
                 displayName: form.displayName.trim(),
             });
@@ -37,24 +36,18 @@ function StaffForm({ onDone, onCancel }) {
 
     return (
         <Card className="mb-4">
-            <h2 className="mb-1 text-xl">Add a staff account</h2>
+            <h2 className="mb-1 text-xl">Add an admin account</h2>
             <p className="mb-4 text-sm text-muted">
-                Legal reviewers sign in like everyone else; admins sign in only at the admin portal. Either way they get a link to set their own password.
+                Admins sign in only at the admin portal. They get a link to set their own password.
             </p>
-            <form onSubmit={submit} className="grid gap-4 text-sm md:grid-cols-3">
-                <Field label="Role">
-                    <select className="field" value={form.role} onChange={set("role")}>
-                        <option value="legal_reviewer">Legal reviewer</option>
-                        <option value="admin">Admin</option>
-                    </select>
-                </Field>
+            <form onSubmit={submit} className="grid gap-4 text-sm md:grid-cols-2">
                 <Field label="Name">
                     <input required minLength={2} maxLength={100} className="field" value={form.displayName} onChange={set("displayName")} />
                 </Field>
                 <Field label="Email">
                     <input type="email" required className="field" value={form.email} onChange={set("email")} />
                 </Field>
-                <div className="md:col-span-3">
+                <div className="md:col-span-2">
                     <ErrorBox error={error} />
                     <div className="mt-2 flex gap-2">
                         <Button type="submit" disabled={busy}>{busy ? "Creating…" : "Create account"}</Button>
@@ -159,12 +152,9 @@ export default function UserManagement() {
             <PageHeader
                 eyebrow="People"
                 title="Users"
-                description="Find any account, and deactivate or reactivate renters, landlords and legal reviewers."
+                description="Find any account, and deactivate or reactivate renters and landlords."
                 actions={
-                    <>
-                        {!addingStaff && <Button onClick={() => setAddingStaff(true)}>+ Add staff account</Button>}
-                        <Button as={Link} href="/admin/reviewers" variant="secondary">Manage legal reviewers</Button>
-                    </>
+                    !addingStaff && <Button onClick={() => setAddingStaff(true)}>+ Add admin account</Button>
                 }
             />
             {addingStaff && (
@@ -222,7 +212,7 @@ export default function UserManagement() {
                                         <p className="text-xs text-muted">{u.email ?? "No email"}</p>
                                     </td>
                                     <td className="px-4 py-3">
-                                        <Badge tone={u.role === "admin" || u.role === "legal_reviewer" ? "dark" : "gray"}>{label(u.role)}</Badge>
+                                        <Badge tone={u.role === "admin" ? "dark" : "gray"}>{label(u.role)}</Badge>
                                     </td>
                                     <td className="px-4 py-3">
                                         <Badge tone={u.isActive ? "green" : "rose"}>{u.isActive ? "Active" : "Deactivated"}</Badge>

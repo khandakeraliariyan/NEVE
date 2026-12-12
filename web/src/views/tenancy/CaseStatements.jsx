@@ -149,7 +149,7 @@ function Statement({ statement, caseId, mine, closed, onChanged }) {
                             variant="outline"
                             className="px-3 py-1 text-xs"
                             disabled={action.busy}
-                            onClick={() => window.confirm("Share this statement with the other party and the case's legal reviewers? Once shared, later edits keep the earlier wording visible.") && action.run(() => api.patch(base, { share: true }))}
+                            onClick={() => window.confirm("Share this statement with the other party? Once shared, later edits keep the earlier wording visible.") && action.run(() => api.patch(base, { share: true }))}
                         >
                             Share statement
                         </Button>

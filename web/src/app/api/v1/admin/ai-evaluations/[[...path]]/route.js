@@ -6,22 +6,16 @@ import {
     listAIEvaluationRuns,
 } from "../../../../../../server/controllers/aiEvaluation.controller.js";
 import { authenticateUser } from "../../../../../../server/middleware/auth.middleware.js";
-import { allowRoles, requirePermission } from "../../../../../../server/middleware/role.middleware.js";
+import { allowRoles } from "../../../../../../server/middleware/role.middleware.js";
 import { apiRoutes } from "../../../../../../server/http/route.js";
-
-const reviewerAccess = requirePermission(
-    (settings, user) => user.role === "admin" || settings.rolePermissions.reviewersCanSeeAiEvaluations !== false,
-    "AI evaluation results aren't shared with legal reviewers."
-);
 
 const router = Router();
 
-router.use(authenticateUser);
+router.use(authenticateUser, allowRoles("admin"));
 
-// Admins run evaluations; legal reviewers read them to review legal quality.
-router.post("/runs", allowRoles("admin"), createAIEvaluationRun);
-router.get("/runs", allowRoles("admin", "legal_reviewer"), reviewerAccess, listAIEvaluationRuns);
-router.get("/runs/:runId", allowRoles("admin", "legal_reviewer"), reviewerAccess, getAIEvaluationRun);
+router.post("/runs", createAIEvaluationRun);
+router.get("/runs", listAIEvaluationRuns);
+router.get("/runs/:runId", getAIEvaluationRun);
 
 const handler = apiRoutes([{ prefix: "/api/v1/admin/ai-evaluations", router }]);
 

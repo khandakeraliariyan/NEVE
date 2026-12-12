@@ -168,7 +168,7 @@ function SourceLine({ item }) {
             </span>
             <span className="block text-xs text-muted">
                 {item.citation ? `${item.citation} · ` : ""}version {item.version}
-                {(item.sourceReviewedAt ?? item.reviewedAt) ? ` · approved by a legal reviewer ${date(item.sourceReviewedAt ?? item.reviewedAt)}` : ""}
+                {(item.sourceReviewedAt ?? item.reviewedAt) ? ` · approved ${date(item.sourceReviewedAt ?? item.reviewedAt)}` : ""}
             </span>
         </p>
     );
@@ -325,7 +325,7 @@ export function LegalSuggestionsBar({ agreementId, info, isParticipant, onChange
                     <p className="text-xs text-muted">
                         {approved
                             ? `${approved} approved legal source${approved === 1 ? "" : "s"} for this jurisdiction.${proposed ? ` ${proposed} suggestion${proposed === 1 ? "" : "s"} waiting for you below.` : ""}`
-                            : "No legal sources have been approved by a legal reviewer for this jurisdiction yet."}
+                            : "No legal sources have been approved for this jurisdiction yet."}
                         {info?.running ? " Looking for matches now…" : ""}
                     </p>
                 </div>

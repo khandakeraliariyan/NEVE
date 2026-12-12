@@ -14,7 +14,7 @@
 //       deletes the demo activity and the [DEMO] agreement of that account (preview unless --confirm);
 //       the account, its name and the seeded listings stay
 //
-// The three accounts must already exist in Firebase (see secrets/local-accounts.txt).
+// The two accounts must already exist in Firebase (see secrets/local-accounts.txt).
 // This script looks up their IDs by email and never touches passwords.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,7 +46,6 @@ const valueOf = (name, fallback) => {
 const EMAILS = {
     renter: valueOf("renter", "neve-local-renter@example.com"),
     landlord: valueOf("landlord", "neve-local-landlord@example.com"),
-    reviewer: valueOf("reviewer", "neve-local-reviewer@example.com"),
 };
 
 // Listings handed to the demo landlord (matched by title text).
@@ -57,7 +56,6 @@ const SAVED_LISTINGS = ["Dhanmondi Lake", "Lalmatia Block D", "Bashundhara R/A",
 const PEOPLE = {
     renter: { displayName: "Tasnim Rahman", phoneNumber: "+8801712345601", bio: "Software engineer relocating to Dhaka, looking for a quiet 2 or 3 bedroom flat.", renter: { occupation: "Software engineer", currentAddress: "Chattogram", householdSize: 2 } },
     landlord: { displayName: "Imran Hossain", phoneNumber: "+8801712345602", bio: "Owns six flats in Dhaka and replies to inquiries within a day.", landlord: { contactAddress: "Dhanmondi, Dhaka", contactHours: "10am to 8pm, Saturday to Thursday" } },
-    reviewer: { displayName: "Sabrina Haque", phoneNumber: "+8801712345603", bio: "Advocate reviewing legal sources for Neve.", reviewer: { barEnrolmentNumber: "DBA-2014-04821", jurisdictions: ["Dhaka"], expertise: "Landlord and tenant law, property transfer", qualifications: [{ title: "LL.B. (Hons)", institution: "University of Dhaka", year: 2012 }] } },
 };
 
 const daysFromNow = (days, hour = 11) => {
@@ -188,13 +186,13 @@ async function main() {
         return;
     }
 
-    // Profiles for the three accounts.
+    // Profiles for the two accounts.
     const users = {};
-    for (const role of ["renter", "landlord", "reviewer"]) {
+    for (const role of ["renter", "landlord"]) {
         const { uid, email, photoURL } = firebase[role];
         const person = PEOPLE[role];
-        const profile = { bio: person.bio, ...(person.renter && { renter: person.renter }), ...(person.landlord && { landlord: person.landlord }), ...(person.reviewer && { reviewer: person.reviewer }) };
-        const fields = { email, displayName: person.displayName, phoneNumber: person.phoneNumber, photoURL: photoURL ?? null, role: role === "reviewer" ? "legal_reviewer" : role, profile, isActive: true };
+        const profile = { bio: person.bio, ...(person.renter && { renter: person.renter }), ...(person.landlord && { landlord: person.landlord }) };
+        const fields = { email, displayName: person.displayName, phoneNumber: person.phoneNumber, photoURL: photoURL ?? null, role, profile, isActive: true };
         // --keep-profile: a real account keeps its own name and details; the profile above is used only if it has none yet.
         const update = flag("keep-profile") ? { $setOnInsert: fields } : { $set: fields };
         users[role] = await User.findOneAndUpdate({ firebaseUid: uid }, update, { upsert: true, new: true, setDefaultsOnInsert: true });
@@ -230,7 +228,7 @@ async function main() {
     for (const doc of Object.values(records).flat()) await doc.save();
     // Inserted directly: saving a Notification also queues an email, and demo notifications must not send any.
     await Notification.collection.insertMany(notifications.map((doc) => doc.toObject()));
-    console.log(`Done. Renter ${EMAILS.renter}, landlord ${EMAILS.landlord}, reviewer ${EMAILS.reviewer}: profiles created; landlord owns ${mine.length} listings; renter has ${activity.savedProperties.length} saved homes, ${activity.inquiries.length} inquiries, ${activity.viewings.length} viewings, ${activity.searches.length} saved searches.`);
+    console.log(`Done. Renter ${EMAILS.renter}, landlord ${EMAILS.landlord}: profiles created; landlord owns ${mine.length} listings; renter has ${activity.savedProperties.length} saved homes, ${activity.inquiries.length} inquiries, ${activity.viewings.length} viewings, ${activity.searches.length} saved searches.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

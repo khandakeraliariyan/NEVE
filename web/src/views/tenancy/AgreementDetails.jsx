@@ -17,7 +17,6 @@ const TABS = [
     { value: "overview", label: "Overview" },
     { value: "obligations", label: "Obligations" },
     { value: "payments", label: "Payments" },
-    { value: "sharing", label: "Sharing" },
     { value: "activity", label: "Activity" },
 ];
 
@@ -290,82 +289,6 @@ function Payments({ agreement, canEdit, action }) {
     );
 }
 
-function PersonPicker({ type, onPick, disabled, actionLabel }) {
-    const [q, setQ] = useState("");
-    const [results, setResults] = useState(null);
-    const [error, setError] = useState(null);
-    return (
-        <div>
-            <form
-                className="flex gap-2"
-                onSubmit={async (e) => {
-                    e.preventDefault();
-                    setError(null);
-                    try {
-                        const payload = await api.get("/users/lookup", { type, q: q.trim() });
-                        setResults(payload.data ?? []);
-                    } catch (err) {
-                        setError(err);
-                    }
-                }}
-            >
-                <input className="field" minLength={2} placeholder="Search by name" value={q} onChange={(e) => setQ(e.target.value)} />
-                <Button type="submit" variant="secondary" disabled={q.trim().length < 2}>
-                    Search
-                </Button>
-            </form>
-            <ErrorBox error={error} />
-            {results?.length === 0 && <p className="mt-2 text-sm text-muted">No matches.</p>}
-            <ul className="mt-2 divide-y divide-line">
-                {(results ?? []).map((u) => (
-                    <li key={u._id} className="flex items-center justify-between py-2 text-sm">
-                        <span>
-                            {u.displayName} <span className="text-xs text-muted">· {label(u.role)}</span>
-                        </span>
-                        <Button disabled={disabled} onClick={() => onPick(u)}>
-                            {actionLabel}
-                        </Button>
-                    </li>
-                ))}
-            </ul>
-        </div>
-    );
-}
-
-function Sharing({ agreement, canEdit, action }) {
-    const active = (agreement.sharedWith ?? []).filter((s) => !s.revokedAt);
-    const id = agreement._id;
-    return (
-        <div className="space-y-6">
-            <Card>
-                <h2 className="mb-3 text-xl">Shared with reviewers</h2>
-                {active.length === 0 && <p className="text-sm text-muted">Not shared with any legal reviewer.</p>}
-                <ul className="divide-y divide-line">
-                    {active.map((s) => (
-                        <li key={s.user?._id} className="flex items-center justify-between py-2 text-sm">
-                            <span>
-                                {s.user?.displayName} <span className="text-xs text-muted">· {label(s.user?.role)} · since {date(s.sharedAt)}</span>
-                            </span>
-                            {canEdit && (
-                                <button type="button" className="text-xs text-rose-ink underline" onClick={() => action.run(() => api.del(`/tenancy/agreements/${id}/shares/${s.user?._id}`))}>
-                                    Revoke
-                                </button>
-                            )}
-                        </li>
-                    ))}
-                </ul>
-            </Card>
-            {canEdit && (
-                <Card>
-                    <h2 className="mb-1 text-xl">Share with a legal reviewer</h2>
-                    <p className="mb-3 text-sm text-muted">This shares the whole agreement: document, clauses, obligations, payments and evidence. Links already opened keep working for up to five minutes after you revoke.</p>
-                    <PersonPicker type="reviewer" actionLabel="Share" disabled={action.busy} onPick={(u) => action.run(() => api.post(`/tenancy/agreements/${id}/shares`, { userId: u._id }))} />
-                </Card>
-            )}
-        </div>
-    );
-}
-
 function Activity({ agreement }) {
     const events = [...(agreement.auditTrail ?? [])].reverse().slice(0, 100);
     return (
@@ -458,7 +381,6 @@ export default function AgreementDetails() {
                     {tab === "overview" && <Overview agreement={agreement} canEdit={isParticipant} action={action} />}
                     {tab === "obligations" && <ObligationsPanel agreement={agreement} canAdd={isParticipant} canUpdate={isParticipant} action={action} />}
                     {tab === "payments" && <Payments agreement={agreement} canEdit={isParticipant} action={action} />}
-                    {tab === "sharing" && <Sharing agreement={agreement} canEdit={isParticipant} action={action} />}
                     {tab === "activity" && (
                         <div className="space-y-6">
                             <IntegrityCheck agreementId={agreement._id} />

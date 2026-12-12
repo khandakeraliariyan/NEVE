@@ -18,10 +18,12 @@ test("incidents need a title and a known category and severity", () => {
 
 test("new settings have safe defaults and are validated", () => {
     assert.equal(DEFAULT_SETTINGS.integrations.aiEnabled, true);
-    assert.deepEqual(DEFAULT_SETTINGS.rolePermissions.copilotRoles, ["renter", "landlord", "legal_reviewer"]);
+    assert.deepEqual(DEFAULT_SETTINGS.rolePermissions.copilotRoles, ["renter", "landlord"]);
     assert.ok(DEFAULT_SETTINGS.privacyPolicy.text.length > 50);
     assert.ok(SettingsSchema.safeParse({ integrations: { aiEnabled: false } }).success);
     assert.ok(!SettingsSchema.safeParse({ rolePermissions: { copilotRoles: ["admin"] } }).success);
+    assert.ok(!SettingsSchema.safeParse({ rolePermissions: { copilotRoles: ["legal_reviewer"] } }).success);
+    assert.ok(!SettingsSchema.safeParse({ rolePermissions: { reviewersCanDraftSources: true } }).success);
     assert.ok(!SettingsSchema.safeParse({ privacyPolicy: { text: "too short" } }).success);
     assert.ok(!SettingsSchema.safeParse({ integrations: { mystery: true } }).success);
 });
@@ -33,7 +35,7 @@ test("the settings snapshot follows the last read and merges nested defaults", a
     await getSettings({ Model });
     assert.equal(settingsSnapshot().integrations.aiEnabled, false);
     assert.equal(settingsSnapshot().integrations.emailEnabled, true);
-    assert.equal(settingsSnapshot().rolePermissions.reviewersCanDraftSources, true);
+    assert.equal(settingsSnapshot().rolePermissions.landlordsCanInviteRenters, true);
     clearSettingsCache();
 });
 

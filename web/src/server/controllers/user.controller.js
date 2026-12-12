@@ -2,10 +2,8 @@ import mongoose from "mongoose";
 
 import User from "../models/User.js";
 import Property from "../models/Property.js";
-import VerificationRequest from "../models/VerificationRequest.js";
 import TenancyInvitation from "../models/TenancyInvitation.js";
 import { createNotification } from "../services/notification.service.js";
-import { buildUserLookupFilter } from "../services/userLookup.service.js";
 import { isAdminSessionAllowed } from "../middleware/role.middleware.js";
 import {
     buildPublicProfile,
@@ -28,40 +26,6 @@ const ADMIN_SIGN_IN_REQUIRED = {
 };
 
 const SELF_SELECTABLE_ROLES = ["renter", "landlord"];
-
-// GET /api/v1/users/lookup?type=reviewer&q=
-// Finds active reviewers to share with. Never returns contact details.
-export async function lookupUsers(req, res, next) {
-    try {
-        const limit = Number(req.query.limit ?? 10);
-        if (!Number.isInteger(limit) || limit < 1 || limit > 20) {
-            return res.status(400).json({
-                success: false,
-                message: "Limit must be between 1 and 20.",
-            });
-        }
-
-        const { filter, error } = buildUserLookupFilter({
-            type: req.query.type,
-            q: req.query.q,
-            requesterId: req.neveUser._id,
-        });
-        if (error) {
-            return res.status(400).json({ success: false, message: error });
-        }
-
-        const users = await User.find(filter)
-            .select("displayName photoURL role")
-            .sort({ displayName: 1 })
-            .limit(limit)
-            .lean();
-
-        res.set("Cache-Control", "private, no-store");
-        return res.status(200).json({ success: true, data: users });
-    } catch (error) {
-        next(error);
-    }
-}
 
 // A new account may already have tenancy invitations waiting for its email.
 async function notifyPendingInvitations(user) {
@@ -121,7 +85,7 @@ export async function createProfile(req, res, next) {
         }
 
         // Users may only pick renter or landlord (property owner) for themselves.
-        // Staff roles (admin, legal_reviewer) are never self-assigned.
+        // Admin accounts are never self-assigned.
         const requestedRole = req.body.role ?? "renter";
 
         if (!SELF_SELECTABLE_ROLES.includes(requestedRole)) {
@@ -243,7 +207,6 @@ export async function updateMyProfile(req, res, next) {
             "bio",
             "renterProfile",
             "landlordProfile",
-            "reviewerProfile",
             "privacy",
             "syncPhotoWithGoogle",
         ];
@@ -318,19 +281,8 @@ export async function updateMyProfile(req, res, next) {
         if (profileError) {
             return res.status(400).json({ success: false, message: profileError });
         }
-        const enrolmentChanged =
-            profileUpdates["profile.reviewer.barEnrolmentNumber"] !== undefined &&
-            profileUpdates["profile.reviewer.barEnrolmentNumber"] !== (user.profile?.reviewer?.barEnrolmentNumber ?? "");
         for (const [path, value] of Object.entries(profileUpdates)) {
             user.set(path, value);
-        }
-        // A new enrolment number needs checking again.
-        if (enrolmentChanged && ["pending", "verified"].includes(user.verification?.credential?.status)) {
-            user.set("verification.credential", { status: "unverified", verifiedAt: null });
-            await VerificationRequest.updateMany(
-                { user: user._id, type: "credential", status: "pending" },
-                { $set: { status: "cancelled", reviewNote: "Cancelled because the enrolment number changed." } }
-            );
         }
 
         if (body.syncPhotoWithGoogle === true) {
@@ -374,9 +326,9 @@ export async function getPublicProfile(req, res, next) {
             _id: userId,
             isActive: true,
             deletedAt: null,
-            role: { $in: ["renter", "landlord", "legal_reviewer"] },
+            role: { $in: ["renter", "landlord"] },
         })
-            .select("displayName role photoURL createdAt verification privacy profile.bio profile.landlord.contactHours profile.reviewer.jurisdictions profile.reviewer.expertise profile.reviewer.qualifications")
+            .select("displayName role photoURL createdAt verification privacy profile.bio profile.landlord.contactHours")
             .lean();
         if (!user) {
             return res.status(404).json({ success: false, message: "Profile not found." });

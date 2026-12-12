@@ -5,20 +5,17 @@ import { env } from "../config/env.js";
 import User from "../models/User.js";
 import { recordAdminAction } from "../services/adminAudit.service.js";
 import { MIN_ADMIN_PASSWORD_LENGTH, hashPassword } from "../services/adminAuth.service.js";
-import { createNotification } from "../services/notification.service.js";
 import { isEmailConfigured, sendEmail } from "../services/notificationDelivery.service.js";
 import { escapeHtml } from "../services/notificationTemplates.js";
 
-// Admins create legal reviewer and admin accounts directly.
-// - Legal reviewers sign in with Firebase like everyone else: Neve creates
-//   their Firebase account and a "set your password" link.
-// - Admins sign in only at the admin portal: Neve creates the account with no
-//   password and a one-time setup link (48 hours) to choose one.
+// Admins create other admin accounts directly. Admins sign in only at the
+// admin portal: Neve creates the account with no password and a one-time
+// setup link (48 hours) to choose one.
 // Links are emailed when email is configured; otherwise they're returned
 // once, for the creating admin to pass on privately.
 
 const SETUP_HOURS = 48;
-const STAFF_ROLES = ["legal_reviewer", "admin"];
+const STAFF_ROLES = ["admin"];
 
 export const StaffSchema = z
     .object({
@@ -29,11 +26,6 @@ export const StaffSchema = z
     .strict();
 
 export const hashSetupToken = (token) => createHash("sha256").update(String(token)).digest("hex");
-
-async function firebase() {
-    const { firebaseAuth } = await import("../config/firebase.js");
-    return firebaseAuth;
-}
 
 async function emailLink({ to, subject, intro, link, linkLabel, note }) {
     const text = `Hi,\n\n${intro}\n\n${linkLabel}: ${link}\n\n${note}`;
@@ -55,58 +47,37 @@ export async function createStaffAccount(req, res, next) {
         if (existing && !existing.deletedAt) {
             return res.status(409).json({
                 success: false,
-                message:
-                    role === "legal_reviewer" && existing.role === "renter"
-                        ? "This email already has a renter account. Make it a legal reviewer from the Legal reviewers page instead."
-                        : `This email already has a Neve ${existing.role.replace("_", " ")} account.`,
+                message: `This email already has a Neve ${existing.role.replace("_", " ")} account.`,
             });
         }
 
-        let user;
-        let link;
-        let instructions;
-        if (role === "legal_reviewer") {
-            const auth = await firebase();
-            let record = await auth.getUserByEmail(email).catch((error) => {
-                if (error?.code === "auth/user-not-found") return null;
-                throw error;
-            });
-            record ??= await auth.createUser({ email, displayName, emailVerified: false, disabled: false });
-            user = await User.create({ firebaseUid: record.uid, email, displayName, role: "legal_reviewer" });
-            link = await auth.generatePasswordResetLink(email, { url: `${env.CLIENT_URL.replace(/\/$/, "")}/sign-in` });
-            instructions = "They set a password with this link, then sign in at the normal sign-in page.";
-        } else {
-            const token = randomBytes(32).toString("base64url");
-            user = await User.create({
-                firebaseUid: `neve-admin:${randomUUID()}`,
-                email,
-                displayName,
-                role: "admin",
-                passwordHash: null,
-                adminSetup: {
-                    tokenHash: hashSetupToken(token),
-                    expiresAt: new Date(Date.now() + SETUP_HOURS * 60 * 60 * 1000),
-                    createdBy: req.neveUser._id,
-                },
-                verification: { email: { verified: true, verifiedAt: new Date() } },
-            });
-            link = `${env.CLIENT_URL.replace(/\/$/, "")}/admin/setup?token=${token}`;
-            instructions = `They choose a password (at least ${MIN_ADMIN_PASSWORD_LENGTH} characters) with this link within ${SETUP_HOURS} hours, then sign in at the admin portal.`;
-        }
+        const token = randomBytes(32).toString("base64url");
+        const user = await User.create({
+            firebaseUid: `neve-admin:${randomUUID()}`,
+            email,
+            displayName,
+            role: "admin",
+            passwordHash: null,
+            adminSetup: {
+                tokenHash: hashSetupToken(token),
+                expiresAt: new Date(Date.now() + SETUP_HOURS * 60 * 60 * 1000),
+                createdBy: req.neveUser._id,
+            },
+            verification: { email: { verified: true, verifiedAt: new Date() } },
+        });
+        const link = `${env.CLIENT_URL.replace(/\/$/, "")}/admin/setup?token=${token}`;
+        const instructions = `They choose a password (at least ${MIN_ADMIN_PASSWORD_LENGTH} characters) with this link within ${SETUP_HOURS} hours, then sign in at the admin portal.`;
 
         let emailed = false;
         if (isEmailConfigured()) {
             try {
                 await emailLink({
                     to: email,
-                    subject: role === "admin" ? "You've been made a Neve admin" : "You've been invited to review on Neve",
-                    intro:
-                        role === "admin"
-                            ? `${req.neveUser.displayName} created a Neve admin account for you. Choose your password to start.`
-                            : `${req.neveUser.displayName} created a Neve legal reviewer account for you. Set your password to start reviewing legal sources and shared cases.`,
+                    subject: "You've been made a Neve admin",
+                    intro: `${req.neveUser.displayName} created a Neve admin account for you. Choose your password to start.`,
                     link,
-                    linkLabel: role === "admin" ? "Choose your admin password" : "Set your password",
-                    note: role === "admin" ? `The link works once and expires in ${SETUP_HOURS} hours.` : "The link expires after a while; ask the admin for a new one if it does.",
+                    linkLabel: "Choose your admin password",
+                    note: `The link works once and expires in ${SETUP_HOURS} hours.`,
                 });
                 emailed = true;
             } catch (error) {
@@ -121,15 +92,6 @@ export async function createStaffAccount(req, res, next) {
             targetId: user._id,
             details: { role, emailed },
         });
-        if (role === "legal_reviewer") {
-            await createNotification({
-                recipient: user._id,
-                type: "staff_role_changed",
-                title: "Welcome to Neve as a legal reviewer",
-                message: "Add your Bar Council enrolment number in Settings and submit your credentials on the Verification page.",
-                link: "/verification",
-            }).catch(() => {});
-        }
 
         res.set("Cache-Control", "private, no-store");
         return res.status(201).json({
@@ -147,9 +109,6 @@ export async function createStaffAccount(req, res, next) {
     } catch (error) {
         if (error?.code === 11000) {
             return res.status(409).json({ success: false, message: "An account with this email already exists." });
-        }
-        if (typeof error?.code === "string" && error.code.startsWith("auth/")) {
-            return res.status(502).json({ success: false, message: `Firebase couldn't create the account (${error.code}).` });
         }
         next(error);
     }

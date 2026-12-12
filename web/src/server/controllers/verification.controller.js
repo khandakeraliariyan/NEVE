@@ -96,7 +96,7 @@ export async function syncContactVerification(req, res, next) {
 }
 
 // POST /api/v1/verification/requests
-// { type: "identity"|"ownership"|"credential", documentType, documents: [fileId],
+// { type: "identity"|"ownership", documentType, documents: [fileId],
 //   propertyId? (ownership), idNumber? + dateOfBirth (identity), note? }
 export async function submitVerificationRequest(req, res, next) {
     try {
@@ -111,7 +111,6 @@ export async function submitVerificationRequest(req, res, next) {
                 message: {
                     identity: "Only renters and landlords verify their identity here.",
                     ownership: "Only landlords can verify property ownership.",
-                    credential: "Only legal reviewers verify professional credentials.",
                 }[value.type],
             });
         }
@@ -134,23 +133,6 @@ export async function submitVerificationRequest(req, res, next) {
                     ? encryptField(identity.idNumber, identityAad(user._id, "idNumber"))
                     : undefined,
                 dateOfBirth: encryptField(identity.dateOfBirth, identityAad(user._id, "dateOfBirth")),
-            };
-        } else if (value.type === "credential") {
-            if (user.verification?.credential?.status === "verified") {
-                return res.status(409).json({ success: false, message: "Your credentials are already verified." });
-            }
-            const reviewer = user.profile?.reviewer ?? {};
-            if (!reviewer.barEnrolmentNumber) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Add your Bar Council enrolment number to your profile first.",
-                });
-            }
-            extra.credentialDetails = {
-                barEnrolmentNumber: reviewer.barEnrolmentNumber,
-                jurisdictions: reviewer.jurisdictions ?? [],
-                expertise: reviewer.expertise ?? "",
-                qualifications: reviewer.qualifications ?? [],
             };
         } else {
             property = await Property.findOne({ _id: value.property, status: { $ne: "deleted" } });
@@ -450,17 +432,7 @@ export async function adminReviewVerificationRequest(req, res, next) {
                 { _id: request.user, "verification.identity.status": { $ne: "verified" } },
                 { $set: set }
             );
-        } else if (request.type === "credential") {
-            await User.updateOne(
-                { _id: request.user, "verification.credential.status": { $ne: "verified" } },
-                {
-                    $set: {
-                        "verification.credential.status": verifiedState.status,
-                        "verification.credential.verifiedAt": verifiedState.verifiedAt,
-                    },
-                }
-            );
-        } else {
+        } else if (request.type === "ownership") {
             await Property.updateOne(
                 { _id: request.property, "ownershipVerification.status": { $ne: "verified" } },
                 {

@@ -66,11 +66,11 @@ const messageSchema = new mongoose.Schema(
         },
         latencyMs: { type: Number, default: null },
         // A user can report an answer as wrong or misleading; reported
-        // answers go to legal reviewers without the agreement's text.
+        // answers go to admins without the agreement's text.
         report: {
             reason: { type: String, maxlength: 1000, default: null },
             reportedAt: { type: Date, default: null },
-            // A legal reviewer's assessment of the reported answer.
+            // An admin's assessment of the reported answer.
             verdict: {
                 type: String,
                 enum: ["accurate", "unsupported_claim", "misleading", "wrong_citation", "applicability_issue", "outdated_source", null],
