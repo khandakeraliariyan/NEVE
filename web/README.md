@@ -1,8 +1,6 @@
 # NEVE app
 
-The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`; see the [API guide](../docs/api.md)). Its core is legal intelligence for tenancies: agreement risk checks (ContractMind), Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel. The landing page and the renter and landlord menus lead with these. It also provides public property discovery, and authenticated workflows for renters, landlords, legal reviewers, and administrators. The API is responsible for authorization and business rules.
-
-More documentation: [features](../docs/features.md), [user guide](../docs/user-guide.md), [architecture](../docs/architecture.md#frontend), [development](../docs/development.md). The index is [docs/README.md](../docs/README.md).
+The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`). Its core is legal intelligence for tenancies: agreement risk checks (ContractMind), Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel. The landing page and the renter and landlord menus lead with these. It also provides public property discovery, and authenticated workflows for renters, landlords, legal reviewers, and administrators. The API is responsible for authorization and business rules.
 
 ## Requirements
 
@@ -51,7 +49,7 @@ The app and its API run at `http://localhost:5173`; `CLIENT_URL` must be this ex
 
 ## Browser testing
 
-The suite checks the landing page, home search, property comparison, mobile navigation and privacy page. It does not need sign-in or seeded data. Selenium Manager locates or downloads a compatible ChromeDriver for local Chrome. To use Selenium Grid, set `SELENIUM_REMOTE_URL`; set `E2E_BASE_URL` when the app is not at `http://localhost:5173`, or `CHROME_BIN` to select a local Chrome binary. See [the development guide](../docs/development.md#selenium-browser-tests).
+The suite checks the landing page, home search, property comparison, mobile navigation and privacy page. It does not need sign-in or seeded data. Selenium Manager locates or downloads a compatible ChromeDriver for local Chrome. To use Selenium Grid, set `SELENIUM_REMOTE_URL`; set `E2E_BASE_URL` when the app is not at `http://localhost:5173`, or `CHROME_BIN` to select a local Chrome binary.
 
 Terminal 1, from `web/`:
 
@@ -68,7 +66,7 @@ npm run test:e2e
 ## Structure
 
 - `src/app/` — App Router routes and layouts, grouped into public, auth, and workspace experiences; `src/app/api/` holds the API route files
-- `src/server/` — server-only code the API routes use (see the [API guide](../docs/api.md))
+- `src/server/` — server-only code the API routes use
 - `src/views/` — page-level UI by area; the legal intelligence pages are in `views/tenancy/` (risk check, evidence graph, flag review, Risk Sentinel) and `views/legal/` (Legal Copilot, legal library, legal sources, AI oversight)
 - `src/views/public/Landing.jsx` — the home page, which leads with the legal intelligence features
 - `src/components/` — reusable UI components
@@ -96,7 +94,7 @@ Workspace navigation is role-aware (see `src/nav.js`). Renters and landlords see
 
 ## Deploying on Vercel
 
-Import the repository as one Vercel project with **Root Directory** `web`; `vercel.json` sets the framework, region and cron. Set the server settings and the `NEXT_PUBLIC_*` variables, and redeploy after changing a `NEXT_PUBLIC_` value, since they are built into the pages. See [docs/deployment-vercel.md](../docs/deployment-vercel.md).
+Import the repository as one Vercel project with **Root Directory** `web`; `vercel.json` sets the framework, region and cron. Set the server settings and the `NEXT_PUBLIC_*` variables, and redeploy after changing a `NEXT_PUBLIC_` value, since they are built into the pages.
 
 ## Integration notes
 
@@ -124,5 +122,5 @@ Import the repository as one Vercel project with **Root Directory** `web`; `verc
 
 - **Sign-in is unavailable:** check the Firebase web configuration, the sign-in methods turned on in Firebase, and the Firebase Admin setup.
 - **API calls return `503`:** the database is unreachable; check `MONGODB_URI` and that MongoDB is running.
-- **An AI feature says it is busy:** the API hit Groq's per-minute token limit. Wait about a minute and try again (see [AI capacity](../docs/operations.md#ai-capacity)).
+- **An AI feature says it is busy:** Claude returned a rate limit or overload. Wait a moment and try again.
 - **Admin sign-in succeeds but you are signed straight back out:** the browser isn't keeping the admin cookie. Check that `CLIENT_URL` is the origin in the browser, and HTTPS in production.

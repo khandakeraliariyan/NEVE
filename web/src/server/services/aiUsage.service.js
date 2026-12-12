@@ -3,16 +3,17 @@ import AIUsageEvent, { AI_FEATURES } from "../models/AIUsageEvent.js";
 // Records every AI model call and summarises usage, latency and cost for
 // the admin AI monitoring view.
 
-// Prices in USD per million tokens. Models not listed (including the Groq
-// models now in use) are counted as unpriced rather than given a guessed
-// price; add a row here to estimate their cost. The Claude rows price
-// calls recorded before the move to Groq. Cache writes are billed at 1.25x input.
+// Claude prices in USD per million tokens. Models not listed (including
+// Groq models recorded by earlier versions) are counted as unpriced rather
+// than given a guessed price; add a row here to estimate their cost. Cache
+// writes are billed at 1.25x input.
 export const MODEL_PRICING = {
+    "claude-fable-5-2": { input: 8, output: 40, cacheRead: 0.2 },
     "claude-fable-5-1": { input: 10, output: 50, cacheRead: 0.25 },
     "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.2 },
     "claude-opus-5": { input: 5, output: 25, cacheRead: 0.5 },
     "claude-opus-4-8": { input: 5, output: 25, cacheRead: 0.5 },
-    "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.2 },
+    "claude-sonnet-5-5": { input: 2, output: 10, cacheRead: 0.1 },
     "claude-sonnet-5": { input: 2, output: 10, cacheRead: 0.2 },
     "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheRead: 0.01 },
 };

@@ -33,7 +33,6 @@ const nextConfig = {
         "@napi-rs/canvas",
         "@tesseract.js-data/ben",
         "@tesseract.js-data/eng",
-        "groq-sdk",
         "jsonwebtoken",
         "pdfjs-dist",
         "tesseract.js",

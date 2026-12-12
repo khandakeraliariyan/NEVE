@@ -140,13 +140,13 @@ test("the model is asked with structured output and the answer comes back parsed
             request = params;
             return {
                 stopReason: "end",
-                model: "openai/gpt-oss-120b",
+                model: "claude-sonnet-5-5",
                 usage: { inputTokens: 10, outputTokens: 20 },
                 parsed: { answer: "ok", citedSectionIds: [], citedClauseIds: [], terms: [], followUpQuestions: [], coverage: "not_covered", suggestProfessional: false },
             };
         },
     };
-    const result = await requestCopilotAnswer({ question: "q", history: [], sections: [], agreement: null, client, model: "openai/gpt-oss-120b" });
+    const result = await requestCopilotAnswer({ question: "q", history: [], sections: [], agreement: null, client, model: "claude-sonnet-5-5" });
     assert.equal(result.result.answer, "ok");
     assert.equal(result.usage.outputTokens, 20);
     assert.ok(request.schema);

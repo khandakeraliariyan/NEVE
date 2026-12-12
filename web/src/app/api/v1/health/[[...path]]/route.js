@@ -26,8 +26,8 @@ router.get("/status", async (req, res) => {
         checks.firebase = { ok: false, ...diagnoseFirebaseError(error) };
     }
     checks.storage = { ok: isR2Configured, ...(isR2Configured ? {} : { hint: "Set the four R2_* variables to enable uploads." }) };
-    const aiKey = env.AI_PROVIDER === "anthropic" ? env.ANTHROPIC_API_KEY : env.GROQ_API_KEY;
-    checks.ai = { ok: Boolean(aiKey), provider: env.AI_PROVIDER, ...(aiKey ? {} : { hint: "AI features are off until the provider's API key is set." }) };
+    const aiKey = Boolean(env.ANTHROPIC_API_KEY);
+    checks.ai = { ok: aiKey, provider: "anthropic", ...(aiKey ? {} : { hint: "AI features are off until ANTHROPIC_API_KEY is set." }) };
     checks.appUrl = { ok: Boolean(env.CLIENT_URL && env.API_PUBLIC_URL), clientUrl: env.CLIENT_URL ?? null };
     const required = checks.database.ok && checks.firebase.ok;
     return res.status(required ? 200 : 503).json({ success: required, checks });

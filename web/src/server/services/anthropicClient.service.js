@@ -1,6 +1,6 @@
-// Calls the Anthropic Messages API with a JSON-schema output format. This is the
-// optional alternative to Groq (set AI_PROVIDER=anthropic); it uses plain fetch,
-// so it needs no extra package. aiClient.service.js owns validation and usage records.
+// Calls the Anthropic Messages API with a JSON-schema output format. It uses
+// plain fetch, so it needs no extra package. aiClient.service.js owns
+// validation and usage records.
 
 const ENDPOINT = "https://api.anthropic.com/v1/messages";
 const API_VERSION = "2023-06-01";
@@ -16,7 +16,8 @@ export function anthropicErrorKind(status) {
 
 // Returns { content, stopReason: "end" | "max_tokens", model, usage }.
 // Throws { kind, message } for provider failures; the caller wraps it in AIServiceError.
-export async function callAnthropic({ apiKey, model, system, messages, maxTokens, jsonSchema, fetchImpl = fetch }) {
+// effort (optional) sets how much the model thinks: "low" through "max".
+export async function callAnthropic({ apiKey, model, system, messages, maxTokens, jsonSchema, effort, fetchImpl = fetch }) {
     const response = await fetchImpl(ENDPOINT, {
         method: "POST",
         headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": API_VERSION },
@@ -25,7 +26,7 @@ export async function callAnthropic({ apiKey, model, system, messages, maxTokens
             max_tokens: maxTokens,
             system,
             messages,
-            output_config: { format: { type: "json_schema", schema: jsonSchema } },
+            output_config: { format: { type: "json_schema", schema: jsonSchema }, ...(effort ? { effort } : {}) },
         }),
     });
     const body = await response.json().catch(() => null);
