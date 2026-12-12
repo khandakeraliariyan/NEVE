@@ -74,10 +74,10 @@ test("mobile navigation opens and routes to property discovery", async () => {
     const menu = driver.findElement(By.css('button[aria-label="Open menu"]'));
     await menu.click();
     await driver.wait(until.elementLocated(By.css('button[aria-expanded="true"]')), 5000);
-    await driver.findElement(By.css('header nav a[href="/properties"]')).click();
+    await driver.findElement(By.css('header nav[aria-label="Mobile navigation"] a[href="/properties"]')).click();
     await driver.wait(until.urlContains("/properties"), 10000);
     assert.equal(new URL(await driver.getCurrentUrl()).pathname, "/properties");
-    assert.match(await driver.findElement(By.css("main")).getText(), /All published homes/);
+    await driver.wait(until.elementTextContains(driver.findElement(By.css("main")), "All published homes"), 10000);
 });
 
 test("privacy policy route renders its page", async () => {

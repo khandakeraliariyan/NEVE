@@ -15,11 +15,11 @@ More documentation: [features](../docs/features.md), [user guide](../docs/user-g
 From the repository root:
 
 ```bash
-cd frontend
+cd web
 npm install
 ```
 
-Create `frontend/.env` with the server settings (see the [root README's Configuration](../README.md#configuration)) and the browser settings:
+Create `web/.env` with the server settings (see the [root README's Configuration](../README.md#configuration)) and the browser settings:
 
 ```env
 NEXT_PUBLIC_FIREBASE_API_KEY=your-firebase-api-key
@@ -53,13 +53,13 @@ The app and its API run at `http://localhost:5173`; `CLIENT_URL` must be this ex
 
 The suite checks the landing page, home search, property comparison, mobile navigation and privacy page. It does not need sign-in or seeded data. Selenium Manager locates or downloads a compatible ChromeDriver for local Chrome. To use Selenium Grid, set `SELENIUM_REMOTE_URL`; set `E2E_BASE_URL` when the app is not at `http://localhost:5173`, or `CHROME_BIN` to select a local Chrome binary. See [the development guide](../docs/development.md#selenium-browser-tests).
 
-Terminal 1, from `frontend/`:
+Terminal 1, from `web/`:
 
 ```bash
 npm run dev
 ```
 
-Terminal 2, also from `frontend/`:
+Terminal 2, also from `web/`:
 
 ```bash
 npm run test:e2e
@@ -96,7 +96,7 @@ Workspace navigation is role-aware (see `src/nav.js`). Renters and landlords see
 
 ## Deploying on Vercel
 
-Import the repository as one Vercel project with **Root Directory** `frontend`; `vercel.json` sets the framework, region and cron. Set the server settings and the `NEXT_PUBLIC_*` variables, and redeploy after changing a `NEXT_PUBLIC_` value, since they are built into the pages. See [docs/deployment-vercel.md](../docs/deployment-vercel.md).
+Import the repository as one Vercel project with **Root Directory** `web`; `vercel.json` sets the framework, region and cron. Set the server settings and the `NEXT_PUBLIC_*` variables, and redeploy after changing a `NEXT_PUBLIC_` value, since they are built into the pages. See [docs/deployment-vercel.md](../docs/deployment-vercel.md).
 
 ## Integration notes
 
