@@ -852,3 +852,5 @@ NEVE is a feature-rich MVP/prototype with broad frontend and backend workflows. 
 | [App README](web/README.md) | Setup and reference for the Next.js app |
 | [Legal corpus](web/legal-corpus/README.md) | The official legal texts and how to add more |
 | [Manual test plan](Docs/TESTING.md) | Step-by-step test of every feature for each role |
+| [Frontend guide](Docs/FRONTEND.md) | Pages, routing, sign-in, components and how pages call the API |
+| [Backend guide](Docs/BACKEND.md) | API structure, request flow, roles and access, data model, AI calls, jobs and scripts |
