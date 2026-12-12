@@ -30,7 +30,7 @@ sections bear on tenancies, so a legal reviewer should choose them.
 ## Loading
 
 ```bash
-cd frontend
+cd web
 npm run import-legal-sources -- --dry-run legal-corpus/*.json            # validate only
 npm run import-legal-sources -- --as admin@example.com --submit legal-corpus/*.json
 ```
