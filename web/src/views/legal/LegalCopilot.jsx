@@ -16,7 +16,7 @@ const GROUNDING = {
     keyword: { tone: "gray", text: "Keyword matches only (AI unavailable)" },
 };
 
-const STARTERS = [
+export const STARTERS = [
     "How much advance rent or deposit can a landlord ask for?",
     "What notice is needed before ending a tenancy?",
     "What does 'security deposit' mean in my agreement?",
@@ -165,7 +165,9 @@ function Answer({ message, conversationId, agreementId, onAsk, onReported }) {
     );
 }
 
-function Conversation({ conversationId, onChanged }) {
+// compact: the floating chat panel (no card, no header; the panel has its own).
+// initialQuestion: asked as soon as an empty conversation has loaded.
+export function Conversation({ conversationId, onChanged = () => {}, compact = false, initialQuestion = null }) {
     const conversation = useApi(() => api.get(`/copilot/conversations/${conversationId}`), [conversationId]);
     const [question, setQuestion] = useState("");
     const [pending, setPending] = useState(null);
@@ -177,6 +179,15 @@ function Conversation({ conversationId, onChanged }) {
     useEffect(() => {
         bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
     }, [messages.length, pending]);
+
+    const askedInitial = useRef(false);
+    useEffect(() => {
+        if (!initialQuestion || askedInitial.current || !data || messages.length > 0) return;
+        askedInitial.current = true;
+        ask(initialQuestion);
+        // ask() only reads state set by this component; run once when the conversation arrives.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [initialQuestion, data, messages.length]);
 
     async function ask(text) {
         const value = (text ?? question).trim();
@@ -199,9 +210,12 @@ function Conversation({ conversationId, onChanged }) {
     if (conversation.loading && !data) return <Loading text="Loading conversation…" />;
     if (conversation.error && !data) return <ErrorBox error={conversation.error} onRetry={conversation.reload} />;
     const agreementId = data.agreement?._id ?? data.agreement ?? null;
+    // Card fades in on scroll, which never happens inside the floating panel.
+    const Shell = compact ? "div" : Card;
 
     return (
-        <Card className="flex min-h-[60vh] flex-col gap-4">
+        <Shell className={compact ? "flex flex-col gap-4" : "flex min-h-[60vh] flex-col gap-4"}>
+            {!compact && (
             <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
                 <div>
                     <h2 className="text-xl">{data.title}</h2>
@@ -228,6 +242,7 @@ function Conversation({ conversationId, onChanged }) {
                     Export summary
                 </Button>
             </div>
+            )}
             {data.outdatedCitationCount > 0 && (
                 <p className="rounded-lg bg-amber px-3 py-2 text-xs text-amber-ink">
                     {data.outdatedCitationCount === 1 ? "One source cited below has" : `${data.outdatedCitationCount} sources cited below have`} since been replaced or withdrawn. Earlier answers may no longer be accurate; ask again to get an answer based on the current sources.
@@ -291,7 +306,7 @@ function Conversation({ conversationId, onChanged }) {
                     {pending ? "Answering…" : "Ask"}
                 </Button>
             </form>
-        </Card>
+        </Shell>
     );
 }
 
