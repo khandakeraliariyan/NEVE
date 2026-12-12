@@ -1,5 +1,5 @@
 # Safety net for commands run from the repository root. Each app
-# (backend/, frontend/) has its own .gitignore with the full list.
+# (web/) has its own .gitignore with the full list.
 node_modules/
 .next/
 .vercel/

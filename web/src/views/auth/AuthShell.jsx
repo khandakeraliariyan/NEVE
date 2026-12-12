@@ -49,7 +49,7 @@ export default function AuthShell({ title, subtitle, eyebrow, usesFirebase = tru
                     {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
                     {usesFirebase && !firebaseConfigured && (
                         <p className="mt-4 rounded-lg bg-amber px-3 py-2 text-xs text-amber-ink">
-                            Sign-in isn't configured. Add the NEXT_PUBLIC_FIREBASE_* values to frontend/.env.
+                            Sign-in isn't configured. Add the NEXT_PUBLIC_FIREBASE_* values to web/.env.
                         </p>
                     )}
                     <div className="mt-6">{children}</div>

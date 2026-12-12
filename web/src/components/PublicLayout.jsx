@@ -55,7 +55,7 @@ export default function PublicLayout({ children }) {
                         </button>
                     </div>
                     {open && (
-                        <nav className="flex flex-col gap-1 px-5 pb-6">
+                        <nav aria-label="Mobile navigation" className="flex flex-col gap-1 px-5 pb-6">
                             {NAV_LINKS.map((item) => (
                                 <NavLink key={item.to} href={item.to} end={item.end} className="hv-nav-link py-1" onClick={() => setOpen(false)}>
                                     <NavRoll>{item.label}</NavRoll>

@@ -17,7 +17,7 @@ const baseSchema = z.object({
     CLIENT_URL: z.string().url(),
     MONGODB_URI: z.string().min(1),
     // Firebase Admin credentials: a path to the service-account JSON file
-    // (relative to the app folder, frontend/), or, where there is no file system to put it on
+    // (relative to the app folder, web/), or, where there is no file system to put it on
     // (e.g. Vercel), the JSON itself or its base64 encoding. One is required.
     FIREBASE_SERVICE_ACCOUNT_PATH: z.string().min(1).optional(),
     FIREBASE_SERVICE_ACCOUNT_JSON: z.string().min(1).optional(),

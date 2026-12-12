@@ -1,6 +1,6 @@
 import { validateLegalSourceInput } from "./legalSource.service.js";
 
-// Reads a legal-corpus file (frontend/legal-corpus/*.json) into the same input
+// Reads a legal-corpus file (web/legal-corpus/*.json) into the same input
 // the admin "new legal source" form sends. A corpus file is the source fields
 // plus a provenance block saying where the text was copied from and when.
 // Imported sources always start as drafts: only a legal reviewer can approve
