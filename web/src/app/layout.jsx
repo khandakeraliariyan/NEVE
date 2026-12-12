@@ -1,4 +1,5 @@
 import { Inter, Plus_Jakarta_Sans, Noto_Sans_Bengali } from "next/font/google";
+import Script from "next/script";
 import { AuthProvider } from "@/context/AuthContext";
 import RevealObserver from "@/components/RevealObserver";
 import "@/index.css";
@@ -8,7 +9,9 @@ const heading = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "500", "
 // Bangla fallback so Bengali text in agreements, listings and the copilot renders in a matching face.
 const bengali = Noto_Sans_Bengali({ subsets: ["bengali"], weight: ["400", "500", "600", "700"], variable: "--font-bengali", display: "swap" });
 
-// Runs before first paint so scroll-reveal elements start hidden instead of flashing in.
+// Runs before first paint so scroll-reveal elements start hidden instead of
+// flashing in. next/script injects it (React doesn't run a raw <script> tag
+// rendered by a component, and warns about one).
 const REVEAL_BOOT = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches&&"IntersectionObserver" in window)document.documentElement.classList.add("reveal-ready")`;
 
 export const metadata = {
@@ -25,10 +28,10 @@ export const viewport = {
 export default function RootLayout({ children }) {
     return (
         <html lang="en" className={`${body.variable} ${heading.variable} ${bengali.variable}`} suppressHydrationWarning>
-            <head>
-                <script dangerouslySetInnerHTML={{ __html: REVEAL_BOOT }} />
-            </head>
             <body>
+                <Script id="reveal-boot" strategy="beforeInteractive">
+                    {REVEAL_BOOT}
+                </Script>
                 <AuthProvider>{children}</AuthProvider>
                 <RevealObserver />
             </body>
