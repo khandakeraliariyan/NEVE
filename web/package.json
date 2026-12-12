@@ -29,7 +29,6 @@
     "dotenv": "^18.0.9",
     "firebase": "^11.9.1",
     "firebase-admin": "^14.5.1",
-    "groq-sdk": "^1.6.0",
     "jsonwebtoken": "^9.0.3",
     "leaflet": "^1.9.4",
     "mongoose": "^9.11.4",

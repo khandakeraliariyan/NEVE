@@ -16,8 +16,6 @@ The platform is built around **clarity over opinion**: it aims to show what is d
 
 In practical terms, NEVE supports the rental relationship from the agreement through the tenancy and any dispute: understand what the agreement and the law say, keep the records connected, and see early what needs attention. Property search and cost comparison are how many people first arrive.
 
-> **Full documentation is in [`docs/`](docs/README.md):** [features](docs/features.md), [user guide](docs/user-guide.md), [architecture](docs/architecture.md), [API reference](docs/api-reference.md), [data model](docs/data-model.md), [operations](docs/operations.md), [development](docs/development.md), [evaluation](docs/evaluation-methodology.md) and [responsible AI](docs/responsible-ai.md). This README covers setup and gives an overview of each topic.
-
 ## The problem NEVE addresses
 
 Rental decisions involve more than choosing a property based on its advertised rent. Important details may be spread across a listing, messages, an agreement, payment records, photos, and maintenance requests. Some information is confirmed by one party but disputed by another, while other information may be missing altogether.
@@ -46,7 +44,7 @@ Landlords can manage listings and respond to renter interactions. Renters and la
 
 Agreement analysis can help extract text and clauses from uploaded documents and identify items for review. Legal-source and reviewer workflows support source review; Legal Copilot can help answer questions using available legal sources. These features provide assistance, not a legal decision. The platform also includes identity verification, privacy and security controls, notifications, moderation, audit, system-health, AI-usage, and evaluation tools.
 
-Features that depend on third-party integrations—such as AI generation, email delivery, or private file storage—require their respective configuration. See the [backend guide](docs/api.md) for details.
+Features that depend on third-party integrations—such as AI generation, email delivery, or private file storage—require their respective configuration. See [Configuration](#configuration) for details.
 
 ## How a rental workflow can work
 
@@ -176,7 +174,7 @@ Next.js app (web/)
                │ code in src/server: middleware → controllers → services → models
                ├── MongoDB
                ├── Firebase Admin
-               └── Optional services: Cloudflare R2, Groq, email (Resend/SendGrid),
+               └── Optional services: Cloudflare R2, Claude (Anthropic API), email (Resend/SendGrid),
                    OpenStreetMap Overpass and OSRM routing
 ```
 
@@ -197,7 +195,7 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 | Data | MongoDB and Mongoose 9 |
 | Private file storage | Cloudflare R2 via the S3-compatible API |
 | Documents | Tesseract.js OCR (English and Bangla), pdf.js, sharp and @napi-rs/canvas for images and PDF reports |
-| AI features | Groq (default) or Claude via the Anthropic API; optional, with a configurable model per feature |
+| AI features | Claude via the Anthropic API (plain `fetch`, no SDK); optional, with a configurable model per feature |
 | Email | Resend or SendGrid over HTTP |
 | Maps data | OpenStreetMap Overpass (nearby places) and OSRM (walking and driving times) |
 | Validation and API protection | Zod, security headers and per-IP rate limits (`web/src/server/http`, `web/src/server/middleware`) |
@@ -207,7 +205,6 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 ```text
 NEVE/
 ├── README.md                  this guide
-├── docs/                      full documentation (start at docs/README.md) and hackathon material
 └── web/                  the Next.js app: pages and API
     ├── package.json           one app: pages, API, tests and scripts
     ├── next.config.mjs        security headers for pages, server packages, files for the API functions
@@ -301,15 +298,14 @@ All settings are validated in `web/src/server/config/env.js` when the API loads 
 | `MAX_FLOOR_PLAN_SIZE_MB` | `10` | Floor plans. |
 | `MAX_TENANCY_EVIDENCE_SIZE_MB` | `15` | Tenancy evidence, verification documents, and legal sources. |
 
-**AI (Groq or Claude)**
+**AI (Claude)**
 
 | Setting | Default | Description |
 |---|---|---|
-| `GROQ_API_KEY` | none | Without it, AI features report "not configured". |
-| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | `groq`, none, `claude-sonnet-5-5` | Optional. Set `AI_PROVIDER=anthropic` with a key to run the AI features on Claude instead of Groq. With Claude, the per-feature model settings below are ignored and `ANTHROPIC_MODEL` is used. |
-| `AI_MODEL` | `openai/gpt-oss-120b` | Default model; must support strict JSON-schema output. |
-| `AGREEMENT_EXTRACTION_MODEL` | `AI_MODEL` | Agreement, clause, risk, and legal features. |
-| `RECOMMENDATION_MODEL` | `AI_MODEL` | AI ranking of a renter's recommendation shortlist. |
+| `ANTHROPIC_API_KEY` | none | Claude API key. Without it, AI features report "not configured". |
+| `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Default Claude model for every AI feature. |
+| `AGREEMENT_EXTRACTION_MODEL` | `ANTHROPIC_MODEL` | Claude model for agreement, clause, risk, and legal features. |
+| `RECOMMENDATION_MODEL` | `ANTHROPIC_MODEL` | Claude model for the AI ranking of a renter's recommendation shortlist. |
 
 **Email and notifications**
 
@@ -383,7 +379,7 @@ Run each command from `web/`.
 | `npm run import-legal-sources` | Load `legal-corpus/*.json` as draft legal sources for legal review (see [web/legal-corpus/README.md](web/legal-corpus/README.md)). |
 | `npm run seed-listings` | Add 20 realistic, published Bangladeshi listings with photos (see [Preparing a demo](#preparing-a-demo)). `-- --dry-run` validates only; `-- --confirm --reset` replaces an earlier seed. |
 | `npm run seed-demo-data` | Prepare demo accounts: profiles, a landlord with listings, and a renter with saved homes, inquiries, viewings, notifications and a review. `-- --remove` deletes one renter's demo records. |
-| `npm run seed-demo` | Create the synthetic `[DEMO]` dispute scenario for two existing demo accounts (see [docs/HACKATHON_DEMO_SCRIPT.md](docs/HACKATHON_DEMO_SCRIPT.md)). |
+| `npm run seed-demo` | Create the synthetic `[DEMO]` dispute scenario for two existing demo accounts. |
 
 Restoring a backup (needs R2):
 
@@ -394,7 +390,7 @@ npm run restore-backup -- --id <backupId> --confirm [--drop]
 
 Without `--drop`, collections that already contain documents are skipped. Run `npm audit` after changing dependencies.
 
-The repository root holds only `web/` (the app), `docs/` and this README. `web/.gitignore` covers dependencies, `.next` build output, caches, logs, `.env` files and `secrets/`; a short root `.gitignore` is a safety net for commands run from the root.
+The repository root holds only `web/` (the app) and this README. `web/.gitignore` covers dependencies, `.next` build output, caches, logs, `.env` files and `secrets/`; a short root `.gitignore` is a safety net for commands run from the root.
 
 ## Frontend routes
 
@@ -415,7 +411,7 @@ Workspace navigation is role-aware (`web/src/nav.js`). Frontend route checks onl
 
 ## API overview
 
-All routes are under `/api/v1`. The health check is `GET /api/v1/health`; `GET /api/v1/health/status` checks the database, Firebase, storage and AI settings and says what is misconfigured, without showing any secret. Every endpoint, with its access rules, is listed in [docs/api-reference.md](docs/api-reference.md).
+All routes are under `/api/v1`. The health check is `GET /api/v1/health`; `GET /api/v1/health/status` checks the database, Firebase, storage and AI settings and says what is misconfigured, without showing any secret.
 
 | Area | Paths under `/api/v1` |
 |---|---|
@@ -447,7 +443,7 @@ Private files are opened through `GET /uploads/:fileId/access-url`, which return
 
 ## API architecture
 
-The API is part of the Next.js app. This section explains how it is put together and how to work on it. Every endpoint, with its access rules, is listed in [docs/api-reference.md](docs/api-reference.md).
+The API is part of the Next.js app. This section explains how it is put together and how to work on it.
 
 ### Layers
 
@@ -537,7 +533,6 @@ Inside a controller, `req` has `method`, `headers`, `params`, `query`, `body`, `
 2. **Put the logic in a service** (`server/services/`), as a plain function where possible, so a unit test can call it without a database.
 3. **Add the route** to the area's route file, with `authenticateUser`, `allowRoles(...)` and, for input, `validateRequest(schema)`. Mind the order: specific paths before `/:id`.
 4. **Add tests** in `test/` for the service and for any new access rule, then run `npm test`.
-5. **Document it** in [docs/api-reference.md](docs/api-reference.md).
 
 ### Adding a new area
 
@@ -561,17 +556,17 @@ Nested areas work the same way: `admin/system/` is its own route file, and Next.
 
 ### AI calls
 
-Every AI feature calls the model through `server/services/aiClient.service.js` (Groq by default; Claude when `AI_PROVIDER=anthropic`, through `anthropicClient.service.js`):
+Every AI feature calls Claude through `server/services/aiClient.service.js`, which sends the request with `anthropicClient.service.js`:
 
 - **Masked input.** Personal identifiers are removed first (`piiMasking.service.js`); uploaded files are turned into text on the server and masked before the model sees them.
-- **Strict output.** Every answer must match a Zod schema (Groq's strict JSON-schema mode). A cut-off or off-schema answer is discarded. When Groq rejects the output as invalid JSON (`json_validate_failed`), the request is sent once more.
+- **Strict output.** Every answer must match a Zod schema, sent as a strict JSON schema through Claude's structured outputs. A cut-off, refused or off-schema answer is discarded. Each feature also sets an effort level (`high` for extraction, risk and rewrites; `medium` for Copilot, suggestions and ranking).
 - **Short labels, not database IDs.** Prompts name records `C1`, `S1`, `P1`… (`idLabels()`), and answers are mapped back to real IDs before any check. Labels the model writes into its text are removed (`stripLabelRefs()`).
 - **Grounding checks.** After the answer arrives, only clauses, sections and records that were actually provided are kept, and extracted clauses are matched against the document text.
 - **Clear failures.** Provider errors become `AIServiceError` kinds (`auth`, `rate_limit`, `bad_request`, `api`). Users see "not configured", "busy, try again" or "couldn't answer"; the provider's real reason goes to the server log. Every call is recorded as an `AIUsageEvent` (feature, model, tokens, time) for **Admin → AI usage**.
 
 ## Data model
 
-MongoDB collections are defined as Mongoose models in `web/src/server/models/`. How they relate, and what the important fields mean, is in [docs/data-model.md](docs/data-model.md).
+MongoDB collections are defined as Mongoose models in `web/src/server/models/`.
 
 | Area | Models |
 |---|---|
@@ -610,7 +605,7 @@ Admins change these at runtime under **Admin → Settings**, without editing env
 
 ## AI features and evaluation
 
-AI features run on Groq (or Claude, with `AI_PROVIDER=anthropic`) and are optional. When `GROQ_API_KEY` is missing, they report "not configured" and the rest of the app keeps working. How each feature works is in [docs/features.md](docs/features.md), and how AI is called safely (masking, strict schemas, grounding checks) is in [docs/architecture.md](docs/architecture.md#calling-ai-safely).
+AI features run on Claude and are optional. When `ANTHROPIC_API_KEY` is missing, they report "not configured" and the rest of the app keeps working.
 
 - **Agreement analysis:** text extraction from uploaded agreements (OCR for scans, in English and Bangla), plus clause, obligation, and contract-risk extraction.
 - **Contract risk findings:** each finding shows the original clause wording, why it was flagged, and a decision trace (method, passages, legal sources, limits, human review).
@@ -621,14 +616,14 @@ AI features run on Groq (or Claude, with `AI_PROVIDER=anthropic`) and are option
 
 AI output is assistance and must be checked against the source documents; it is not legal advice.
 
-**Groq rate limits.** On Groq's free tier, `openai/gpt-oss-120b` allows about 8,000 tokens per minute. Each AI request reserves at least 16,000 output tokens, because reasoning tokens count toward the output limit. In practice that is about **one AI request per minute**. When the limit is hit, the API responds `503` with a "busy, try again shortly" message instead of failing; this includes Groq's `413 Request too large ... tokens per minute` error. For demos or several users at once, use a paid Groq tier.
+**Rate limits.** When Claude answers `429` (rate limit) or `529` (overloaded), the API responds `503` with a "busy, try again shortly" message instead of failing. Limits depend on your Anthropic account's usage tier.
 
-The evaluation suite (`web/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus, in English and Bangla), evidence-conflict detection, and Copilot answer quality. Datasets, current results, known failures and limits are in [docs/evaluation-methodology.md](docs/evaluation-methodology.md).
+The evaluation suite (`web/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus, in English and Bangla), evidence-conflict detection, and Copilot answer quality.
 
 ```bash
 npm run eval                           # offline tasks
 npm run eval -- --task legal_citation  # one task
-npm run eval -- --live                 # also model-backed tasks (calls Groq; costs money)
+npm run eval -- --live                 # also model-backed tasks (calls Claude; costs money)
 npm run eval -- --check                # exit 1 if a score drops below eval/baseline.json
 npm run eval -- --save                 # store the run for the admin AI evaluation pages
 ```
@@ -668,7 +663,7 @@ The demo uses one synthetic dispute and the real legal corpus. Run these from `w
    npm run seed-demo -- --renter ... --landlord ... --confirm --reset   # replace an earlier demo
    ```
 
-5. **Walkthrough.** Follow [docs/HACKATHON_DEMO_SCRIPT.md](docs/HACKATHON_DEMO_SCRIPT.md). Leave about a minute between AI actions on Groq's free tier (see [AI features and evaluation](#ai-features-and-evaluation)), and keep a recording as a fallback.
+5. **Walkthrough.** Keep a recording as a fallback.
 
 All demo names, places and amounts are invented. Don't seed a database that holds real user data.
 
@@ -680,7 +675,7 @@ All demo names, places and amounts are invented. Don't seed a database that hold
 - Users can export their data, request deletion of documents, and delete their account from **Settings**. Retention jobs remove expired material.
 - Admin actions are written to an audit log.
 - AI features are optional. Their outputs are assistance and should be reviewed appropriately.
-- Evaluation data is small and synthetic. Live model-backed evaluation requires the Groq integration and may incur provider costs.
+- Evaluation data is small and synthetic. Live model-backed evaluation calls Claude and incurs API costs.
 - Never use actual credentials in documentation or commit Firebase service-account files or populated environment files.
 
 ## Security
@@ -709,18 +704,18 @@ All demo names, places and amounts are invented. Don't seed a database that hold
 
 **Secrets**: `.env` files and `web/secrets/` are gitignored and have never been committed.
 
-The guides have more detail: [API security](docs/api.md#security) and [page security](web/README.md#security).
+The app guide has more detail: [page security](web/README.md#security).
 
 ## Deploying
 
-Beyond the local setup, a deployment needs the items below. The full checklist, backups, key rotation, AI capacity and monitoring are in [docs/operations.md](docs/operations.md). **To deploy on Vercel**, follow [docs/deployment-vercel.md](docs/deployment-vercel.md): one Next.js project with Root Directory `web`; `web/vercel.json` sets the framework, the region and a daily Vercel Cron for the background jobs.
+Beyond the local setup, a deployment needs the items below. **To deploy on Vercel**, use one Next.js project with Root Directory `web`; `web/vercel.json` sets the framework, the region and a daily Vercel Cron for the background jobs.
 
 1. **HTTPS.** In production the admin session cookie is `Secure`, so it is only sent over HTTPS.
 2. **A production build**: `npm run build`, then `npm start` or your host's Next.js runtime. Next.js sets `NODE_ENV=production` for both.
 3. **`CLIENT_URL`** set to the app's exact public origin, and the `NEXT_PUBLIC_FIREBASE_*` values set *before* building, because `NEXT_PUBLIC_` values are fixed at build time.
 4. **`TRUST_PROXY_HOPS`** set to the number of proxies in front of the app (usually `1`), so rate limits apply per user rather than to everyone at once.
 5. **Strong, unique secrets**: `ADMIN_JWT_SECRET`, `FIELD_ENCRYPTION_KEY`, and, if used, `NOTIFICATION_LINK_SECRET`.
-6. **Optional services** for the features you want: R2 for files and backups, Groq for AI, an email provider, `API_PUBLIC_URL` for email links, and the retention and backup jobs. On Vercel, set `CRON_SECRET` so the cron endpoint runs the jobs.
+6. **Optional services** for the features you want: R2 for files and backups, a Claude API key for AI, an email provider, `API_PUBLIC_URL` for email links, and the retention and backup jobs. On Vercel, set `CRON_SECRET` so the cron endpoint runs the jobs.
 7. **The Firebase project's authorized domains** must include the app's domain.
 
 ### Vercel environment variables
@@ -735,8 +730,7 @@ Set these in Vercel → project → Settings → Environment Variables (Producti
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | the service-account file as one line: `base64 -w0 secrets/firebase-service-account.json` (from `web/`) |
 | `CRON_SECRET` | a random value: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
 | `ADMIN_JWT_SECRET`, `FIELD_ENCRYPTION_KEY` | the same values as your local `.env` (changing `FIELD_ENCRYPTION_KEY` makes stored ID numbers unreadable) |
-| `GROQ_API_KEY` | Groq key |
-| `AI_PROVIDER`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | optional: `anthropic`, a Claude key and `claude-sonnet-5-5`, to run the AI on Claude |
+| `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude key, and optionally a model other than `claude-sonnet-5-5` |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_REGION=auto` | Cloudflare R2 |
 | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | Resend or SendGrid |
 | `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` (comma-separate fallbacks) |
@@ -744,7 +738,7 @@ Set these in Vercel → project → Settings → Environment Variables (Producti
 
 Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_URL` or `NEXT_PUBLIC_API_BASE_URL` on Vercel; remove them if an older setup left them.
 
-**Coming from the two-project setup** (`neve-web` and `neve-api`): keep `neve-web`, set its Root Directory to `web`, give it the variables above, and pause `neve-api`. Its builds fail without the old `backend` folder. Details are in [docs/deployment-vercel.md](docs/deployment-vercel.md#moving-from-two-projects-to-one).
+**Coming from the two-project setup** (`neve-web` and `neve-api`): keep `neve-web`, set its Root Directory to `web`, give it the variables above, and pause `neve-api`. Its builds fail without the old `backend` folder.
 
 ### Before going live
 
@@ -752,10 +746,9 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 - **Firebase → Authentication → Sign-in method**: Email/Password and Google are both enabled, and the app's domain is under **Authorized domains**.
 - **Cloudflare R2 → bucket → CORS policy** allows the app's origin with `GET` and `PUT`, so browsers can upload.
 - **Resend**: in test mode (`EMAIL_FROM=onboarding@resend.dev`) emails reach only the Resend account owner. Verify a domain and send from an address on it.
-- **Groq**: the free tier (8,000 tokens per minute) can't run the AI risk check or legal-source suggestions; use a paid tier.
 - **Check the deployment**: open `/api/v1/health/status`. Anything with `"ok": false` comes with a hint, such as a wrong database password or an unreadable Firebase key.
 - **Data**: a new database needs an admin (`npm run create-admin`) and the legal corpus imported and approved by a legal reviewer (see [Preparing a demo](#preparing-a-demo)).
-- **Secrets that were ever shared** (in chats, screenshots or messages) should be rotated: the database password and the Groq, Resend and R2 keys. Changing `ADMIN_JWT_SECRET` signs everyone out.
+- **Secrets that were ever shared** (in chats, screenshots or messages) should be rotated: the database password and the Anthropic, Resend and R2 keys. Changing `ADMIN_JWT_SECRET` signs everyone out.
 
 ## Testing
 
@@ -771,6 +764,8 @@ Unit tests use Node's built-in test runner and replace database and storage call
 
 ### Full feature test (20 November 2026)
 
+This test ran when the AI features used Groq; they now run on Claude, and the Groq limits noted below no longer apply.
+
 Every feature was exercised through the running app (`npm run dev`) against a **local MongoDB**, with live Firebase, Cloudflare R2 and Groq, using four test accounts: renter, landlord, legal reviewer and admin. Nothing touched the live database.
 
 **Unit, build and browser checks**
@@ -782,7 +777,7 @@ Every feature was exercised through the running app (`npm run dev`) against a **
 | Offline AI evaluation (`--check`) | no regressions against `eval/baseline.json` |
 | Selenium smoke tests | 4 of 5 pass. The mobile-menu test fails because its selector picks the hidden desktop link; the app works (the visible mobile link opens `/properties`). |
 
-**Every endpoint (312 in [docs/api-reference.md](docs/api-reference.md))**
+**Every endpoint (312)**
 
 | Check | Result |
 |---|---|
@@ -828,7 +823,6 @@ Not yet verified: the full live (model-backed) evaluation, which costs money, an
 
 | Problem | What to check |
 |---|---|
-| AI risk check or legal suggestions say "busy", and the log shows `413 Request too large ... tokens per minute (TPM): Limit 8000` | One request is larger than Groq's free-tier limit, so waiting doesn't help. The risk check still returns its rule-based findings. Use a paid Groq tier for the full AI features. |
 | Nearby places, travel times or neighbourhood insights say OpenStreetMap is unavailable | The public Overpass servers are down or overloaded. Try later, or list more servers in `OVERPASS_API_URL` (comma-separated) or point it at your own instance. |
 | A change to a Mongoose model (`src/server/models`) doesn't take effect in `npm run dev` | Models are registered once per server process; restart `npm run dev`. |
 | `npm run dev` stops with "OS file watch limit reached" (or `ENOSPC`) | Your system's file-watcher limit is used up, often by the editor watching `node_modules`. Exclude `node_modules` and `.next` from the editor's file watcher (in VS Code, `files.watcherExclude`), or raise `fs.inotify.max_user_watches`. |
@@ -842,8 +836,8 @@ Not yet verified: the full live (model-backed) evaluation, which costs money, an
 | Admin signs in but is signed straight back out, or sees `CSRF_CHECK_FAILED` | `CLIENT_URL` matches the origin in the browser exactly, and HTTPS in production. |
 | Everyone gets "Too many requests" in production | `TRUST_PROXY_HOPS` isn't set, so all users share the proxy's IP. |
 | Upload fails with "contents don't match its type" | The file isn't really the format it claims, for example a renamed HEIC or HTML file. Convert it and upload again. |
-| Uploads or AI features are unavailable | The optional R2 or Groq settings. |
-| AI features say they are busy (`503`) | Groq's per-minute token limit. On the free tier, wait about a minute between AI requests, or upgrade the Groq tier. |
+| Uploads or AI features are unavailable | The optional R2 settings or `ANTHROPIC_API_KEY`. |
+| AI features say they are busy (`503`) | Claude returned a rate limit (`429`) or overload (`529`). Wait a moment and try again; for sustained use, check your Anthropic account's rate limits. |
 | Legal Copilot finds no sources | The legal sources are imported but not approved yet. A legal reviewer must approve them (see [Preparing a demo](#preparing-a-demo)). |
 | Emails aren't sent | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, and `EMAIL_FROM` must all be set. |
 | Nearby places or travel times fail | The public Overpass and OSRM services can be slow or rate-limited. List fallback servers in `OVERPASS_API_URL`, or point the routing URLs at your own instances. |
@@ -854,18 +848,7 @@ NEVE is a feature-rich MVP/prototype with broad frontend and backend workflows. 
 
 ## Documentation
 
-The [documentation index](docs/README.md) says which document to read for what.
-
 | Document | Contents |
 |---|---|
-| [Features](docs/features.md) | Every feature and how it works, starting with the legal intelligence core |
-| [User guide](docs/user-guide.md) | Step-by-step use for renters, landlords, legal reviewers and admins |
-| [Architecture](docs/architecture.md) | Request lifecycle, safe AI calls, legal retrieval, evidence analysis, tamper evidence, jobs, frontend structure |
-| [API reference](docs/api-reference.md) | Every endpoint with access rules and handlers |
-| [Data model](docs/data-model.md) | The MongoDB models and how they relate |
-| [Operations](docs/operations.md) | Deployment checklist, jobs, backups, key rotation, AI capacity, corpus loading, monitoring |
-| [Development](docs/development.md) | Conventions, testing, evaluation, recipes for common changes |
-| [Evaluation methodology](docs/evaluation-methodology.md) / [Responsible AI](docs/responsible-ai.md) | AI quality, limits and safeguards |
-| [Frontend README](web/README.md) / [Backend README](docs/api.md) | Setup and reference for each app |
+| [App README](web/README.md) | Setup and reference for the Next.js app |
 | [Legal corpus](web/legal-corpus/README.md) | The official legal texts and how to add more |
-| Hackathon: [pitch](docs/HACKATHON_PITCH.md), [demo script](docs/HACKATHON_DEMO_SCRIPT.md), [readiness audit](docs/HACKATHON_READINESS_AUDIT.md) | International AI Builders Congress 2026 material |

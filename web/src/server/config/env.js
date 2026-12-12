@@ -84,19 +84,14 @@ const baseSchema = z.object({
         .string()
         .url()
         .default("https://routing.openstreetmap.de/routed-car"),
-    // AI features run on Groq. Without a key they report "not configured".
-    GROQ_API_KEY: z.string().optional(),
     // Requests one visitor may make to the API per 15 minutes (uploads and thumbnails have their own limits).
     API_RATE_LIMIT: z.coerce.number().int().min(10).default(100),
-    // Optional: run the AI features on Claude instead (AI_PROVIDER=anthropic).
-    AI_PROVIDER: z.enum(["groq", "anthropic"]).default("groq"),
+    // AI features run on Claude (the Anthropic API). Without a key they report "not configured".
     ANTHROPIC_API_KEY: z.string().optional(),
+    // The Claude model every AI feature uses unless overridden below.
     ANTHROPIC_MODEL: z.string().min(1).default("claude-sonnet-5-5"),
-    // The Groq model every AI feature uses unless overridden below. It must
-    // support strict JSON-schema output.
-    AI_MODEL: z.string().min(1).default("openai/gpt-oss-120b"),
-    // Optional overrides: agreement and legal features, and the AI ranking of
-    // a renter's recommendation shortlist.
+    // Optional Claude model overrides: agreement and legal features, and the
+    // AI ranking of a renter's recommendation shortlist.
     AGREEMENT_EXTRACTION_MODEL: z.string().min(1).optional(),
     RECOMMENDATION_MODEL: z.string().min(1).optional(),
     // Email delivery through an HTTP email API. All three are needed.
@@ -185,6 +180,6 @@ if (!parsed.success) {
 
 export const env = {
     ...parsed.data,
-    AGREEMENT_EXTRACTION_MODEL: parsed.data.AGREEMENT_EXTRACTION_MODEL ?? parsed.data.AI_MODEL,
-    RECOMMENDATION_MODEL: parsed.data.RECOMMENDATION_MODEL ?? parsed.data.AI_MODEL,
+    AGREEMENT_EXTRACTION_MODEL: parsed.data.AGREEMENT_EXTRACTION_MODEL ?? parsed.data.ANTHROPIC_MODEL,
+    RECOMMENDATION_MODEL: parsed.data.RECOMMENDATION_MODEL ?? parsed.data.ANTHROPIC_MODEL,
 };

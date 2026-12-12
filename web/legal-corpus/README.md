@@ -40,10 +40,6 @@ and approves it. The reviewer must not be the person the drafts were imported
 under (`--as`): NEVE refuses self-approval. Approval makes it available to Legal Copilot and to the legal
 references on contract-risk findings.
 
-How the sources are used (retrieval, the bilingual glossary, citations) is
-described in [docs/features.md](../../docs/features.md#legal-sources-and-the-legal-corpus)
-and [docs/architecture.md](../../docs/architecture.md#legal-retrieval).
-
 ## Known limitations
 
 - The Premises Rent Control Act text is Bangla. English questions reach it

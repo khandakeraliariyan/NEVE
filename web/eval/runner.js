@@ -316,7 +316,7 @@ export async function runTask(task, { live = false, client, modelName } = {}) {
     const cases = await RUNNERS[task](dataset, { live, client });
     const metrics = calculateEvaluationMetrics({
         task: dataset.task,
-        modelName: modelName ?? (live ? "groq" : "neve-rules"),
+        modelName: modelName ?? (live ? "anthropic" : "neve-rules"),
         modelVersion: live ? env.AGREEMENT_EXTRACTION_MODEL : "deterministic",
         datasetName: dataset.name,
         datasetVersion: dataset.version,

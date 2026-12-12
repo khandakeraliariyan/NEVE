@@ -144,11 +144,11 @@ test("extraction request sends only the masked text, with the extraction schema"
     const captured = {};
     const result = await requestAgreementExtraction({
         documentText: `--- Page 1 ---\n${AGREEMENT_TEXT}`,
-        model: "openai/gpt-oss-120b",
+        model: "claude-sonnet-5-5",
         client: fakeClient(
             {
                 stopReason: "end",
-                model: "openai/gpt-oss-120b",
+                model: "claude-sonnet-5-5",
                 usage: { inputTokens: 900, outputTokens: 400 },
                 parsed: rawExtraction(),
             },
@@ -156,7 +156,7 @@ test("extraction request sends only the masked text, with the extraction schema"
         ),
     });
 
-    assert.equal(captured.params.model, "openai/gpt-oss-120b");
+    assert.equal(captured.params.model, "claude-sonnet-5-5");
     assert.equal(captured.params.schema, AgreementExtractionSchema);
     assert.match(captured.params.system, /untrusted/);
     assert.match(captured.params.system, /\[NID removed\]/);
@@ -168,7 +168,7 @@ test("extraction request sends only the masked text, with the extraction schema"
 });
 
 test("truncation and unparsed output are reported as errors", async () => {
-    const base = { model: "openai/gpt-oss-120b", usage: {} };
+    const base = { model: "claude-sonnet-5-5", usage: {} };
     for (const response of [
         { ...base, stopReason: "max_tokens", parsed: null },
         { ...base, stopReason: "end", parsed: null },
