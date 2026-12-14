@@ -77,7 +77,9 @@ function DocumentCard({ doc, agreementId, isParticipant, onChanged }) {
     const base = `/tenancy/agreements/${agreementId}/documents/${doc._id}`;
     const status = doc.status ? STATUS_BADGE[doc.status] : null;
     const current = doc.currentVersion;
-    const canRespond = isParticipant && !doc.isMine && ["amendment", "notice"].includes(doc.category) && !doc.archivedAt;
+    // Once answered (status no longer proposed or served), the buttons go away.
+    const canRespond =
+        isParticipant && !doc.isMine && ["amendment", "notice"].includes(doc.category) && !doc.archivedAt && ["proposed", "served"].includes(doc.status);
 
     async function act(fn) {
         setBusy(true);
@@ -130,7 +132,8 @@ function DocumentCard({ doc, agreementId, isParticipant, onChanged }) {
                 <ul className="space-y-1 text-xs">
                     {doc.responses.map((r, i) => (
                         <li key={i} className="rounded-lg bg-mist px-3 py-2">
-                            The other party {r.response} it on {dateTime(r.at)}
+                            {/* Only the party who didn't add the document can respond to it. */}
+                            {doc.isMine ? "The other party" : "You"} {r.response} it on {dateTime(r.at)}
                             {r.note ? `: ${r.note}` : ""}
                         </li>
                     ))}

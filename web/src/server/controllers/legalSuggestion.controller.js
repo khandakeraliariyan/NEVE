@@ -54,19 +54,55 @@ async function audit(req, agreement, action, targetId) {
     });
 }
 
+// Sections linked by hand ("Find sources to link") are record links, not
+// suggestions. Show them on the clause as linked, in the same shape, unless an
+// accepted suggestion already stands for the same link.
+export async function manualLegalLinks(links, suggestions, SourceModel = LegalSource) {
+    const fromSuggestions = new Set(suggestions.map((s) => String(s.link ?? "")));
+    const manual = links.filter((link) => !fromSuggestions.has(String(link._id)));
+    if (!manual.length) return [];
+    const sources = await SourceModel.find({ _id: { $in: [...new Set(manual.map((l) => String(l.legalSource)))] } })
+        .select("title citation version sourceKey reviewedAt sections._id sections.sectionNumber sections.heading")
+        .lean();
+    const byId = new Map(sources.map((s) => [String(s._id), s]));
+    return manual.map((link) => {
+        const source = byId.get(String(link.legalSource));
+        const section = source?.sections?.find((s) => String(s._id) === String(link.toId));
+        return {
+            _id: link._id,
+            clause: link.fromId,
+            legalSource: link.legalSource,
+            section: link.toId,
+            sourceKey: source?.sourceKey,
+            sourceTitle: source?.title ?? "Legal source",
+            citation: source?.citation ?? "",
+            version: source?.version,
+            sectionNumber: section?.sectionNumber ?? "",
+            sectionHeading: section?.heading ?? "",
+            sourceReviewedAt: source?.reviewedAt ?? null,
+            relationship: link.relationship,
+            explanation: link.explanation ?? "",
+            method: "manual",
+            status: "accepted",
+            link: link._id,
+        };
+    });
+}
+
 // GET /api/v1/tenancy/agreements/:agreementId/legal-suggestions
 export async function listLegalSuggestions(req, res, next) {
     try {
         const agreement = await loadAgreement(req, res, { participantOnly: false });
         if (!agreement) return;
-        const [suggestions, approvedSources] = await Promise.all([
+        const [suggestions, approvedSources, links] = await Promise.all([
             LegalLinkSuggestion.find({ agreement: agreement._id }).sort({ status: 1, confidence: -1, createdAt: 1 }).lean(),
             LegalSource.countDocuments({ jurisdiction: agreement.jurisdiction, status: "approved" }),
+            TenancyRecordLink.find({ agreement: agreement._id, fromType: "clause", toType: "legal_section" }).lean(),
         ]);
         privateResponse(res);
         return res.json({
             success: true,
-            data: suggestions,
+            data: [...suggestions, ...(await manualLegalLinks(links, suggestions))],
             approvedSources,
             running: isSuggestionRunning(agreement._id),
             method: isExtractionConfigured() ? "ai" : "keyword",

@@ -1,6 +1,6 @@
 
 import mongoose from "mongoose";
-import AdminAuditLog from "../models/AdminAuditLog.js";
+import AdminAuditLog, { AUDIT_TARGET_TYPES } from "../models/AdminAuditLog.js";
 import SensitiveAccessLog from "../models/SensitiveAccessLog.js";
 import { verifyLogChain } from "../services/logChain.service.js";
 
@@ -23,16 +23,7 @@ export const getAdminAuditLogs = async (req, res, next) => {
         }
 
         if (req.query.targetType) {
-            const allowedTypes = [
-                "property_report",
-                "listing_warning",
-                "property_claim",
-                "communication_report",
-                "ai_evaluation",
-                "user",
-            ];
-
-            if (!allowedTypes.includes(req.query.targetType)) {
+            if (!AUDIT_TARGET_TYPES.includes(req.query.targetType)) {
                 return res.status(400).json({
                     success: false,
                     message: "Invalid target type.",

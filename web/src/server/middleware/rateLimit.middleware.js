@@ -81,7 +81,14 @@ const isThumbnailRequest = (req) => /^\/api\/v1\/property-images\/[^/]+\/thumbna
 export const apiLimiter = createLimiter("api", env.API_RATE_LIMIT, { skip: (req) => isUploadRequest(req) || isThumbnailRequest(req) });
 
 export const authLimiter = createLimiter("auth", 20);
-export const userLimiter = createLimiter("user", 20);
+// The strict limit is for account changes. Every page load reads /users/me,
+// listings show the landlord's public profile, and browsing saves homes and
+// records recently viewed ones; those count only against the general limit.
+const isRoutineUserRequest = (req) =>
+    req.method === "GET" ||
+    req.method === "HEAD" ||
+    /^\/api\/v1\/users\/me\/(favorites|recently-viewed)(\/|$)/.test(req.path);
+export const userLimiter = createLimiter("user", 20, { skip: isRoutineUserRequest });
 export const uploadLimiter = createLimiter("upload", UPLOAD_RATE_LIMIT);
 export const thumbnailLimiter = createLimiter("thumbnail", THUMBNAIL_RATE_LIMIT);
 

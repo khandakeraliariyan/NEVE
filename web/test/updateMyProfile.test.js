@@ -3,6 +3,7 @@ import test, { afterEach, mock } from "node:test";
 
 import User from "../src/server/models/User.js";
 import Property from "../src/server/models/Property.js";
+import TenancyAgreement from "../src/server/models/TenancyAgreement.js";
 import PlatformSetting from "../src/server/models/PlatformSetting.js";
 import { clearSettingsCache } from "../src/server/services/platformSettings.service.js";
 import { updateMyProfile } from "../src/server/controllers/user.controller.js";
@@ -13,9 +14,10 @@ function fakeUser(fields) {
     return { _id: "u1", displayName: "Old", phoneNumber: null, save: mock.fn(async () => {}), ...fields };
 }
 
-async function call(user, body, publishedListings = 0) {
+async function call(user, body, publishedListings = 0, agreementParty = false) {
     mock.method(User, "findOne", async () => user);
     mock.method(Property, "countDocuments", async () => publishedListings);
+    mock.method(TenancyAgreement, "exists", async () => (agreementParty ? { _id: "a1" } : null));
     const res = {
         statusCode: 200,
         status(code) {
@@ -85,4 +87,16 @@ test("users cannot self-assign staff roles, and staff cannot switch", async () =
     const admin = fakeUser({ role: "admin" });
     assert.equal((await call(admin, { role: "renter" })).statusCode, 403);
     assert.equal(admin.role, "admin");
+});
+
+test("a party to a tenancy agreement can't switch account type", async () => {
+    clearSettingsCache();
+    mock.method(PlatformSetting, "findById", () => ({ lean: async () => null }));
+    const user = fakeUser({ role: "renter" });
+    const res = await call(user, { role: "landlord" }, 0, true);
+
+    assert.equal(res.statusCode, 409);
+    assert.match(res.body.message, /tenancy agreement/);
+    assert.equal(user.role, "renter");
+    assert.equal(user.save.mock.callCount(), 0);
 });
