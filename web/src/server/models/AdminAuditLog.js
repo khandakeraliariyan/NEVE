@@ -7,6 +7,24 @@ const idOf = (value) => (value == null ? null : String(value._id ?? value));
 const plain = (value) => (value && typeof value.toObject === "function" ? value.toObject() : value);
 
 
+// What an admin action can be about. The audit trail filter accepts the same list.
+export const AUDIT_TARGET_TYPES = [
+    "property_report",
+    "listing_warning",
+    "property_claim",
+    "property",
+    "communication_report",
+    "ai_evaluation",
+    "user",
+    "verification_request",
+    "system_job",
+    "legal_source",
+    "notification_delivery",
+    "platform_settings",
+    "system_error",
+    "security_incident",
+];
+
 const adminAuditLogSchema = new mongoose.Schema(
     {
         actor: {
@@ -23,22 +41,7 @@ const adminAuditLogSchema = new mongoose.Schema(
         targetType: {
             type: String,
             required: true,
-            enum: [
-                "property_report",
-                "listing_warning",
-                "property_claim",
-                "property",
-                "communication_report",
-                "ai_evaluation",
-                "user",
-                "verification_request",
-                "system_job",
-                "legal_source",
-                "notification_delivery",
-                "platform_settings",
-                "system_error",
-                "security_incident",
-            ],
+            enum: AUDIT_TARGET_TYPES,
         },
         targetId: {
             type: mongoose.Schema.Types.ObjectId,

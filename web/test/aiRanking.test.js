@@ -149,3 +149,23 @@ test("a saved ranking is shown in the AI's order with the rule-based score besid
     assert.equal(view.rankings[0].ruleBasedScore, 80);
     assert.equal(view.rankings[0].property.landlord, undefined);
 });
+
+test("internal listing keys in the AI's text become listing titles", () => {
+    const keyToId = new Map([["L1", "a"], ["L2", "b"]]);
+    const keyToTitle = new Map([["L1", "Sunny flat"], ["L2", "Quiet house"]]);
+    const { rankings, overallNote } = normalizeRanking(
+        {
+            rankings: [
+                { listingKey: "L1", fitScore: 90, summary: "L1 beats L2 on cost.", strengths: ["Cheaper than L2"], concerns: [], questionsToAsk: ["Is L9 nearby?"] },
+                { listingKey: "L2", fitScore: 70, summary: "Fine.", strengths: [], concerns: [], questionsToAsk: [] },
+            ],
+            overallNote: "L1 fits best.",
+        },
+        keyToId,
+        keyToTitle
+    );
+    assert.equal(rankings[0].summary, '"Sunny flat" beats "Quiet house" on cost.');
+    assert.deepEqual(rankings[0].strengths, ['Cheaper than "Quiet house"']);
+    assert.deepEqual(rankings[0].questionsToAsk, ["Is another listing nearby?"]);
+    assert.equal(overallNote, '"Sunny flat" fits best.');
+});

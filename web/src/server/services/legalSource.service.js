@@ -197,9 +197,12 @@ export function stem(word) {
 // Combining marks (\p{M}) belong to the word: Bangla vowel signs and the
 // virama are marks, so splitting on them would cut every Bangla word apart.
 // NFC makes the two spellings of letters such as "ড়" compare equal.
+// The statutes write the final "t" three ways (ত্, ৎ and ত, as in ফেরত্ / ফেরৎ /
+// ফেরত); the same mapping is applied to questions and texts, so they match.
 export function tokenize(value) {
     return String(value ?? "")
         .normalize("NFC")
+        .replace(/ৎ|ত্/g, "ত")
         .toLowerCase()
         .split(/[^\p{L}\p{M}\p{N}]+/u)
         .filter((word) => word.length > 2 && !STOP_WORDS.has(word))
@@ -243,6 +246,7 @@ const GLOSSARY = [
     { cues: ["repair", "fix", "mainten"], en: ["repairs", "repair"], bn: ["মেরামত"] },
     { cues: ["standard"], en: [], bn: ["মানসম্মত"] },
     { cues: ["increas", "raise", "hike"], en: ["increase"], bn: ["বৃদ্ধি"] },
+    { cues: ["extra", "excess", "overcharg", "more than", "above the standard"], en: ["excess"], bn: ["অতিরিক্ত", "অধিক", "মানসম্মত"] },
     { cues: ["electric"], en: [], bn: ["বিদ্যুত", "বিদ্যুৎ"] },
     { cues: ["supply", "facilit", "amenit", "easement", "cut off"], en: [], bn: ["সরবরাহ", "সুবিধা", "সুখাধিকার"] },
     { cues: ["refund", "repay"], en: ["refund"], bn: ["ফেরত"] },
@@ -252,10 +256,34 @@ const GLOSSARY = [
     { cues: ["sublet", "sub-let", "under-let"], en: ["under-letting", "sublet"], bn: ["উপ-ভাড়া"] },
     { cues: ["controller"], en: [], bn: ["নিয়ন্ত্রক"] },
     { cues: ["lease", "tenancy", "term"], en: ["lease"], bn: ["মেয়াদ"] },
+    // Procedure and enforcement under the Premises Rent Control Act.
+    { cues: ["defin", "meaning", "mean"], en: ["defined", "definition"], bn: ["সংজ্ঞা"] },
+    { cues: ["appoint"], en: [], bn: ["নিয়োগ"] },
+    { cues: ["hearing", "application", "apply to the controller"], en: [], bn: ["শুনানী", "দরখাস্ত"] },
+    { cues: ["inspect", "enter", "entry"], en: ["entry", "inspection"], bn: ["প্রবেশ", "পরিদর্শন"] },
+    { cues: ["develop", "construct", "rebuild", "long term", "long-term"], en: [], bn: ["উন্নয়ন", "নির্মাণ", "দীর্ঘ"] },
+    { cues: ["buy", "purchas"], en: [], bn: ["ক্রয়"] },
+    { cues: ["get back", "money back", "reclaim", "recover"], en: ["refund"], bn: ["ফেরত"] },
+    { cues: ["attach", "seiz", "warrant"], en: [], bn: ["ক্রোক", "পরোয়ানা"] },
+    { cues: ["refus", "won't accept", "not accept", "doesn't accept", "does not accept"], en: [], bn: ["জমা", "গ্রহণ"] },
+    { cues: ["money order", "money-order", "post"], en: [], bn: ["মনি-অর্ডার", "ডাক"] },
+    // Cues are matched against stemmed words: "address" becomes "addres".
+    { cues: ["wrong", "addres"], en: [], bn: ["নাম", "ঠিকানা", "ভুল"] },
+    { cues: ["complain", "file a case"], en: [], bn: ["অভিযোগ", "দায়ের"] },
+    { cues: ["time limit", "deadline", "limitation", "how long do i have"], en: ["limitation"], bn: ["তামাদি"] },
+    { cues: ["appeal", "review", "challenge"], en: ["appeal"], bn: ["আপীল", "পুনর্বিবেচনা"] },
+    { cues: ["certified copy", "copy of the order"], en: [], bn: ["সত্যায়িত", "নকল"] },
+    { cues: ["exempt", "rajuk", "government house", "government-owned", "owned by the government"], en: ["exemption"], bn: ["অব্যাহতি", "রাজধানী", "সরকার"] },
+    { cues: ["make rules", "rule-making", "rules under"], en: [], bn: ["বিধি", "প্রণয়ন"] },
+    { cues: ["repeal", "ordinance"], en: [], bn: ["রহিত", "রহিতকরণ", "অধ্যাদেশ"] },
+    // English words for the same idea in the English statute.
+    { cues: ["sell", "sold", "sale", "new owner", "buyer"], en: [], bn: [], syn: ["transfer", "transferee"] },
+    { cues: ["agricultur", "farm"], en: ["agricultural"], bn: [] },
 ].map((group) => ({
     cues: group.cues,
     en: group.en.flatMap(tokenize),
     bn: group.bn.flatMap(tokenize),
+    syn: (group.syn ?? []).flatMap(tokenize),
 }));
 
 // The query's own words plus glossary words in the other language.
@@ -266,7 +294,10 @@ export function expandQuery(query) {
     for (const group of GLOSSARY) {
         const english = group.cues.some((cue) => (cue.includes(" ") ? text.includes(cue) : words.some((word) => word.startsWith(cue))));
         const bangla = group.bn.some((term) => terms.has(term));
-        if (english) group.bn.forEach((term) => terms.add(term));
+        if (english) {
+            group.bn.forEach((term) => terms.add(term));
+            group.syn.forEach((term) => terms.add(term));
+        }
         if (bangla) group.en.forEach((term) => terms.add(term));
     }
     return terms;
@@ -274,38 +305,52 @@ export function expandQuery(query) {
 
 // Ranks approved sections by topic match and shared words with the query.
 // Without a category, topics are inferred from the query's wording and a
-// matching section gets a smaller boost. Heading words count double.
+// matching section gets a smaller boost. Heading words count double. A word
+// found in few sections says more about the topic than one found in most, so
+// each shared word counts by its rarity: 2 when it is in a single section,
+// down to 0.5 when it is in every section.
 export function searchSections(sources, { query = "", category = null, limit = 10 } = {}) {
     const terms = expandQuery(query);
     const inferred = category ? [] : inferTopics(query);
+    const indexed = sources.flatMap((source) =>
+        (source.sections ?? []).map((section) => ({
+            source,
+            section,
+            words: new Set(tokenize(`${section.heading} ${section.text}`)),
+            headingWords: new Set(tokenize(section.heading)),
+        }))
+    );
+    const sectionCount = Math.max(indexed.length, 1);
+    const weight = new Map();
+    for (const term of terms) {
+        const found = indexed.filter((entry) => entry.words.has(term)).length;
+        if (found) weight.set(term, sectionCount === 1 ? 1 : 0.5 + (1.5 * Math.log(sectionCount / found)) / Math.log(sectionCount));
+    }
+    const sum = (words) => [...words].reduce((total, word) => total + (weight.get(word) ?? 0), 0);
     const results = [];
-    for (const source of sources) {
-        for (const section of source.sections ?? []) {
-            const words = tokenize(`${section.heading} ${section.text}`);
-            const headingWords = new Set(tokenize(section.heading));
-            const shared = new Set(words.filter((word) => terms.has(word)));
-            const headingHits = [...headingWords].filter((word) => terms.has(word)).length;
-            const topicMatch = category && (section.topics ?? []).includes(category);
-            const inferredHits = inferred.filter((topic) => (section.topics ?? []).includes(topic)).length;
-            const score = shared.size + headingHits + (topicMatch ? 3 : 0) + Math.min(inferredHits, 1) * 2;
-            if (score <= 0) continue;
-            results.push({
-                score,
-                legalSourceId: String(source._id),
-                sourceKey: source.sourceKey,
-                version: source.version,
-                title: source.title,
-                citation: source.citation,
-                jurisdiction: source.jurisdiction,
-                sourceUrl: source.sourceUrl,
-                reviewedAt: source.reviewedAt,
-                sectionId: String(section._id),
-                sectionNumber: section.sectionNumber,
-                heading: section.heading,
-                text: section.text,
-                topics: section.topics,
-            });
-        }
+    for (const { source, section, words, headingWords } of indexed) {
+        const shared = [...words].filter((word) => terms.has(word));
+        const headingHits = sum([...headingWords].filter((word) => terms.has(word)));
+        const topicMatch = category && (section.topics ?? []).includes(category);
+        const inferredHits = inferred.filter((topic) => (section.topics ?? []).includes(topic)).length;
+        const score = sum(shared) + headingHits + (topicMatch ? 3 : 0) + Math.min(inferredHits, 1) * 2;
+        if (score <= 0) continue;
+        results.push({
+            score,
+            legalSourceId: String(source._id),
+            sourceKey: source.sourceKey,
+            version: source.version,
+            title: source.title,
+            citation: source.citation,
+            jurisdiction: source.jurisdiction,
+            sourceUrl: source.sourceUrl,
+            reviewedAt: source.reviewedAt,
+            sectionId: String(section._id),
+            sectionNumber: section.sectionNumber,
+            heading: section.heading,
+            text: section.text,
+            topics: section.topics,
+        });
     }
     return results.sort((a, b) => b.score - a.score).slice(0, limit);
 }

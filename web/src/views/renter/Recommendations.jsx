@@ -27,15 +27,20 @@ function constraintChips(p) {
     return chips;
 }
 
+const STATUS_TEXT = { matched: "Matched", shortfall: "Shortfall", unknown: "Unknown", not_requested: "Not set" };
+
 function CriterionBar({ criterion }) {
     const tone = criterion.status === "matched" ? "bg-forest" : criterion.status === "shortfall" ? "bg-amber-ink/70" : "bg-sage-strong";
-    const width = criterion.status === "unknown" ? 100 : criterion.score ?? 0;
+    const width = criterion.status === "unknown" ? 100 : criterion.status === "not_requested" ? 0 : criterion.score ?? 0;
+    // Keys are camelCase ("propertyType"); show them as words.
+    const name = label(String(criterion.key).replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase());
     return (
         <div>
             <div className="flex items-center justify-between text-sm">
-                <span className="font-semibold">{label(criterion.key)}</span>
+                <span className="font-semibold">{name}</span>
                 <span className="text-xs text-muted">
-                    {criterion.status === "unknown" ? "Unknown" : criterion.status === "matched" ? "Matched" : "Shortfall"} · weight {criterion.weight}
+                    {STATUS_TEXT[criterion.status] ?? "Shortfall"}
+                    {criterion.status === "not_requested" ? "" : ` · weight ${criterion.weight}`}
                 </span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-mist">

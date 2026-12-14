@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { env } from "../src/server/config/env.js";
 import { route, setPreflight } from "../src/server/http/route.js";
-import { apiLimiter, uploadLimiter, UPLOAD_RATE_LIMIT } from "../src/server/middleware/rateLimit.middleware.js";
+import { apiLimiter, uploadLimiter, userLimiter, UPLOAD_RATE_LIMIT } from "../src/server/middleware/rateLimit.middleware.js";
 
 const LISTING_MEDIA_FILES = 20 + 5 + 5;
 const REQUESTS_PER_FILE = 2;
@@ -61,4 +61,29 @@ test("listing thumbnails don't use the general API budget", async (t) => {
     const response = await other(request("/api/v1/other"));
     assert.equal(response.status, 200);
     assert.equal(response.headers.get("ratelimit-remaining"), String(env.API_RATE_LIMIT - 1));
+});
+
+test("browsing doesn't use the strict account limit; account changes still do", async (t) => {
+    setPreflight((req, res, next) => next());
+    userLimiter.reset();
+    apiLimiter.reset();
+    t.after(() => setPreflight(null));
+
+    const me = route("/api/v1/users/me", userLimiter, ok);
+    const favorite = route("/api/v1/users/me/favorites/:propertyId", userLimiter, ok);
+    const viewed = route("/api/v1/users/me/recently-viewed/:propertyId", userLimiter, ok);
+
+    // 75 browsing requests: well past the account limit of 20 and within the
+    // default general limit of 100 that route() also applies. None refused.
+    for (let i = 0; i < 25; i += 1) {
+        assert.equal((await me(request("/api/v1/users/me"))).status, 200);
+        assert.equal((await favorite(request("/api/v1/users/me/favorites/p1", { method: "POST" }))).status, 200);
+        assert.equal((await viewed(request("/api/v1/users/me/recently-viewed/p1", { method: "POST" }))).status, 200);
+    }
+
+    // Profile changes stop after 20.
+    const statuses = [];
+    for (let i = 0; i < 21; i += 1) statuses.push((await me(request("/api/v1/users/me", { method: "PATCH" }))).status);
+    assert.deepEqual(statuses.slice(0, 20), Array(20).fill(200));
+    assert.equal(statuses[20], 429);
 });

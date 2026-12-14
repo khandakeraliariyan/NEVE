@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import User from "../models/User.js";
 import Property from "../models/Property.js";
 import TenancyInvitation from "../models/TenancyInvitation.js";
+import TenancyAgreement from "../models/TenancyAgreement.js";
 import { createNotification } from "../services/notification.service.js";
 import { isAdminSessionAllowed } from "../middleware/role.middleware.js";
 import {
@@ -260,6 +261,14 @@ export async function updateMyProfile(req, res, next) {
             }
             if (body.role === "landlord" && !(await getSettings()).landlordSignupsOpen) {
                 return res.status(403).json(LANDLORD_SIGNUPS_CLOSED);
+            }
+            // Agreements record each person on the side they signed as, so a party
+            // to one keeps their role (the same rule admins follow).
+            if (await TenancyAgreement.exists({ $or: [{ renter: user._id }, { landlord: user._id }] })) {
+                return res.status(409).json({
+                    success: false,
+                    message: "You're a party to a tenancy agreement, so your account type can't change while it exists.",
+                });
             }
             if (user.role === "landlord") {
                 const publishedListings = await Property.countDocuments({

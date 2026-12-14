@@ -23,7 +23,7 @@ const CLAUSES_PER_CALL = 15;
 // Keyword-only suggestions need at least this score (shared words + topic).
 const KEYWORD_MIN_SCORE = 5;
 
-const SuggestionSchema = z.object({
+export const SuggestionSchema = z.object({
     suggestions: z.array(
         z.object({
             clauseId: z.string(),
