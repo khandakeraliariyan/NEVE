@@ -757,7 +757,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 455 unit tests; no database or network needed
+npm test                      # 456 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -771,7 +771,7 @@ After the legal reviewer role was removed, with Claude as the only AI provider:
 
 | Check | Result |
 |---|---|
-| Unit tests | 455 of 455 pass |
+| Unit tests | 456 of 456 pass |
 | Lint | 0 errors |
 | Production build | succeeds |
 | API endpoints | 296, each under its own route file's prefix and declared once (`test/routes.test.js`) |
