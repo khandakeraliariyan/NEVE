@@ -94,10 +94,22 @@ const baseSchema = z.object({
     // AI ranking of a renter's recommendation shortlist.
     AGREEMENT_EXTRACTION_MODEL: z.string().min(1).optional(),
     RECOMMENDATION_MODEL: z.string().min(1).optional(),
-    // Email delivery through an HTTP email API. All three are needed.
-    EMAIL_PROVIDER: z.enum(["resend", "sendgrid"]).optional(),
+    // Email delivery. "resend" and "sendgrid" are HTTP APIs and need
+    // EMAIL_API_KEY and EMAIL_FROM. "smtp" sends through a mail server such as
+    // Gmail and needs SMTP_USER and SMTP_PASSWORD (for Gmail, an app password).
+    EMAIL_PROVIDER: z.enum(["resend", "sendgrid", "smtp"]).optional(),
     EMAIL_API_KEY: z.string().optional(),
+    // With smtp, defaults to SMTP_USER. Gmail only sends from the account's
+    // own address or an alias added in Gmail settings.
     EMAIL_FROM: z.string().email().optional(),
+    // Name shown next to the sender address in inboxes.
+    EMAIL_FROM_NAME: z.string().trim().max(100).default("Neve"),
+    SMTP_HOST: z.string().min(1).default("smtp.gmail.com"),
+    // 465 uses TLS from the start; 587 upgrades with STARTTLS.
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+    SMTP_USER: z.string().optional(),
+    // Gmail shows app passwords with spaces ("abcd efgh ijkl mnop"); they're removed.
+    SMTP_PASSWORD: z.string().transform((value) => value.replace(/\s+/g, "")).optional(),
     // Public address of this API, used for unsubscribe links and listing
     // thumbnails in emails, e.g. https://api.neve.app
     API_PUBLIC_URL: z.string().url().optional(),
@@ -178,8 +190,13 @@ if (!parsed.success) {
     throw new Error("Environment configuration is invalid.");
 }
 
+// `node --test` runs each test file with NODE_TEST_CONTEXT set. Tests must
+// never send real email, whatever .env says; email tests set their own values.
+const underTest = Boolean(process.env.NODE_TEST_CONTEXT);
+
 export const env = {
     ...parsed.data,
     AGREEMENT_EXTRACTION_MODEL: parsed.data.AGREEMENT_EXTRACTION_MODEL ?? parsed.data.ANTHROPIC_MODEL,
     RECOMMENDATION_MODEL: parsed.data.RECOMMENDATION_MODEL ?? parsed.data.ANTHROPIC_MODEL,
+    ...(underTest ? { EMAIL_PROVIDER: undefined, EMAIL_API_KEY: undefined, SMTP_USER: undefined, SMTP_PASSWORD: undefined } : {}),
 };

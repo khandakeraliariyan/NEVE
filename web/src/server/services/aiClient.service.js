@@ -67,9 +67,93 @@ function strictify(node) {
     return out;
 }
 
+// Structured outputs reject a schema with more than 16 parameters that use
+// anyOf or a type array (each nullable field is one) or more than 24 optional
+// parameters. See docs: build-with-claude/structured-outputs#schema-complexity-limits
+export const MAX_UNION_PARAMS = 16;
+export const MAX_OPTIONAL_PARAMS = 24;
+
+const isUnion = (prop) => Array.isArray(prop?.anyOf) || Array.isArray(prop?.type);
+
+// The non-null half of a `X | null` property, or null if it isn't one.
+function nonNullBranch(prop) {
+    if (Array.isArray(prop.anyOf) && prop.anyOf.length === 2) {
+        const nullAt = prop.anyOf.findIndex((s) => s?.type === "null");
+        if (nullAt === -1) return null;
+        const { anyOf, ...rest } = prop;
+        return { ...rest, ...anyOf[1 - nullAt] };
+    }
+    if (Array.isArray(prop.type) && prop.type.length === 2 && prop.type.includes("null")) {
+        return { ...prop, type: prop.type.find((t) => t !== "null") };
+    }
+    return null;
+}
+
+// Every property of every object schema, in document order.
+function eachProperty(node, visit) {
+    if (Array.isArray(node)) return node.forEach((n) => eachProperty(n, visit));
+    if (!node || typeof node !== "object") return;
+    if (node.type === "object" && node.properties) {
+        for (const key of Object.keys(node.properties)) visit(node, key);
+    }
+    for (const value of Object.values(node)) eachProperty(value, visit);
+}
+
+// Keeps a schema within the union limit: when it has too many nullable
+// fields, the last ones become optional (left out of `required`) instead of
+// "X or null". parseStructured puts null back for any the model leaves out,
+// so callers see the same data either way.
+function withinComplexityLimits(schema) {
+    const unions = [];
+    let optional = 0;
+    eachProperty(schema, (owner, key) => {
+        if (isUnion(owner.properties[key])) unions.push([owner, key]);
+        if (!owner.required?.includes(key)) optional += 1;
+    });
+    for (let i = unions.length - 1; i >= 0 && unions.length - countRelaxed(unions) > MAX_UNION_PARAMS; i -= 1) {
+        const [owner, key] = unions[i];
+        const branch = nonNullBranch(owner.properties[key]);
+        if (!branch || optional >= MAX_OPTIONAL_PARAMS) continue;
+        const note = "Leave this field out when there is no value; never write the word null.";
+        owner.properties[key] = { ...branch, description: branch.description ? `${branch.description} ${note}` : note };
+        owner.required = owner.required.filter((k) => k !== key);
+        unions[i].relaxed = true;
+        optional += 1;
+    }
+    const remaining = unions.length - countRelaxed(unions);
+    if (remaining > MAX_UNION_PARAMS) {
+        throw new TypeError(`AI output schema has ${remaining} union-typed fields; the API allows ${MAX_UNION_PARAMS}.`);
+    }
+    return schema;
+}
+const countRelaxed = (unions) => unions.filter((u) => u.relaxed).length;
+
 // Converts a Zod schema to the strict JSON schema structured outputs accept.
 export function toStrictJsonSchema(schema) {
-    return strictify(z.toJSONSchema(schema, { io: "output" }));
+    return withinComplexityLimits(strictify(z.toJSONSchema(schema, { io: "output" })));
+}
+
+// Sets every missing property that the schema allows to be null to null.
+function fillMissingNulls(data, node) {
+    if (data === null || typeof data !== "object" || !node || typeof node !== "object") return;
+    if (Array.isArray(node.anyOf)) {
+        const branch = nonNullBranch(node);
+        if (branch) fillMissingNulls(data, branch);
+        return;
+    }
+    if (Array.isArray(data)) {
+        if (node.items) data.forEach((item) => fillMissingNulls(item, node.items));
+        return;
+    }
+    for (const [key, prop] of Object.entries(node.properties ?? {})) {
+        const nullable = Boolean(nonNullBranch(prop));
+        // A field sent as optional can come back as the text "null" instead of being left out.
+        if (!(key in data) || (nullable && typeof data[key] === "string" && data[key].trim().toLowerCase() === "null")) {
+            if (nullable) data[key] = null;
+        } else {
+            fillMissingNulls(data[key], prop);
+        }
+    }
 }
 
 // Parses and validates the model's JSON. Returns null when it doesn't match.
@@ -81,6 +165,7 @@ export function parseStructured(content, schema) {
     } catch {
         return null;
     }
+    fillMissingNulls(data, strictify(z.toJSONSchema(schema, { io: "output" })));
     const result = schema.safeParse(data);
     return result.success ? result.data : null;
 }

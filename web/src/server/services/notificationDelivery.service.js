@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import nodemailer from "nodemailer";
 
 import { env } from "../config/env.js";
 import NotificationDelivery from "../models/NotificationDelivery.js";
@@ -31,8 +32,18 @@ export class DeliveryError extends Error {
     }
 }
 
+// The sender address: EMAIL_FROM, or for SMTP the account itself.
+export function emailFromAddress() {
+    return env.EMAIL_FROM ?? (env.EMAIL_PROVIDER === "smtp" ? env.SMTP_USER : undefined);
+}
+
+function providerConfigured() {
+    if (env.EMAIL_PROVIDER === "smtp") return Boolean(env.SMTP_USER && env.SMTP_PASSWORD && emailFromAddress());
+    return Boolean(env.EMAIL_PROVIDER && env.EMAIL_API_KEY && env.EMAIL_FROM);
+}
+
 export function isEmailConfigured() {
-    return Boolean(env.EMAIL_PROVIDER && env.EMAIL_API_KEY && env.EMAIL_FROM) && settingsSnapshot().integrations?.emailEnabled !== false;
+    return providerConfigured() && settingsSnapshot().integrations?.emailEnabled !== false;
 }
 
 export function isDeliveryConfigured() {
@@ -92,7 +103,57 @@ function errorFromResponse(service, response) {
     return new DeliveryError(`${service} returned HTTP ${status}.`, { permanent });
 }
 
-export async function sendEmail({ to, subject, text, html, headers }, { idempotencyKey = null, fetchImpl = fetch } = {}) {
+// One SMTP connection pool per process, created on first use.
+let smtpTransport = null;
+function getSmtpTransport() {
+    smtpTransport ??= nodemailer.createTransport({
+        host: env.SMTP_HOST,
+        port: env.SMTP_PORT,
+        secure: env.SMTP_PORT === 465,
+        requireTLS: env.SMTP_PORT !== 465,
+        auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD },
+        pool: true,
+        connectionTimeout: 15000,
+        greetingTimeout: 15000,
+        socketTimeout: 20000,
+        // Messages are built from our own templates; never read files or URLs.
+        disableFileAccess: true,
+        disableUrlAccess: true,
+    });
+    return smtpTransport;
+}
+
+// SMTP failures: a rejected login or a 5xx reply won't succeed on retry; a
+// 4xx reply or a network problem might.
+export function smtpDeliveryError(error) {
+    const code = Number(error?.responseCode);
+    if (error?.code === "EAUTH" || code === 535 || code === 534) {
+        return new DeliveryError("The mail server refused the login. Check SMTP_USER and SMTP_PASSWORD (for Gmail, an app password).", { permanent: true });
+    }
+    if (code >= 500 && code < 600) return new DeliveryError(`The mail server rejected the email (SMTP ${code}).`, { permanent: true });
+    if (code >= 400) return new DeliveryError(`The mail server asked to try later (SMTP ${code}).`);
+    return new DeliveryError(`Couldn't reach the mail server (${error?.code ?? "network error"}).`);
+}
+
+async function sendSmtp({ to, subject, text, html, headers }, { transport = getSmtpTransport() } = {}) {
+    try {
+        await transport.sendMail({
+            from: { name: env.EMAIL_FROM_NAME, address: emailFromAddress() },
+            to,
+            subject,
+            text,
+            ...(html ? { html } : {}),
+            ...(headers ? { headers } : {}),
+        });
+    } catch (error) {
+        throw smtpDeliveryError(error);
+    }
+}
+
+export async function sendEmail({ to, subject, text, html, headers }, { idempotencyKey = null, fetchImpl = fetch, smtpTransport: transport } = {}) {
+    if (env.EMAIL_PROVIDER === "smtp") {
+        return sendSmtp({ to, subject, text, html, headers }, transport ? { transport } : {});
+    }
     let request;
     const requestHeaders = {
         Authorization: `Bearer ${env.EMAIL_API_KEY}`,
@@ -186,6 +247,12 @@ export async function enqueueNotificationDelivery(notification, deps = {}) {
         (deps.getSettings ?? getSettings)(),
         (deps.getTemplateOverrides ?? getTemplateOverrides)(),
     ]);
+    // The snapshot chooseChannels used can be up to 30 seconds old; the switch
+    // an admin just turned off must win.
+    if (settings?.integrations?.emailEnabled === false) {
+        channels.email = false;
+        channels.digest = false;
+    }
     // An admin can turn a type's email off (never security alerts).
     if (!emailAllowedByTemplate(notification.type, overrides)) {
         channels.email = false;
@@ -325,6 +392,8 @@ export async function runDeliveryJob(job, deps = {}) {
 }
 
 export async function processDeliveryJob(jobId, deps = {}) {
+    const settings = await (deps.getSettings ?? getSettings)();
+    if (settings?.integrations?.emailEnabled === false) return null;
     const job = await claim({ _id: jobId }, deps.DeliveryModel ?? NotificationDelivery);
     return job ? runDeliveryJob(job, deps) : null;
 }
@@ -333,6 +402,9 @@ export async function processDeliveryJob(jobId, deps = {}) {
 export async function processDueDeliveries({ limit = 50 } = {}, deps = {}) {
     const DeliveryModel = deps.DeliveryModel ?? NotificationDelivery;
     const counts = { sent: 0, retrying: 0, dead: 0 };
+    // While an admin has email switched off, queued emails wait instead of going out.
+    const settings = await (deps.getSettings ?? getSettings)();
+    if (settings?.integrations?.emailEnabled === false) return { ...counts, held: true };
     for (let index = 0; index < limit; index += 1) {
         const job = await claim({}, DeliveryModel);
         if (!job) break;

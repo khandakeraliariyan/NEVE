@@ -181,8 +181,8 @@ export function normalizeSuggestions(raw, agreement, existingLinks = []) {
         if (links.length >= MAX_SUGGESTIONS) break;
     }
     return {
-        fileSummary: String(raw?.fileSummary ?? "").slice(0, 1000),
-        limitations: raw?.limitations ? String(raw.limitations).slice(0, 1000) : null,
+        fileSummary: stripLabelRefs(String(raw?.fileSummary ?? "")).slice(0, 1000),
+        limitations: raw?.limitations ? stripLabelRefs(String(raw.limitations)).slice(0, 1000) : null,
         links,
     };
 }

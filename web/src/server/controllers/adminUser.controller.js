@@ -37,7 +37,7 @@ export async function listUsers(req, res, next) {
 
         const [users, total] = await Promise.all([
             User.find(filter)
-                .select("displayName email photoURL role isActive createdAt")
+                .select("displayName email photoURL role isActive createdAt +passwordHash")
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * limit)
                 .limit(limit)
@@ -47,7 +47,10 @@ export async function listUsers(req, res, next) {
         res.set("Cache-Control", "private, no-store");
         return res.json({
             success: true,
-            data: users,
+            // Never send the hash; only say whether an admin still has to choose a password.
+            data: users.map(({ passwordHash, ...user }) =>
+                user.role === "admin" ? { ...user, awaitingSetup: !passwordHash } : user
+            ),
             pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
         });
     } catch (error) {

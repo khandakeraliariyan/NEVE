@@ -248,7 +248,9 @@ export default function PropertyForm() {
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
                     <h1 className="text-3xl md:text-4xl">{isEdit ? "Edit property listing" : "Create property listing"}</h1>
-                    <p className="mt-1 text-sm text-muted">Save a draft first. Photos and floor plans need a saved draft.</p>
+                    <p className="mt-1 text-sm text-muted">
+                        {isEdit ? "Edit any step, then save your changes." : "Save a draft first. Photos and floor plans need a saved draft."}
+                    </p>
                 </div>
                 {property && (
                     <div className="flex items-center gap-2 text-sm">

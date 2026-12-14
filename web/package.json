@@ -34,6 +34,7 @@
     "leaflet": "^1.9.4",
     "mongoose": "^9.11.4",
     "next": "^16.4.5",
+    "nodemailer": "^10.6.7",
     "pdfjs-dist": "^6.4.299",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

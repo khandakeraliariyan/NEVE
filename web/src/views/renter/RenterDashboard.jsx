@@ -195,7 +195,7 @@ export default function RenterDashboard() {
                     </Card>
 
                     <Disclaimer title="Before you pay">
-                        Neve doesn't verify identity or property ownership. Inspect the property, keep payments documented and be cautious of requests to pay outside
+                        A verification badge means an admin checked the documents a landlord gave; it isn't a guarantee. Inspect the property, keep payments documented and be cautious of requests to pay outside
                         the platform. Tip: keep your conversations on Neve so they stay on the record.
                     </Disclaimer>
                 </aside>
