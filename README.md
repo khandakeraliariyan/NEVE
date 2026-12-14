@@ -58,7 +58,7 @@ This is a product-level illustration, not a required sequence. The exact pages a
 
 ## Roles
 
-The application has role-aware experiences for:
+The application has three roles, each with its own workspace:
 
 - **Renter** — discover and compare properties, save searches, request viewings, and manage tenancy-related records.
 - **Landlord** — create and manage listings, respond to inquiries and viewing requests, and participate in tenancy workflows.
@@ -204,7 +204,8 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 ```text
 NEVE/
 ├── README.md                  this guide
-└── web/                  the Next.js app: pages and API
+├── Docs/                      frontend and backend guides, manual test plan
+└── web/                       the Next.js app: pages and API
     ├── package.json           one app: pages, API, tests and scripts
     ├── next.config.mjs        security headers for pages, server packages, files for the API functions
     ├── vercel.json            Vercel framework, region and the daily cron
@@ -232,7 +233,7 @@ NEVE/
     │       └── utils/         response and pagination helpers
     ├── test/                  Node.js unit tests (offline)
     ├── e2e/                   Selenium browser smoke tests
-    ├── scripts/               create-admin, backup, restore-backup, importLegalSources, seedDemo
+    ├── scripts/               create-admin, backup, restore-backup, importLegalSources, seed scripts, removeLegalReviewers
     ├── eval/                  AI evaluation runner, datasets, and baseline
     ├── legal-corpus/          official Bangladesh tenancy law text, ready to import for legal review
     ├── assets/fonts/          fonts for PDF reports
@@ -393,7 +394,7 @@ npm run restore-backup -- --id <backupId> --confirm [--drop]
 
 Without `--drop`, collections that already contain documents are skipped. Run `npm audit` after changing dependencies.
 
-The repository root holds only `web/` (the app) and this README. `web/.gitignore` covers dependencies, `.next` build output, caches, logs, `.env` files and `secrets/`; a short root `.gitignore` is a safety net for commands run from the root.
+The repository root holds `web/` (the app), `Docs/` (guides and the manual test plan) and this README. `web/.gitignore` covers dependencies, `.next` build output, caches, logs, `.env` files and `secrets/`; a short root `.gitignore` is a safety net for commands run from the root.
 
 ## Frontend routes
 
@@ -453,7 +454,7 @@ All paths are inside `web/src/`.
 
 | Layer | Where | Job |
 |---|---|---|
-| Route files | `app/api/v1/<area>/[[...path]]/route.js` | Next.js entry points, one per area (44 in all). Each declares its area's routes with `Router()` and lists the middleware and controller for each route. |
+| Route files | `app/api/v1/<area>/[[...path]]/route.js` | Next.js entry points, one per area (43 in all, plus a catch-all 404). Each declares its area's routes with `Router()` and lists the middleware and controller for each route. |
 | HTTP layer | `server/http/` | Turns Next.js requests into the `(req, res, next)` calls the rest of the code uses: `router.js` (`Router()`), `route.js` (`apiRoutes()`, `route()`, error handling, security headers), `request.js` and `response.js` (the `req`/`res` objects). |
 | Middleware | `server/middleware/` | Sign-in check, roles, admin-controlled permissions, input validation, rate limits, form bodies. |
 | Controllers | `server/controllers/` | Read the request, load the record, check the caller may access *that* record, call services, shape the response. |
@@ -764,62 +765,18 @@ npm run test:e2e              # Selenium browser smoke tests; start the app firs
 
 Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
-### Full feature test (20 November 2026)
+### Latest checks (13 December 2026)
 
-This test ran when the AI features used Groq and Neve still had a legal reviewer role. The AI features now run on Claude, so the Groq limits noted below no longer apply; the legal reviewer role has been removed (admins now approve legal sources and oversee AI), so the reviewer steps below describe the old behaviour.
-
-Every feature was exercised through the running app (`npm run dev`) against a **local MongoDB**, with live Firebase, Cloudflare R2 and Groq, using four test accounts: renter, landlord, legal reviewer and admin. Nothing touched the live database.
-
-**Unit, build and browser checks**
+After the legal reviewer role was removed, with Claude as the only AI provider:
 
 | Check | Result |
 |---|---|
-| Unit tests | 450 of 450 pass |
-| Lint and production build | 0 errors (24 older page warnings); build succeeds |
-| Offline AI evaluation (`--check`) | no regressions against `eval/baseline.json` |
-| Selenium smoke tests | 4 of 5 pass. The mobile-menu test fails because its selector picks the hidden desktop link; the app works (the visible mobile link opens `/properties`). |
+| Unit tests | 455 of 455 pass |
+| Lint | 0 errors |
+| Production build | succeeds |
+| API endpoints | 296, each under its own route file's prefix and declared once (`test/routes.test.js`) |
 
-**Every endpoint (312)**
-
-| Check | Result |
-|---|---|
-| All 136 read endpoints, as a user who is allowed | 128 return data. The other 8 refuse for a correct reason: the cron endpoint is off without `CRON_SECRET`; unsubscribe needs a signed email link; no evaluation run is saved yet; and 4 map endpoints report that OpenStreetMap is unavailable (see below). **No server errors.** |
-| All 280 protected endpoints, as a user who is not allowed (or signed out) | **All refused** (401, 403 or 404) |
-
-**Feature flows (writes, end to end)**
-
-| Area | What was tested | Result |
-|---|---|---|
-| Listings | create a draft, edit (owner and status can't be changed by an edit), upload a photo to R2 and attach it, publish, pause; thumbnail through a signed R2 link | ✅ |
-| Discovery | listing page, detail, true cost, transparency, trust signals, photos, reviews, search with filters, browse, recent, map search, compare two listings, route | ✅ |
-| Neighbourhood data | nearby places, travel times, neighbourhood insights | ⚠️ not testable today: every public OpenStreetMap (Overpass) server returned errors; the app answered with a clear "unavailable, try again" message |
-| Renter tools | record a view, recently viewed, save a listing, saved searches (create, edit), preferences, recommendations | ✅ (AI ranking correctly asks for at least two matching listings) |
-| Enquiries and viewings | enquiry with a message thread both ways, landlord accepts; viewing request, landlord confirms, renter reschedules, landlord confirms again (a viewing can only be marked done after its time) | ✅ |
-| Reviews and reports | review after a viewing, landlord reply; report a listing, landlord response, admin resolves | ✅ |
-| Landlord workspace | dashboard, performance, received enquiries and viewings, listing consistency, warnings; admin duplicate check | ✅ |
-| Tenancy setup | landlord invites the renter, renter accepts and a shared agreement is created; agreement uploaded as a text file, attached, added to the document register, acknowledged, opened through a signed link | ✅ |
-| Agreement records | manual clause, obligation (added and completed), payment (recorded, then disputed by the other party) | ✅ |
-| Condition and maintenance | move-in report, room condition with a photo, meter reading, entry disputed, move-in/move-out comparison; repair request, progress updates, completed | ✅ |
-| Evidence | evidence link, confirmed by the other party; evidence graph; integrity check (audit chain valid after 27 events); evidence report PDF | ✅ |
-| Dispute cases | case, statements from both sides, issue with an amount, evidence, shared with a legal reviewer who opens it and writes an opinion, case report PDF, case closed; agreement shared with the reviewer | ✅ |
-| Accounts | edit profile (can't make yourself admin), sessions, login history, public profile, notifications (list, unread count, read, read all, preferences) | ✅ |
-| Identity verification | private ID upload, request with an encrypted ID number, admin review (full number shown only there, and logged), approval, verified status | ✅ |
-| Privacy | data export, account-deletion information, document-deletion request decided by an admin, sensitive-access log | ✅ |
-| Legal review | approve sources, flag and resolve, legal library, law search, outdated citations, Copilot quality, reported Copilot answers, conversation export | ✅ |
-| Admin | settings and a site announcement (shown publicly, then removed), email-template preview, suspend a user, the user appeals, appeal accepted, access restored; suspend a listing (hidden, can't be republished), restore it; security incident (logged and updated); run the reminders job; dashboards, users, audit log, system health, jobs, email deliveries, errors, security overview; admin audit-log hash chain intact | ✅ |
-| AI: agreement extraction | 6 clauses proposed from the agreement text, all 6 matched against the document | ✅ |
-| AI: clause rewrite | balanced rewrite suggested, other party agrees, legal reviewer endorses | ✅ |
-| AI: evidence-link suggestions, Legal Copilot | suggestions run; Copilot answers a Bangla question about the agreement in Bangla, citing approved sections (§10, §14), with no internal labels | ✅ |
-| AI: risk check, legal-source suggestions | the risk check returned 7 rule-based findings with legal references, but its AI part, and legal-source suggestions, were refused by Groq's free tier: one request is larger than the 8,000 tokens-per-minute limit | ⚠️ needs a paid Groq tier (see [Troubleshooting](#troubleshooting)) |
-
-**Bugs found by this test, and fixed**
-
-- Uploading a plain-text file (allowed for tenancy evidence and legal sources) failed with a server error: the file model didn't list `text/plain`.
-- Logging a security incident failed with a server error: the admin audit log didn't accept the `security_incident` target type. A new unit test now checks every audit target type the code writes.
-- Legal-source suggestions answered a server error when Groq refused a request; they now answer "busy, try again" like the other AI features.
-- Ten API route files kept a stray `export default` from the move to Next.js, which Next.js warns about; removed, and the route test now rejects it.
-
-Not yet verified: the full live (model-backed) evaluation, which costs money, and a manual click-through of the signed-in pages in a browser. AI answers still need human review.
+The full click-through of every feature for each role is written up as a checklist in [Docs/TESTING.md](Docs/TESTING.md). It has not yet been run end to end since the role change, and neither has the full live (model-backed) AI evaluation, which costs money. AI answers still need human review.
 
 ## Troubleshooting
 

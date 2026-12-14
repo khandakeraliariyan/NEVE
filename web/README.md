@@ -1,6 +1,8 @@
 # NEVE app
 
-The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`). Its core is legal intelligence for tenancies: agreement risk checks (ContractMind), Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel. The landing page and the renter and landlord menus lead with these. It also provides public property discovery, and authenticated workflows for renters, landlords, and administrators. The API is responsible for authorization and business rules.
+The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`). Its core is legal intelligence for tenancies: agreement risk checks (ContractMind), Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel. The landing page and the renter and landlord menus lead with these. It also provides public property discovery, and authenticated workflows for its three roles: renters, landlords and administrators. Admins also approve legal sources (one admin drafts, another approves) and oversee the AI features. The API is responsible for authorization and business rules.
+
+More detail: [frontend guide](../Docs/FRONTEND.md), [backend guide](../Docs/BACKEND.md) and the [manual test plan](../Docs/TESTING.md).
 
 ## Requirements
 
@@ -46,6 +48,8 @@ The app and its API run at `http://localhost:5173`; `CLIENT_URL` must be this ex
 | `npm run lint` | Run ESLint. |
 | `npm test` | Run the unit tests in `test/` (no server needed). |
 | `npm run test:e2e` | Run Selenium browser smoke tests for public pages and navigation. |
+
+Data, admin and AI scripts (`create-admin`, `import-legal-sources`, `seed-*`, `backup`, `eval`, `remove-legal-reviewers`) are listed in the [root README](../README.md#commands-and-scripts).
 
 ## Browser testing
 
@@ -113,7 +117,7 @@ Import the repository as one Vercel project with **Root Directory** `web`; `verc
   - `Strict-Transport-Security` in production builds.
 
   The `X-Powered-By` header is not sent. There is no full script CSP yet, because Firebase, map tiles, and signed storage URLs load from several origins. If you add a feature that needs one of the blocked browser features, update the `Permissions-Policy`.
-- **Untrusted HTML**: avoid `dangerouslySetInnerHTML`. The admin email-template preview renders HTML in an `<iframe sandbox="">`, so it can't run scripts.
+- **Untrusted HTML and scripts**: avoid `dangerouslySetInnerHTML`, and don't render raw `<script>` tags in components; use `next/script` (the root layout does this for its startup script). The admin email-template preview renders HTML in an `<iframe sandbox="">`, so it can't run scripts.
 - **Dependencies**: `package.json` uses npm `overrides` to pin patched versions of `@grpc/grpc-js`, `glob` and `minimatch`. Remove them once `firebase` and `firebase-admin` ship fixed releases. Run `npm audit` after changing dependencies.
 - **Environment values**: everything prefixed `NEXT_PUBLIC_` is bundled into browser code. Put only public configuration there.
 
@@ -122,4 +126,5 @@ Import the repository as one Vercel project with **Root Directory** `web`; `verc
 - **Sign-in is unavailable:** check the Firebase web configuration, the sign-in methods turned on in Firebase, and the Firebase Admin setup.
 - **API calls return `503`:** the database is unreachable; check `MONGODB_URI` and that MongoDB is running.
 - **An AI feature says it is busy:** Claude returned a rate limit or overload. Wait a moment and try again.
+- **"Hydration failed" or old text after a code change:** the browser is running old page code. Hard-refresh (Ctrl+Shift+R); if it stays, stop `npm run dev`, delete `.next` and start again. Don't run `npm run build` while `npm run dev` is running.
 - **Admin sign-in succeeds but you are signed straight back out:** the browser isn't keeping the admin cookie. Check that `CLIENT_URL` is the origin in the browser, and HTTPS in production.
