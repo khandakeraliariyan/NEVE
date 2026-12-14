@@ -34,12 +34,14 @@ export const DEFAULT_SETTINGS = Object.freeze({
 
 export const COPILOT_ROLE_CHOICES = ["renter", "landlord"];
 
-let settingsCache = null;
-let templatesCache = null;
+// Next.js loads each API route as its own copy of this module, so the cache
+// lives on globalThis: one copy per process, cleared for every route at once
+// when an admin saves settings.
+const caches = (globalThis.__nevePlatformSettingsCache ??= { settings: null, templates: null });
 
 export function clearSettingsCache() {
-    settingsCache = null;
-    templatesCache = null;
+    caches.settings = null;
+    caches.templates = null;
 }
 
 function withDefaults(doc) {
@@ -61,7 +63,7 @@ function withDefaults(doc) {
 // The last settings read, for checks that can't wait for the database.
 // Defaults apply until the first read; the server keeps this fresh.
 export function settingsSnapshot() {
-    return settingsCache?.value ?? withDefaults(null);
+    return caches.settings?.value ?? withDefaults(null);
 }
 
 let refreshTimer = null;
@@ -74,11 +76,11 @@ export function keepSettingsFresh(intervalMs = CACHE_MS) {
 
 // Never throws: if the database can't be read, the defaults apply.
 export async function getSettings({ Model = PlatformSetting, now = Date.now() } = {}) {
-    if (settingsCache && now - settingsCache.at < CACHE_MS) return settingsCache.value;
+    if (caches.settings && now - caches.settings.at < CACHE_MS) return caches.settings.value;
     try {
         const doc = await Model.findById("platform").lean();
         const value = withDefaults(doc);
-        settingsCache = { at: now, value };
+        caches.settings = { at: now, value };
         return value;
     } catch (error) {
         console.error("Read platform settings error:", error.message ?? error);
@@ -88,11 +90,11 @@ export async function getSettings({ Model = PlatformSetting, now = Date.now() } 
 
 // { [type]: { subject, intro, emailEnabled } } for types an admin changed.
 export async function getTemplateOverrides({ Model = EmailTemplate, now = Date.now() } = {}) {
-    if (templatesCache && now - templatesCache.at < CACHE_MS) return templatesCache.value;
+    if (caches.templates && now - caches.templates.at < CACHE_MS) return caches.templates.value;
     try {
         const docs = await Model.find().lean();
         const value = Object.fromEntries(docs.map((doc) => [doc.type, doc]));
-        templatesCache = { at: now, value };
+        caches.templates = { at: now, value };
         return value;
     } catch (error) {
         console.error("Read email templates error:", error.message ?? error);

@@ -71,9 +71,19 @@ export function activeAgreementClauses(agreement) {
 
 // Retrieval: the new question plus the previous question, so follow-ups
 // like "what about the deposit?" still find the right sections.
+// The previous question adds context for follow-ups such as "and for that?",
+// but the new question's own best matches keep half the slots, so a follow-up
+// on a new topic isn't crowded out by sections about the last one.
 export function retrieveSections(sources, question, history = []) {
+    const own = searchSections(sources, { query: question, limit: SECTIONS_PER_QUESTION });
     const previous = [...history].reverse().find((message) => message.role === "user")?.content ?? "";
-    return searchSections(sources, { query: `${question} ${previous}`, limit: SECTIONS_PER_QUESTION });
+    if (!previous.trim()) return own;
+    const withContext = searchSections(sources, { query: `${question} ${previous}`, limit: SECTIONS_PER_QUESTION });
+    const picked = new Map();
+    for (const hit of [...own.slice(0, Math.ceil(SECTIONS_PER_QUESTION / 2)), ...withContext, ...own]) {
+        if (!picked.has(hit.sectionId)) picked.set(hit.sectionId, hit);
+    }
+    return [...picked.values()].slice(0, SECTIONS_PER_QUESTION);
 }
 
 const money = (value) => (value === null || value === undefined ? "not recorded" : `BDT ${value}`);

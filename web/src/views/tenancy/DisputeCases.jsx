@@ -53,7 +53,7 @@ function NewCaseForm({ agreementId, onCreated, onCancel }) {
     );
 }
 
-function CaseDossier({ caseId, canManage }) {
+function CaseDossier({ caseId, canManage, onStatusChanged }) {
     const detail = useApi(() => api.get(`/tenancy/cases/${caseId}`), [caseId]);
     const [error, setError] = useState(null);
     const c = detail.data?.data;
@@ -78,6 +78,8 @@ function CaseDossier({ caseId, canManage }) {
         try {
             await api.patch(`/tenancy/cases/${c._id}/status`, { status });
             detail.reload();
+            // The case list on the left shows each status too.
+            onStatusChanged?.();
         } catch (err) {
             setError(err);
         }
@@ -217,7 +219,7 @@ export default function DisputeCases() {
                             ))}
                         </div>
                     </Card>
-                    {selected && <CaseDossier key={selected} caseId={selected} canManage={isParticipant} />}
+                    {selected && <CaseDossier key={selected} caseId={selected} canManage={isParticipant} onStatusChanged={cases.reload} />}
                 </>
             )}
 

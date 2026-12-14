@@ -219,7 +219,7 @@ export default function UserManagement() {
                                     </td>
                                     <td className="px-4 py-3 text-xs text-muted">{date(u.createdAt)}</td>
                                     <td className="px-4 py-3 text-right">
-                                        {u.role === "admin" && !isSelf(u) && (
+                                        {u.role === "admin" && u.awaitingSetup && !isSelf(u) && (
                                             <button
                                                 type="button"
                                                 className="text-xs text-forest underline"
@@ -254,7 +254,7 @@ export default function UserManagement() {
             )}
             <Pagination page={page} totalPages={list.data?.pagination?.totalPages} onChange={setPage} />
             <Disclaimer className="mt-6" title="Limits">
-                Admin accounts and your own account can't be deactivated here. A renter or landlord can switch role only while they have no tenancy agreements, and a landlord only once their listings are deleted. Legal reviewers are appointed from the Legal reviewers page. The user is notified of every change, and each one is written to the audit trail.
+                Admin accounts and your own account can't be deactivated here. A renter or landlord can switch role only while they have no tenancy agreements, and a landlord only once their listings are deleted. The user is notified of every change, and each one is written to the audit trail.
             </Disclaimer>
         </div>
     );

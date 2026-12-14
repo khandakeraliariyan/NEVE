@@ -6,6 +6,8 @@ const config = [
     {
         rules: {
             "no-unused-vars": ["error", { varsIgnorePattern: "^[A-Z_]" }],
+            // A name left behind after its definition was removed only fails at runtime otherwise.
+            "no-undef": "error",
             // Plain apostrophes in JSX text render fine.
             "react/no-unescaped-entities": "off",
             // Photos are user uploads on short-lived signed storage URLs from varying hosts,

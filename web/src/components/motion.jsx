@@ -10,7 +10,9 @@ export function Counter({ value, duration = 1400, className = "" }) {
     if (typeof value !== "string" && typeof value !== "number") return value ?? null;
     const text = String(value);
     const match = text.match(/^(\D*)([\d,]+(?:\.\d+)?)(.*)$/);
-    if (!match) return <span className={className}>{text}</span>;
+    // Only a single figure counts up; text with more numbers after it (a date
+    // like "14 Dec 2026, 13:48", or "4 / 5") is shown as it is.
+    if (!match || /\d/.test(match[3])) return <span className={className}>{text}</span>;
     // Keyed by the text so a new value restarts the count from zero.
     return <CounterText key={text} prefix={match[1]} raw={match[2]} suffix={match[3]} duration={duration} className={className} />;
 }

@@ -323,10 +323,8 @@ export const getFileAccessUrl = async (req, res) => {
             action: "file_access_url_issued",
             resourceType: "file",
             resourceId: file._id,
-            agreement: agreement?._id ?? sharedCase?.agreement ?? null,
-            details: sharedCase
-                ? { caseId: String(sharedCase._id), purpose: file.purpose }
-                : { purpose: file.purpose },
+            agreement: agreement?._id ?? null,
+            details: { purpose: file.purpose },
             ipAddress: req.ip,
         });
         return res.json({

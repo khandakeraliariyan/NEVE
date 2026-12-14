@@ -81,7 +81,10 @@ export function EvidenceSuggestions({ agreementId, nodes, edges, describe, onCha
                         {result.data?.length ? `${result.data.length} new suggestion${result.data.length === 1 ? "" : "s"} to review.` : "No new links were suggested for this file."}
                     </p>
                     {result.fileSummary && <p>What the file appears to be: {result.fileSummary}</p>}
-                    {result.limitations?.length > 0 && <p className="text-xs text-muted">Limits: {result.limitations.join(" ")}</p>}
+                    {/* The API sends one string; join in case a list ever comes back. */}
+                    {result.limitations?.length > 0 && (
+                        <p className="text-xs text-muted">Limits: {Array.isArray(result.limitations) ? result.limitations.join(" ") : result.limitations}</p>
+                    )}
                     {result.disclaimer && <p className="text-xs text-muted">{result.disclaimer}</p>}
                 </div>
             )}

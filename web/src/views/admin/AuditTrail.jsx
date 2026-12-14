@@ -7,7 +7,23 @@ import { useApi } from "../../hooks/useApi";
 import { Badge, Button, Card, Disclaimer, ErrorBox, Loading, PageHeader, Pagination, Stat, Tabs } from "../../components/ui";
 
 const PAGE_SIZE = 20;
-const TARGET_TYPES = ["property_report", "listing_warning", "property_claim", "property", "communication_report", "ai_evaluation", "user"];
+// Same list as AUDIT_TARGET_TYPES in server/models/AdminAuditLog.js.
+const TARGET_TYPES = [
+    "property_report",
+    "listing_warning",
+    "property_claim",
+    "property",
+    "communication_report",
+    "ai_evaluation",
+    "user",
+    "verification_request",
+    "system_job",
+    "legal_source",
+    "notification_delivery",
+    "platform_settings",
+    "system_error",
+    "security_incident",
+];
 const OUTCOME_TONES = { allowed: "green", completed: "green", requested: "amber", denied: "rose" };
 
 function Details({ value }) {

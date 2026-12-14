@@ -12,6 +12,9 @@ import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Field, Loading, PageH
 const IDENTITY_DOCS = ["national_id", "passport", "driving_licence", "birth_certificate"];
 const OWNERSHIP_DOCS = ["title_deed", "mutation_record", "utility_bill", "holding_tax_receipt", "management_authorisation", "other"];
 const DOCS = { identity: IDENTITY_DOCS, ownership: OWNERSHIP_DOCS };
+// The server accepts 1 to 10 documents per request, as PDF or images.
+const MAX_FILES = 10;
+const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp";
 // These documents need their number, which is stored encrypted.
 const NUMBERED = ["national_id", "passport"];
 const NUMBER_HINTS = {

@@ -260,8 +260,8 @@ sends the request with `services/anthropicClient.service.js` (plain `fetch`).
   `notifyLegalSourceSubmitted`, `notifyCopilotAnswerReported`). Legal-source,
   Copilot-report and evaluation events go to admins.
 - `notificationTypes.js` lists every type and its default link.
-- `notificationDelivery.service.js` sends email (`EMAIL_PROVIDER`,
-  `EMAIL_API_KEY`, `EMAIL_FROM`) with retries; templates can be edited in
+- `notificationDelivery.service.js` sends email (`EMAIL_PROVIDER`: Resend or
+  SendGrid over HTTP, or `smtp` such as Gmail through nodemailer) with retries; templates can be edited in
   Admin → Platform settings.
 
 ## Background jobs
@@ -292,7 +292,7 @@ start the API with a clear list of bad fields. Main settings in `web/.env`:
 | Admin sessions | `ADMIN_JWT_SECRET` (32+ characters), `ADMIN_JWT_EXPIRES_IN`, `ADMIN_COOKIE_SAMESITE` |
 | Files (R2) | `R2_*`, `UPLOAD_URL_TTL_SECONDS`, `MAX_*_SIZE_MB` |
 | AI | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AGREEMENT_EXTRACTION_MODEL`, `RECOMMENDATION_MODEL` |
-| Email | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`, `API_PUBLIC_URL`, `NOTIFICATION_LINK_SECRET`, `NOTIFICATION_TIME_ZONE`, `NOTIFICATION_DIGEST_HOUR` |
+| Email | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `API_PUBLIC_URL`, `NOTIFICATION_LINK_SECRET`, `NOTIFICATION_TIME_ZONE`, `NOTIFICATION_DIGEST_HOUR` |
 | Privacy | `FIELD_ENCRYPTION_KEY` (+ version and old keys), retention days |
 | Jobs | `RETENTION_PURGE_*`, `BACKUP_*`, `NOTIFICATION_REMINDERS_ENABLED`, `CRON_SECRET` |
 | Maps | `OVERPASS_API_URL`, `OVERPASS_TIMEOUT_SECONDS`, `ROUTING_WALKING_URL`, `ROUTING_DRIVING_URL` |

@@ -310,8 +310,11 @@ All settings are validated in `web/src/server/config/env.js` when the API loads 
 
 | Setting | Default | Description |
 |---|---|---|
-| `EMAIL_PROVIDER` | none | `resend` or `sendgrid`. |
-| `EMAIL_API_KEY`, `EMAIL_FROM` | none | Provider key and sender address. All three email settings are needed to send email. |
+| `EMAIL_PROVIDER` | none | `resend`, `sendgrid` or `smtp` (a mail server such as Gmail). |
+| `EMAIL_API_KEY`, `EMAIL_FROM` | none | For `resend` and `sendgrid`: the provider key and sender address. All three are needed to send email. |
+| `SMTP_USER`, `SMTP_PASSWORD` | none | For `smtp`: the mail account and its password. For Gmail, use an [app password](https://myaccount.google.com/apppasswords), not the normal password. `EMAIL_FROM` is optional and defaults to `SMTP_USER`. |
+| `SMTP_HOST`, `SMTP_PORT` | `smtp.gmail.com`, `465` | The mail server. Port 465 uses TLS; 587 uses STARTTLS. |
+| `EMAIL_FROM_NAME` | `Neve` | The sender name shown in inboxes. |
 | `API_PUBLIC_URL` | `http://localhost:<PORT>` | The app's public origin, **without** `/api/v1` (links add it), for unsubscribe links and listing thumbnails in emails, e.g. `https://neve-web.vercel.app`. |
 | `NOTIFICATION_LINK_SECRET` | derived from `ADMIN_JWT_SECRET` | Signs unsubscribe links (32+ characters). |
 | `NOTIFICATION_TIME_ZONE` | `Asia/Dhaka` | Time zone for dates and the digest hour. |
@@ -731,7 +734,7 @@ Set these in Vercel → project → Settings → Environment Variables (Producti
 | `ADMIN_JWT_SECRET`, `FIELD_ENCRYPTION_KEY` | the same values as your local `.env` (changing `FIELD_ENCRYPTION_KEY` makes stored ID numbers unreadable) |
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude key, and optionally a model other than `claude-sonnet-5-5` |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_REGION=auto` | Cloudflare R2 |
-| `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | Resend or SendGrid |
+| `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | Resend or SendGrid, or `EMAIL_PROVIDER=smtp` with `SMTP_USER` and `SMTP_PASSWORD` for Gmail |
 | `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` (comma-separate fallbacks) |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web app values; redeploy after changing them |
 
@@ -744,7 +747,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 - **MongoDB Atlas → Network Access** allows `0.0.0.0/0`, because Vercel has no fixed IP addresses. Without it, every API request returns `503`.
 - **Firebase → Authentication → Sign-in method**: Email/Password and Google are both enabled, and the app's domain is under **Authorized domains**.
 - **Cloudflare R2 → bucket → CORS policy** allows the app's origin with `GET` and `PUT`, so browsers can upload.
-- **Resend**: in test mode (`EMAIL_FROM=onboarding@resend.dev`) emails reach only the Resend account owner. Verify a domain and send from an address on it.
+- **Resend**: in test mode (`EMAIL_FROM=onboarding@resend.dev`) emails reach only the Resend account owner. Verify a domain and send from an address on it, or use Gmail (`EMAIL_PROVIDER=smtp`). Gmail allows about 500 emails a day, and a new account's mail may land in spam at first.
 - **Check the deployment**: open `/api/v1/health/status`. Anything with `"ok": false` comes with a hint, such as a wrong database password or an unreadable Firebase key.
 - **Data**: a database created before the legal reviewer role was removed needs `npm run remove-legal-reviewers -- --confirm` once. A new database needs an admin (`npm run create-admin`) and the legal corpus imported by one admin and approved by another (see [Preparing a demo](#preparing-a-demo)).
 - **Secrets that were ever shared** (in chats, screenshots or messages) should be rotated: the database password and the Anthropic, Resend and R2 keys. Changing `ADMIN_JWT_SECRET` signs everyone out.
@@ -838,7 +841,7 @@ Not yet verified: the full live (model-backed) evaluation, which costs money, an
 | Uploads or AI features are unavailable | The optional R2 settings or `ANTHROPIC_API_KEY`. |
 | AI features say they are busy (`503`) | Claude returned a rate limit (`429`) or overload (`529`). Wait a moment and try again; for sustained use, check your Anthropic account's rate limits. |
 | Legal Copilot finds no sources | The legal sources are imported but not approved yet. A second admin must approve them (see [Preparing a demo](#preparing-a-demo)). |
-| Emails aren't sent | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, and `EMAIL_FROM` must all be set. |
+| Emails aren't sent | For Resend or SendGrid, `EMAIL_PROVIDER`, `EMAIL_API_KEY` and `EMAIL_FROM` must all be set. For Gmail, set `EMAIL_PROVIDER=smtp`, `SMTP_USER` and `SMTP_PASSWORD`; "refused the login" in System jobs means the app password is wrong or 2-Step Verification is off. |
 | Nearby places or travel times fail | The public Overpass and OSRM services can be slow or rate-limited. List fallback servers in `OVERPASS_API_URL`, or point the routing URLs at your own instances. |
 
 ## Project status

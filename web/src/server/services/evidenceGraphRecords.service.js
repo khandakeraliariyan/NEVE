@@ -165,7 +165,7 @@ export function maintenanceFlags(maintenanceRequests = []) {
             potentialConflicts.push({
                 type: "maintenance_responsibility_changed",
                 targetId: id,
-                values: [...disputedResponsibility],
+                // No `values`: the pages show those as labelled money amounts. The parties are in the message.
                 message: `Different updates on "${request.title}" name different parties as responsible (${[...disputedResponsibility].join(", ")}).`,
             });
         }
