@@ -1,7 +1,7 @@
 "use client";
 import { LandlordSummary } from "../PublicProfile";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "../../../lib/api";
@@ -25,12 +25,38 @@ const CATEGORIES = ["healthcare", "education", "groceries", "transport", "bankin
 function Lightbox({ images, index, onIndex, onClose, title }) {
     const count = images.length;
     const go = useCallback((step) => onIndex((index + step + count) % count), [index, count, onIndex]);
+    const dialog = useRef(null);
+    const closeButton = useRef(null);
+
+    // Focus moves into the viewer, stays there while it's open, and goes back
+    // to what opened it when it closes.
+    useEffect(() => {
+        const opener = document.activeElement;
+        closeButton.current?.focus();
+        return () => opener?.focus?.();
+    }, []);
 
     useEffect(() => {
         const onKey = (event) => {
             if (event.key === "Escape") onClose();
             else if (event.key === "ArrowRight") go(1);
             else if (event.key === "ArrowLeft") go(-1);
+            else if (event.key === "Tab") {
+                const focusable = [...(dialog.current?.querySelectorAll("button") ?? [])];
+                if (!focusable.length) return;
+                const first = focusable[0];
+                const last = focusable[focusable.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                } else if (!dialog.current.contains(document.activeElement)) {
+                    event.preventDefault();
+                    first.focus();
+                }
+            }
         };
         window.addEventListener("keydown", onKey);
         const overflow = document.body.style.overflow;
@@ -43,12 +69,12 @@ function Lightbox({ images, index, onIndex, onClose, title }) {
 
     const image = images[index];
     return (
-        <div role="dialog" aria-modal="true" aria-label={`Photos of ${title}`} className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white" onClick={onClose}>
+        <div ref={dialog} role="dialog" aria-modal="true" aria-label={`Photos of ${title}`} className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white" onClick={onClose}>
             <div className="flex items-center justify-between p-4 text-sm">
                 <span>
                     {index + 1} / {count}
                 </span>
-                <button type="button" className="rounded-full px-3 py-1.5 hover:bg-white/10" onClick={onClose} aria-label="Close photos">
+                <button ref={closeButton} type="button" className="rounded-full px-3 py-1.5 hover:bg-white/10" onClick={onClose} aria-label="Close photos">
                     ✕ Close
                 </button>
             </div>
