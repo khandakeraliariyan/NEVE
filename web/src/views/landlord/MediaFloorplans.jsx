@@ -8,7 +8,6 @@ import { Button, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader, StatusB
 
 const KINDS = {
     images: { purpose: "property_image", title: "Photos", max: 20, accept: "image/jpeg,image/png,image/webp", limit: "JPEG, PNG or WebP, up to 5 MB each" },
-    videos: { purpose: "property_video", title: "Video tours", max: 5, accept: "video/mp4,video/webm", limit: "MP4 or WebM, up to 50 MB each" },
     floorPlans: { purpose: "floor_plan", title: "Floor plans", max: 5, accept: "application/pdf,image/jpeg,image/png,image/webp", limit: "PDF, JPEG, PNG or WebP, up to 10 MB each" },
 };
 
@@ -101,7 +100,7 @@ export default function MediaFloorplans() {
             </nav>
             <PageHeader
                 title="Media & floor plans"
-                description="Photos, video tours and floor plans renters see on the listing. The first photo is used as the cover."
+                description="Photos and floor plans renters see on the listing. The first photo is used as the cover."
                 actions={<StatusBadge status={property.status} />}
             />
 
@@ -115,7 +114,7 @@ export default function MediaFloorplans() {
                 </div>
             )}
 
-            <div className="mb-6 grid gap-4 sm:grid-cols-3">
+            <div className="mb-6 grid gap-4 sm:grid-cols-2">
                 {Object.entries(KINDS).map(([key, k]) => (
                     <Card key={key} className="py-4">
                         <p className="eyebrow">{k.title}</p>
@@ -174,7 +173,7 @@ export default function MediaFloorplans() {
                                     {media && kind === "images" ? (
                                         <img src={media.url} alt={media.name ?? ""} className="h-full w-full object-cover" />
                                     ) : (
-                                        <span className="text-sm text-muted">{kind === "videos" ? "▶ Video" : kind === "floorPlans" ? "Floor plan" : "Photo"}</span>
+                                        <span className="text-sm text-muted">{kind === "floorPlans" ? "Floor plan" : "Photo"}</span>
                                     )}
                                     {kind === "images" && index === 0 && (
                                         <span className="absolute left-2 top-2 rounded-full bg-forest px-2.5 py-0.5 text-xs font-semibold text-white">Cover</span>

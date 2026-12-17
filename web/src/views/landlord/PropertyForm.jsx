@@ -470,7 +470,7 @@ export default function PropertyForm() {
                             <div className="grid gap-3 md:grid-cols-2">
                                 <Link href={`/listings/${property._id}/media`} className="rounded-xl border border-line p-4 hover:border-moss">
                                     <p className="font-semibold">Media & floor plans</p>
-                                    <p className="text-xs text-muted">Up to 20 photos, 5 videos, 5 floor plans</p>
+                                    <p className="text-xs text-muted">Up to 20 photos and 5 floor plans</p>
                                 </Link>
                                 <Link href={`/listings/${property._id}/claims`} className="rounded-xl border border-line p-4 hover:border-moss">
                                     <p className="font-semibold">Claims & evidence</p>
