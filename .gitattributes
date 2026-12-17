@@ -1,0 +1,12 @@
+# Keep LF line endings in the repo and in working copies on every OS,
+# so Windows checkouts don't warn about or rewrite line endings.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
