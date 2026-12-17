@@ -44,6 +44,17 @@ function useLiveRefresh(refresh) {
     }, []);
 }
 
+// The landlord list is paginated (100 a page); gather every page so older
+// inquiries aren't cut off. Capped so a runaway count can't loop forever.
+async function loadAllLandlordInquiries() {
+    const first = await api.get("/inquiries/landlord", { page: 1, limit: 100 });
+    const pages = Math.min(first.pagination?.totalPages ?? 1, 20);
+    const rest = await Promise.all(
+        Array.from({ length: Math.max(0, pages - 1) }, (_, i) => api.get("/inquiries/landlord", { page: i + 2, limit: 100 }))
+    );
+    return { ...first, data: [...(first.data ?? []), ...rest.flatMap((page) => page.data ?? [])] };
+}
+
 // "Today", "Yesterday" or a date, for the separators between days in a thread.
 function dayLabel(value) {
     const d = new Date(value);
@@ -316,7 +327,7 @@ export default function Inquiries() {
     const [search, setSearch] = useState("");
 
     const list = useApi(
-        () => (isLandlord ? api.get("/inquiries/landlord", { page: 1, limit: 100 }) : api.get("/inquiries/mine")),
+        () => (isLandlord ? loadAllLandlordInquiries() : api.get("/inquiries/mine")),
         [isLandlord]
     );
     const inquiries = list.data?.data ?? list.data?.inquiries ?? [];
@@ -335,7 +346,7 @@ export default function Inquiries() {
     // New inquiries and status changes show up without reloading.
     useLiveRefresh(async () => {
         try {
-            const fresh = await (isLandlord ? api.get("/inquiries/landlord", { page: 1, limit: 100 }) : api.get("/inquiries/mine"));
+            const fresh = await (isLandlord ? loadAllLandlordInquiries() : api.get("/inquiries/mine"));
             list.setData(fresh);
         } catch {
             // The next check will try again.
