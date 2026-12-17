@@ -345,6 +345,12 @@ export default function PropertyDetails() {
         api.post(`/users/me/recently-viewed/${id}`).catch(() => {});
     }, [isRenter, id, detail.data]);
 
+    // The page loads after arriving, so a #contact link (e.g. "Request viewing" from favorites) is scrolled to here.
+    useEffect(() => {
+        if (!detail.data || window.location.hash !== "#contact") return;
+        requestAnimationFrame(() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    }, [detail.data, isRenter]);
+
     if (detail.loading) return <div className="mx-auto max-w-7xl px-4 md:px-8"><Loading text="Loading property…" /></div>;
     if (detail.error?.status === 404 || detail.error?.status === 400) return <NotFound />;
     if (detail.error) return <div className="mx-auto max-w-7xl px-4 py-8 md:px-8"><ErrorBox error={detail.error} onRetry={detail.reload} /></div>;
