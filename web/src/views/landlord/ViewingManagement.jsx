@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api } from "../../lib/api";
 import { dateTime, money, relativeTime } from "../../lib/format";
 import { useApi } from "../../hooks/useApi";
+import { downloadViewingEvent, isPast, relativeDay } from "../../lib/viewingTime";
 import { Button, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader, Pagination, StatusBadge } from "../../components/ui";
 import ViewingActions, { ViewingChangeNote, isUpcoming } from "../../components/ViewingActions";
 
@@ -58,12 +59,13 @@ function RespondPanel({ viewing, onDone }) {
     const [error, setError] = useState(null);
 
     async function respond(status) {
+        if (status === "declined" && !window.confirm("Decline this viewing request? The renter will be told.")) return;
         setBusy(true);
         setError(null);
         try {
             await api.patch(`/viewings/${viewing._id}/respond`, { status, landlordResponse: note.trim() });
             setNote("");
-            onDone();
+            onDone(status === "confirmed" ? "Viewing confirmed. The renter has been told." : "Viewing declined. The renter has been told.");
         } catch (err) {
             setError(err);
         } finally {
@@ -99,6 +101,7 @@ export default function ViewingManagement() {
     const [propertyFilter, setPropertyFilter] = useState("");
     const [selectedId, setSelectedId] = useState(null);
     const [notice, setNotice] = useState(null);
+    const detail = useRef(null);
     const viewings = useApi(() => api.get("/viewings/landlord", { status, page, limit: PAGE_SIZE }), [status, page]);
 
     const list = viewings.data?.data ?? [];
@@ -111,6 +114,14 @@ export default function ViewingManagement() {
     function changed(message) {
         setNotice(message);
         viewings.reload();
+    }
+
+    // On phones the details sit below the list, so bring them into view.
+    function choose(id) {
+        setSelectedId(id);
+        if (window.matchMedia("(max-width: 1023px)").matches) {
+            requestAnimationFrame(() => detail.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        }
     }
 
     return (
@@ -162,7 +173,7 @@ export default function ViewingManagement() {
                             <button
                                 key={v._id}
                                 type="button"
-                                onClick={() => setSelectedId(v._id)}
+                                onClick={() => choose(v._id)}
                                 className={`block w-full rounded-2xl border-l-4 bg-panel p-5 text-left shadow-sm transition ${
                                     selected?._id === v._id ? "border-forest ring-1 ring-forest/30" : v.status === "requested" ? "border-amber-ink/60" : "border-line"
                                 }`}
@@ -173,8 +184,18 @@ export default function ViewingManagement() {
                                 </div>
                                 <p className="mt-1 text-sm text-muted">
                                     {dateTime(v.requestedDate)}
+                                    <span
+                                        className={`ml-2 rounded-full px-2 py-0.5 text-xs font-medium ${
+                                            isPast(v.requestedDate) ? "bg-black/5 text-muted" : "bg-forest text-white"
+                                        }`}
+                                    >
+                                        {relativeDay(v.requestedDate)}
+                                    </span>
                                     {v.property?.address?.area ? ` · ${v.property.address.area}` : ""}
                                 </p>
+                                {v.status === "requested" && isPast(v.requestedDate) && (
+                                    <p className="mt-1 text-xs text-amber-ink">The requested time has passed without an answer.</p>
+                                )}
                                 <div className="mt-3 flex items-center gap-3 rounded-xl bg-mist p-3">
                                     <span className="flex h-9 w-9 items-center justify-center rounded-full bg-forest text-xs text-white">{initials(v.renter?.displayName)}</span>
                                     <div className="text-sm">
@@ -189,7 +210,7 @@ export default function ViewingManagement() {
                     <Pagination page={page} totalPages={viewings.data?.pagination?.totalPages} onChange={setPage} />
                 </section>
 
-                <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+                <aside ref={detail} className="scroll-mt-24 space-y-4 lg:sticky lg:top-24 lg:self-start">
                     {selected && (
                         <Card className="space-y-4">
                             <div className="flex items-center justify-between">
@@ -221,7 +242,16 @@ export default function ViewingManagement() {
                                 </div>
                             )}
                             <ViewingChangeNote viewing={selected} />
-                            {selected.status === "requested" && <RespondPanel viewing={selected} onDone={() => changed("Response sent to the renter.")} />}
+                            {selected.status === "confirmed" && !isPast(selected.requestedDate) && (
+                                <button
+                                    type="button"
+                                    className="w-full rounded-full border border-line px-4 py-2 text-sm font-medium hover:border-moss"
+                                    onClick={() => downloadViewingEvent(selected, { withWhom: selected.renter?.displayName })}
+                                >
+                                    Add to calendar
+                                </button>
+                            )}
+                            {selected.status === "requested" && <RespondPanel viewing={selected} onDone={changed} />}
                             <ViewingActions key={selected._id} viewing={selected} side="landlord" onChanged={changed} />
                             {selected.status === "confirmed" && !isUpcoming(selected) && <CompletePanel viewing={selected} onDone={changed} />}
                             {["declined", "cancelled", "completed"].includes(selected.status) && (
