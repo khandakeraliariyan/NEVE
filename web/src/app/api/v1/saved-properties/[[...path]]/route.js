@@ -11,7 +11,7 @@ import {
 import { authenticateUser } from "../../../../../server/middleware/auth.middleware.js";
 import { allowRoles } from "../../../../../server/middleware/role.middleware.js";
 import { validateRequest } from "../../../../../server/middleware/validateRequest.js";
-import { paginationRequestSchema } from "../../../../../server/validators/common.validator.js";
+import { savedPropertiesRequestSchema } from "../../../../../server/validators/common.validator.js";
 import { apiRoutes } from "../../../../../server/http/route.js";
 
 const router = Router();
@@ -20,7 +20,7 @@ router.use(authenticateUser, allowRoles("renter"));
 
 router.get(
   "/",
-  validateRequest(paginationRequestSchema),
+  validateRequest(savedPropertiesRequestSchema),
   getSavedProperties
 );
 router.get("/ids", getSavedPropertyIds);
