@@ -9,8 +9,27 @@ import { useApi } from "../../hooks/useApi";
 import { useAuth } from "../../context/AuthContext";
 import { Button, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader, Pagination, Stat, StatusBadge } from "../../components/ui";
 import NewAgreementForm from "./NewAgreementForm";
+import { relativeDay } from "../../lib/viewingTime";
 
 const PAGE_SIZE = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// What a new user does here, in order. Shown until they have an agreement.
+const GETTING_STARTED = [
+    ["Create the agreement", "Start from your inquiry with the other party, so both of you are on it."],
+    ["Upload the signed document", "A file or a scan, in English or Bangla. Only the two parties can open it."],
+    ["Run the risk check", "ContractMind flags ambiguous, missing, one-sided or contradictory terms, quoting each clause."],
+    ["Keep the record", "Log payments, obligations, maintenance and move-in condition as the tenancy goes on."],
+];
+
+// "Overdue", "Due soon" (within a week) or nothing, for an open obligation.
+function dueState(dueAt, now) {
+    if (!dueAt) return null;
+    const ms = new Date(dueAt).getTime() - now;
+    if (ms < 0) return "overdue";
+    if (ms < 7 * DAY_MS) return "soon";
+    return null;
+}
 
 export default function TenancyDashboard() {
     const { role, profile } = useAuth();
@@ -28,6 +47,8 @@ export default function TenancyDashboard() {
         (a.obligations ?? []).filter((o) => o.status === "open").map((o) => ({ ...o, agreement: a }))
     );
     const upcoming = [...openObligations].sort((x, y) => new Date(x.dueAt ?? 8.64e15) - new Date(y.dueAt ?? 8.64e15)).slice(0, 6);
+    const [now] = useState(() => Date.now());
+    const overdue = openObligations.filter((o) => dueState(o.dueAt, now) === "overdue").length;
     const disputed = list.filter((a) => a.status === "disputed").length;
     const paymentsTotal = list.reduce((sum, a) => sum + (a.payments ?? []).filter((p) => p.status === "recorded").reduce((s, p) => s + p.amountBdt, 0), 0);
     const otherParty = (a) => (String(a.renter?._id) === String(profile?._id) ? a.landlord : a.renter);
@@ -62,7 +83,11 @@ export default function TenancyDashboard() {
 
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat label="Agreements" value={agreements.loading ? "…" : agreements.data?.pagination?.total ?? 0} hint={`${disputed} disputed on this page`} />
-                <Stat label="Open obligations" value={agreements.loading ? "…" : openObligations.length} hint="Across agreements on this page" />
+                <Stat
+                    label="Open obligations"
+                    value={agreements.loading ? "…" : openObligations.length}
+                    hint={overdue ? `${overdue} overdue · on this page` : "Across agreements on this page"}
+                />
                 <Stat label="Payments recorded" value={agreements.loading ? "…" : money(paymentsTotal)} hint="Entered by users, not verified" />
                 <Stat
                     label="Maintenance requests"
@@ -80,6 +105,29 @@ export default function TenancyDashboard() {
                         <Empty title="No agreements yet" action={canCreate && <Button onClick={() => setCreating(true)}>Create an agreement</Button>}>
                             {canCreate ? "Start from an inquiry with the other party and upload the signed document." : "Agreements shared with you will appear here."}
                         </Empty>
+                    )}
+                    {!agreements.loading && !agreements.error && list.length === 0 && canCreate && (
+                        <Card className="mt-4">
+                            <p className="eyebrow mb-3">How it works</p>
+                            <ol className="grid gap-4 sm:grid-cols-2">
+                                {GETTING_STARTED.map(([title, text], i) => (
+                                    <li key={title} className="flex gap-3">
+                                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-sage text-xs font-semibold text-forest">{i + 1}</span>
+                                        <span className="text-sm">
+                                            <span className="block font-semibold">{title}</span>
+                                            <span className="text-muted">{text}</span>
+                                        </span>
+                                    </li>
+                                ))}
+                            </ol>
+                            <p className="mt-4 text-xs text-muted">
+                                Have a question about rent, advances or repairs first?{" "}
+                                <Link href="/copilot" className="text-forest underline">
+                                    Ask Legal Copilot
+                                </Link>
+                                .
+                            </p>
+                        </Card>
                     )}
                     <div className="space-y-4">
                         {list.map((a) => {
@@ -126,11 +174,18 @@ export default function TenancyDashboard() {
                         <h2 className="mb-3 text-lg">Upcoming obligations</h2>
                         {upcoming.length === 0 && <p className="text-sm text-muted">No open obligations.</p>}
                         <ol className="space-y-3">
-                            {upcoming.map((o) => (
+                            {upcoming.map((o) => {
+                                const state = dueState(o.dueAt, now);
+                                return (
                                 <li key={o._id} className="flex gap-3 text-sm">
-                                    <span className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full bg-forest" />
+                                    <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${state === "overdue" ? "bg-rose-ink" : state === "soon" ? "bg-amber-ink" : "bg-forest"}`} />
                                     <div>
                                         <p className="font-semibold">{o.description}</p>
+                                        {state && (
+                                            <p className={`text-xs font-semibold ${state === "overdue" ? "text-rose-ink" : "text-amber-ink"}`}>
+                                                {state === "overdue" ? `Overdue, was due ${relativeDay(o.dueAt, now)}` : `Due ${relativeDay(o.dueAt, now)}`}
+                                            </p>
+                                        )}
                                         <p className="text-xs text-muted">
                                             {o.dueAt ? `Due ${date(o.dueAt)}` : "No due date"} · {label(o.responsibleParty)}
                                             {o.amountBdt !== null && o.amountBdt !== undefined ? ` · ${money(o.amountBdt)}` : ""}
@@ -140,7 +195,8 @@ export default function TenancyDashboard() {
                                         </Link>
                                     </div>
                                 </li>
-                            ))}
+                                );
+                            })}
                         </ol>
                     </Card>
 
