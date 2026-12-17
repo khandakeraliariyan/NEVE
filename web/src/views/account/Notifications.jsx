@@ -29,7 +29,13 @@ function NotificationItem({ n, role, onRead }) {
             <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                     {!n.isRead && <span className="h-2 w-2 rounded-full bg-taupe" aria-label="Unread" />}
-                    <p className="font-semibold text-ink">{n.title}</p>
+                    {href ? (
+                        <Link href={href} onClick={() => !n.isRead && onRead(n)} className="font-semibold text-ink hover:text-forest hover:underline">
+                            {n.title}
+                        </Link>
+                    ) : (
+                        <p className="font-semibold text-ink">{n.title}</p>
+                    )}
                     <Badge tone="gray">{label(n.type)}</Badge>
                 </div>
                 {n.message && <p className="mt-1 text-sm text-muted">{n.message}</p>}
@@ -52,6 +58,17 @@ function NotificationItem({ n, role, onRead }) {
             </div>
         </li>
     );
+}
+
+// "Today", "Yesterday", "Earlier this week" or "Older", for grouping the inbox.
+function dayGroup(value, now) {
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    const t = new Date(value).getTime();
+    if (t >= start.getTime()) return "Today";
+    if (t >= start.getTime() - 24 * 60 * 60 * 1000) return "Yesterday";
+    if (t >= start.getTime() - 6 * 24 * 60 * 60 * 1000) return "Earlier this week";
+    return "Older";
 }
 
 const CHANNELS = [
@@ -144,7 +161,8 @@ function Preferences() {
             <Card className="overflow-x-auto">
                 <h2 className="mb-1 text-xl">Event types</h2>
                 <p className="mb-4 text-sm text-muted">
-                    Untick "Email" to stop emails for one kind of update; untick "Any" to stop email for it. Everything still appears in this inbox.
+                    Untick &quot;Email&quot; to stop emails for one kind of update. Untick &quot;Any&quot; to stop it reaching you anywhere outside this inbox, the
+                    daily digest included. Everything still appears here.
                 </p>
                 <table className="w-full min-w-[420px] text-sm">
                     <thead>
@@ -206,6 +224,14 @@ export default function Notifications() {
         [tab, page]
     );
     const items = list.data?.data ?? [];
+    const [now] = useState(() => Date.now());
+    const groups = items.reduce((acc, n) => {
+        const name = dayGroup(n.createdAt, now);
+        const last = acc[acc.length - 1];
+        if (last?.name === name) last.items.push(n);
+        else acc.push({ name, items: [n] });
+        return acc;
+    }, []);
     const unread = list.data?.unreadCount ?? 0;
 
     async function markRead(n) {
@@ -265,15 +291,20 @@ export default function Notifications() {
                             We'll let you know here when something needs your attention.
                         </Empty>
                     )}
-                    {items.length > 0 && (
-                        <Card className="overflow-hidden p-0">
-                            <ul className="divide-y divide-line">
-                                {items.map((n) => (
-                                    <NotificationItem key={n._id} n={n} role={role} onRead={markRead} />
-                                ))}
-                            </ul>
-                        </Card>
-                    )}
+                    <div className="space-y-6">
+                        {groups.map((group) => (
+                            <section key={group.name}>
+                                <p className="eyebrow mb-2">{group.name}</p>
+                                <Card className="overflow-hidden p-0">
+                                    <ul className="divide-y divide-line">
+                                        {group.items.map((n) => (
+                                            <NotificationItem key={n._id} n={n} role={role} onRead={markRead} />
+                                        ))}
+                                    </ul>
+                                </Card>
+                            </section>
+                        ))}
+                    </div>
                     <Pagination page={page} totalPages={list.data?.pagination?.totalPages} onChange={setPage} />
                     <Disclaimer className="mt-6" title="About email">
                         Neve retries emails for a while if they fail. A delivery failure never stops the notification from appearing here.
