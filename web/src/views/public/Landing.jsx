@@ -147,7 +147,7 @@ const STEPS = [
     },
 ];
 
-const IMG = (n) => `/images/landing/home-${n}.png`;
+const IMG = (n) => `/images/landing/home-${n}.webp`;
 
 // Full-bleed background photo with an optional dark gradient for legible text.
 function Photo({ n, alt = "", priority = false, sizes = "100vw", overlay = "", className = "" }) {
