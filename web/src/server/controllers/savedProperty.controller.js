@@ -89,6 +89,24 @@ export const unsaveProperty = async (req, res) => {
     }
 };
 
+// Every listing ID the renter has saved, so heart icons are right on any page.
+// IDs only; the list itself stays paginated.
+const MAX_SAVED_IDS = 5000;
+
+export const getSavedPropertyIds = async (req, res) => {
+    try {
+        const entries = await SavedProperty.find({ renter: getUserId(req) })
+            .sort({ createdAt: -1 })
+            .limit(MAX_SAVED_IDS)
+            .select("property")
+            .lean();
+        return res.json({ ids: entries.map((entry) => String(entry.property)) });
+    } catch (error) {
+        console.error("Get saved property ids error:", error);
+        return res.status(500).json({ message: "Could not retrieve saved properties." });
+    }
+};
+
 export const getSavedProperties = async (req, res) => {
     try {
         const { page, limit, skip } = getPagination(req.validated.query);
