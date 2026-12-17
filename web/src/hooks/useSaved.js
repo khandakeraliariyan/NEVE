@@ -23,7 +23,9 @@ export function useSaved() {
     const toggle = useCallback(
         async (property) => {
             if (status !== "ready") {
-                router.push("/sign-in");
+                // Come back to the same page, filters included, after signing in.
+                const here = `${window.location.pathname}${window.location.search}`;
+                router.push(`/sign-in?next=${encodeURIComponent(here)}`);
                 return;
             }
             if (!isRenter) {
