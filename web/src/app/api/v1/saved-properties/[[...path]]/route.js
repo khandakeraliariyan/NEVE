@@ -5,6 +5,7 @@ import {
   saveProperty,
   unsaveProperty,
   getSavedProperties,
+  getSavedPropertyIds,
 } from "../../../../../server/controllers/savedProperty.controller.js";
 
 import { authenticateUser } from "../../../../../server/middleware/auth.middleware.js";
@@ -22,6 +23,7 @@ router.get(
   validateRequest(paginationRequestSchema),
   getSavedProperties
 );
+router.get("/ids", getSavedPropertyIds);
 router.post("/:propertyId", saveProperty);
 router.delete("/:propertyId", unsaveProperty);
 

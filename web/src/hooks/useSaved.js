@@ -15,8 +15,8 @@ export function useSaved() {
 
     useEffect(() => {
         if (!isRenter) return;
-        api.get("/saved-properties", { page: 1, limit: 50 })
-            .then((payload) => setSavedIds(new Set((payload.results ?? []).map((entry) => entry.property?._id))))
+        api.get("/saved-properties/ids")
+            .then((payload) => setSavedIds(new Set(payload.ids ?? [])))
             .catch(() => {});
     }, [isRenter]);
 
