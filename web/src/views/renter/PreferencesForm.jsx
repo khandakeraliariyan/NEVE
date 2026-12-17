@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { api } from "../../lib/api";
 import { label } from "../../lib/format";
 import PinPicker from "../../components/PinPicker";
 import { Button, ErrorBox, Field } from "../../components/ui";
@@ -32,6 +33,26 @@ export default function PreferencesForm({ initial, onSave, onCancel }) {
         commuteMode: initial.commute?.mode ?? "driving",
     }));
     const [busy, setBusy] = useState(false);
+    // Place search for the commute pin: moves the map there, then a click fine-tunes it.
+    const [place, setPlace] = useState({ query: "", status: "idle", message: "", focusKey: 0 });
+
+    async function findPlace() {
+        const query = place.query.trim();
+        if (!query) return;
+        setPlace((p) => ({ ...p, status: "busy", message: "Finding it on the map…" }));
+        try {
+            const { data: hit } = await api.get("/geocode", { area: query });
+            setForm((f) => ({
+                ...f,
+                commutePin: { latitude: hit.latitude, longitude: hit.longitude },
+                commuteLabel: f.commuteLabel.trim() ? f.commuteLabel : query.slice(0, 100),
+            }));
+            const where = [hit.area, hit.city].filter(Boolean).join(", ") || query;
+            setPlace((p) => ({ ...p, status: "done", focusKey: p.focusKey + 1, message: `Pin moved to ${where}. Click the map to set the exact spot.` }));
+        } catch (err) {
+            setPlace((p) => ({ ...p, status: "error", message: err?.message || "Couldn't find that place. Click the map instead." }));
+        }
+    }
     const [error, setError] = useState(null);
 
     const toggle = (key, value) =>
@@ -136,9 +157,38 @@ export default function PreferencesForm({ initial, onSave, onCancel }) {
             <div>
                 <p className="mb-1 font-semibold">Commute destination</p>
                 <p className="mb-2 text-xs text-muted">
-                    Click the map to pin your workplace, campus or another place you travel to often. Listings are scored on straight-line distance to it.
+                    Search for or click the map to pin your workplace, campus or another place you travel to often. Listings are scored on straight-line distance to it.
                 </p>
-                <PinPicker value={form.commutePin} onChange={(pin) => setForm((f) => ({ ...f, commutePin: pin }))} className="h-64" />
+                <div className="mb-2 flex gap-2">
+                    <input
+                        className="field"
+                        maxLength={120}
+                        placeholder="Search a place, e.g. Motijheel, Dhaka"
+                        aria-label="Search for your commute destination"
+                        value={place.query}
+                        onChange={(e) => setPlace((p) => ({ ...p, query: e.target.value }))}
+                        onKeyDown={(e) => {
+                            if (e.key !== "Enter") return;
+                            e.preventDefault();
+                            findPlace();
+                        }}
+                    />
+                    <Button type="button" variant="secondary" onClick={findPlace} disabled={place.status === "busy" || !place.query.trim()}>
+                        {place.status === "busy" ? "Finding…" : "Find"}
+                    </Button>
+                </div>
+                <PinPicker
+                    value={form.commutePin}
+                    onChange={(pin) => setForm((f) => ({ ...f, commutePin: pin }))}
+                    className="h-64"
+                    focusKey={place.focusKey}
+                    focusZoom={15}
+                />
+                {place.message && (
+                    <p role="status" className={`mt-2 text-xs ${place.status === "error" ? "text-rose-ink" : "text-forest"}`}>
+                        {place.message}
+                    </p>
+                )}
                 {form.commutePin ? (
                     <>
                         <p className="mt-2 text-xs text-muted">
