@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api } from "../../lib/api";
 import { date, dateTime, label, money } from "../../lib/format";
 import { useApi } from "../../hooks/useApi";
+import { useAuth } from "../../context/AuthContext";
 import { PropertyImage } from "../../components/PropertyCard";
 import { ButtonLink, Card, Empty, ErrorBox, Loading, PageHeader, StatusBadge, Tabs } from "../../components/ui";
 
@@ -29,6 +30,47 @@ function StatCard({ title, value, caption, to }) {
         </Link>
     ) : (
         <div className="flex flex-col gap-2 rounded-2xl border border-line bg-panel p-5 shadow-sm">{body}</div>
+    );
+}
+
+const PRESETS = [
+    { days: 7, label: "7 days" },
+    { days: 30, label: "30 days" },
+    { days: 90, label: "90 days" },
+];
+
+// A local YYYY-MM-DD string, as a date input expects.
+function isoDay(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function lastDays(days) {
+    const to = new Date();
+    const from = new Date();
+    from.setDate(from.getDate() - (days - 1));
+    return { from: isoDay(from), to: isoDay(to) };
+}
+
+// The few things that need the landlord now, each linking to where it's handled.
+function AttentionStrip({ items, loading }) {
+    const open = items.filter((item) => item.count > 0);
+    if (loading) return null;
+    return (
+        <div data-reveal="up" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-5 py-4 text-sm">
+            <span className="mr-2 font-semibold">Needs your attention</span>
+            {open.length === 0 && <span className="text-muted">You&apos;re all caught up.</span>}
+            {open.map((item) => (
+                <Link
+                    key={item.label}
+                    href={item.to}
+                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 transition hover:opacity-80 ${
+                        item.urgent ? "bg-rose-ink/10 text-rose-ink" : "bg-sage text-forest"
+                    }`}
+                >
+                    <strong>{item.count}</strong> {item.label} →
+                </Link>
+            ))}
+        </div>
     );
 }
 
@@ -70,6 +112,14 @@ export default function LandlordDashboard() {
     const [status, setStatus] = useState("");
     const [range, setRange] = useState({ from: "", to: "" });
     const [appliedRange, setAppliedRange] = useState({ from: "", to: "" });
+    const { profile } = useAuth();
+    const firstName = profile?.displayName?.trim().split(/\s+/)[0];
+
+    function applyPreset(days) {
+        const next = lastDays(days);
+        setRange(next);
+        setAppliedRange(next);
+    }
 
     const listings = useApi(() => api.get("/landlord/dashboard/properties", { status, page: 1, limit: 10 }), [status]);
     const performance = useApi(
@@ -88,15 +138,26 @@ export default function LandlordDashboard() {
     const perfById = Object.fromEntries((performance.data?.properties ?? []).map((p) => [String(p.propertyId), p]));
     const properties = listings.data?.properties ?? [];
     const requested = viewings.data?.data ?? [];
+    const perfRows = performance.data?.properties ?? [];
+    const withInquiries = perfRows.filter((p) => p.inquiries > 0).sort((a, b) => b.inquiries - a.inquiries);
+    const responsiveness = performance.data?.responsiveness;
+    const pendingCount = pendingInquiries.data?.pagination?.total ?? 0;
+    const attention = [
+        { label: pendingCount === 1 ? "inquiry to answer" : "inquiries to answer", count: pendingCount, to: "/inquiries", urgent: responsiveness?.overdue > 0 },
+        { label: "viewing requests to confirm", count: viewings.data?.pagination?.total ?? 0, to: "/listings/viewings" },
+        { label: stats?.draft === 1 ? "draft to publish" : "drafts to publish", count: stats?.draft ?? 0, to: "/listings" },
+    ];
 
     return (
         <div>
             <PageHeader
                 eyebrow="Portfolio overview"
-                title="Portfolio & tenancy operations"
+                title={firstName ? `Welcome back, ${firstName}` : "Portfolio & tenancy operations"}
                 description="Your listings, renter demand and viewing requests."
                 actions={<ButtonLink to="/listings/new">+ Create listing</ButtonLink>}
             />
+
+            <AttentionStrip items={attention} loading={pendingInquiries.loading || viewings.loading || listings.loading} />
 
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatCard
@@ -109,14 +170,31 @@ export default function LandlordDashboard() {
                 <StatCard
                     title="Inquiries"
                     value={performance.loading ? "…" : totals?.inquiries ?? 0}
-                    caption={`${pendingInquiries.data?.pagination?.total ?? 0} awaiting your response`}
+                    caption={`${pendingCount} awaiting your response`}
                     to="/inquiries"
                 />
                 <StatCard title="Viewing requests" value={viewings.loading ? "…" : viewings.data?.pagination?.total ?? 0} caption="Waiting to be confirmed or declined" to="/listings/viewings" />
             </div>
 
             <Card className="mb-6 flex flex-wrap items-end gap-3 py-3 text-sm">
-                <span className="mr-auto font-semibold">Performance period</span>
+                <div className="mr-auto flex flex-wrap items-center gap-2">
+                    <span className="mr-1 font-semibold">Performance period</span>
+                    {PRESETS.map((preset) => {
+                        const r = lastDays(preset.days);
+                        const active = appliedRange.from === r.from && appliedRange.to === r.to;
+                        return (
+                            <button
+                                key={preset.days}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => applyPreset(preset.days)}
+                                className={`rounded-full border px-3 py-1 text-xs transition ${active ? "border-forest bg-forest text-white" : "border-line text-muted hover:border-forest hover:text-ink"}`}
+                            >
+                                {preset.label}
+                            </button>
+                        );
+                    })}
+                </div>
                 <label>
                     <span className="eyebrow block">From</span>
                     <input type="date" className="field py-1.5" value={range.from} onChange={(e) => setRange({ ...range, from: e.target.value })} />
@@ -147,7 +225,7 @@ export default function LandlordDashboard() {
                 )}
             </Card>
             <ErrorBox error={performance.error} onRetry={performance.reload} />
-            {performance.data?.responsiveness && <ResponsivenessCard data={performance.data.responsiveness} />}
+            {responsiveness && <ResponsivenessCard data={responsiveness} />}
 
             <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
                 <section>
@@ -183,7 +261,7 @@ export default function LandlordDashboard() {
                                             {money(property.pricing?.monthlyRent)}
                                             <span className="text-sm font-normal text-muted"> /month</span>
                                         </p>
-                                        <div className="grid grid-cols-3 gap-2 rounded-xl bg-mist p-3 text-xs">
+                                        <div className="grid grid-cols-2 gap-2 rounded-xl bg-mist p-3 text-xs sm:grid-cols-4">
                                             <div>
                                                 <p className="eyebrow">Views</p>
                                                 <p className="text-base font-semibold">{perf?.views ?? 0}</p>
@@ -195,6 +273,10 @@ export default function LandlordDashboard() {
                                             <div>
                                                 <p className="eyebrow">Inquiries</p>
                                                 <p className="text-base font-semibold">{perf?.inquiries ?? 0}</p>
+                                            </div>
+                                            <div title="Inquiries per listing view in the selected period">
+                                                <p className="eyebrow">Inquiry rate</p>
+                                                <p className="text-base font-semibold">{perf?.views ? `${Math.round((perf.inquiries / perf.views) * 100)}%` : "—"}</p>
                                             </div>
                                         </div>
                                         <div className="flex flex-wrap gap-2 text-sm">
@@ -226,10 +308,12 @@ export default function LandlordDashboard() {
                         {!viewings.loading && requested.length === 0 && <p className="text-sm text-muted">No viewing requests waiting.</p>}
                         <ul className="space-y-3">
                             {requested.map((v) => (
-                                <li key={v._id} className="rounded-xl bg-mist p-3 text-sm">
-                                    <p className="text-xs font-semibold text-forest">{dateTime(v.requestedDate)}</p>
-                                    <p className="font-semibold">{v.renter?.displayName ?? "Renter"}</p>
-                                    <p className="text-xs text-muted">{v.property?.title}</p>
+                                <li key={v._id}>
+                                    <Link href="/listings/viewings" className="block rounded-xl bg-mist p-3 text-sm transition hover:bg-sage">
+                                        <p className="text-xs font-semibold text-forest">{dateTime(v.requestedDate)}</p>
+                                        <p className="font-semibold">{v.renter?.displayName ?? "Renter"}</p>
+                                        <p className="truncate text-xs text-muted">{v.property?.title}</p>
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
@@ -240,19 +324,19 @@ export default function LandlordDashboard() {
 
                     <Card>
                         <h2 className="mb-3 text-lg">Inquiries by listing</h2>
-                        {(performance.data?.properties ?? []).filter((p) => p.inquiries > 0).length === 0 && (
-                            <p className="text-sm text-muted">No inquiries in this period.</p>
-                        )}
-                        <ul className="space-y-2 text-sm">
-                            {(performance.data?.properties ?? [])
-                                .filter((p) => p.inquiries > 0)
-                                .sort((a, b) => b.inquiries - a.inquiries)
-                                .slice(0, 6)
-                                .map((p) => (
+                        {performance.loading && <Loading />}
+                        {!performance.loading && withInquiries.length === 0 && <p className="text-sm text-muted">No inquiries in this period.</p>}
+                        <ul className="space-y-3 text-sm">
+                            {withInquiries.slice(0, 6).map((p) => {
+                                const share = Math.round((p.inquiries / withInquiries[0].inquiries) * 100);
+                                return (
                                     <li key={p.propertyId}>
-                                        <div className="flex justify-between">
-                                            <span>{p.title}</span>
+                                        <div className="flex justify-between gap-3">
+                                            <span className="truncate">{p.title}</span>
                                             <strong>{p.inquiries}</strong>
+                                        </div>
+                                        <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-mist" aria-hidden="true">
+                                            <div className="h-full rounded-full bg-forest" style={{ width: `${share}%` }} />
                                         </div>
                                         <p className="text-xs text-muted">
                                             {Object.entries(p.inquiriesByStatus)
@@ -260,7 +344,8 @@ export default function LandlordDashboard() {
                                                 .join(" · ")}
                                         </p>
                                     </li>
-                                ))}
+                                );
+                            })}
                         </ul>
                     </Card>
 
