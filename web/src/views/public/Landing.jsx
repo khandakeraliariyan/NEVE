@@ -119,6 +119,40 @@ const FAQS = [
     ],
 ];
 
+// The path from a signed agreement to a documented tenancy, as the app actually works.
+const STEPS = [
+    {
+        title: "Upload your agreement",
+        text: "Add the tenancy agreement as a file or a scan, in English or Bangla. It stays private to you and the people you share it with.",
+        to: "/agreements",
+        cta: "Open agreements",
+    },
+    {
+        title: "Review what's flagged",
+        text: "ContractMind lists ambiguous, missing, one-sided or contradictory terms, each quoting the clause it came from.",
+        to: "/agreements",
+        cta: "See a risk check",
+    },
+    {
+        title: "Ask, with citations",
+        text: "Put follow-up questions to Legal Copilot. Answers cite the sections of the law they rely on, so you can read them yourself.",
+        to: "/copilot",
+        cta: "Ask Legal Copilot",
+    },
+    {
+        title: "Keep the record",
+        text: "Log payments, move-in condition, photos and repairs. Risk Sentinel surfaces what needs attention, with the reason why.",
+        to: "/risk-sentinel",
+        cta: "Open Risk Sentinel",
+    },
+];
+
+const SOURCES = [
+    ["Premises Rent Control Act, 1991", "Legal Copilot"],
+    ["Transfer of Property Act, 1882 · Ch. V", "Leases"],
+    ["OpenStreetMap", "Neighborhood data"],
+];
+
 const IMG = (n) => `/images/landing/home-${n}.png`;
 
 // Full-bleed background photo with an optional dark gradient for legible text.
@@ -185,7 +219,7 @@ export default function Landing() {
                                 <Link href="/copilot" className="inline-flex rounded-full bg-white px-6 py-3 text-sm font-medium text-night hover:bg-canvas">
                                     <RollText>Ask Legal Copilot →</RollText>
                                 </Link>
-                                <a href="#legal-ai" className="inline-flex rounded-full border border-white/30 px-6 py-3 text-sm font-medium text-white hover:bg-white/10">
+                                <a href="#how-it-works" className="inline-flex rounded-full border border-white/30 px-6 py-3 text-sm font-medium text-white hover:bg-white/10">
                                     See how it works
                                 </a>
                             </div>
@@ -250,6 +284,21 @@ export default function Landing() {
                 </div>
             </section>
 
+            {/* Sources: what Neve's answers and data are built on */}
+            <section className="mx-auto max-w-7xl px-4 pt-10 md:px-8">
+                <div data-reveal="up" className="flex flex-col gap-4 border-b border-line pb-8 md:flex-row md:items-center md:justify-between">
+                    <p className="text-xs uppercase tracking-widest text-muted">Built on reviewed sources</p>
+                    <ul className="flex flex-wrap gap-x-10 gap-y-3">
+                        {SOURCES.map(([name, use]) => (
+                            <li key={name} className="leading-tight">
+                                <span className="block font-display text-base font-medium text-ink">{name}</span>
+                                <span className="text-xs text-muted">{use}</span>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+
             {/* Legal intelligence: the core of Neve */}
             <section id="legal-ai" className="mx-auto max-w-7xl scroll-mt-8 px-4 pt-24 md:px-8">
                 <p data-reveal="up" className="eyebrow">
@@ -294,6 +343,41 @@ export default function Landing() {
                         </ButtonLink>
                     </div>
                 </div>
+            </section>
+
+            {/* How it works: the four steps, in order */}
+            <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-8 px-4 pt-24 md:px-8">
+                <div className="flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p data-reveal="up" className="eyebrow">
+                            How it works
+                        </p>
+                        <h2 data-reveal="up" style={delay(100)} className="mt-4 max-w-2xl text-4xl leading-tight md:text-5xl">
+                            From signed agreement to a record you can rely on
+                        </h2>
+                    </div>
+                    <div data-reveal="right" style={delay(200)}>
+                        <ButtonLink to="/sign-up" variant="outline">
+                            Get started free →
+                        </ButtonLink>
+                    </div>
+                </div>
+                <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+                    {STEPS.map((step, i) => (
+                        <li key={step.title} data-reveal="up" style={delay(i * 100)} className="group flex flex-col gap-5 bg-canvas p-7">
+                            <span className="font-display text-4xl font-medium tracking-tight text-taupe-deep transition duration-500 group-hover:text-ink">
+                                0{i + 1}
+                            </span>
+                            <div className="flex-1">
+                                <h3 className="text-xl">{step.title}</h3>
+                                <p className="mt-2 text-sm leading-relaxed text-muted">{step.text}</p>
+                            </div>
+                            <Link href={step.to} className="text-sm font-medium text-ink hover:text-taupe-deep">
+                                {step.cta} →
+                            </Link>
+                        </li>
+                    ))}
+                </ol>
             </section>
 
             {/* Who we are */}
@@ -455,21 +539,21 @@ export default function Landing() {
             {/* FAQ */}
             <section className="taupe-band mx-3 mb-24 rounded-3xl px-4 py-20 md:mx-6 md:px-8">
                 <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[1fr_1.6fr]">
-                <div>
-                    <p data-reveal="up" className="eyebrow">
-                        FAQ
-                    </p>
-                    <h2 data-reveal="up" style={delay(100)} className="mt-4 text-4xl md:text-5xl">
-                        Questions, answered plainly
-                    </h2>
-                </div>
-                <div data-reveal="up" style={delay(200)} className="border-t border-line">
-                    {FAQS.map(([question, answer], i) => (
-                        <AccordionItem key={question} question={question} defaultOpen={i === 0}>
-                            {answer}
-                        </AccordionItem>
-                    ))}
-                </div>
+                    <div>
+                        <p data-reveal="up" className="eyebrow">
+                            FAQ
+                        </p>
+                        <h2 data-reveal="up" style={delay(100)} className="mt-4 text-4xl md:text-5xl">
+                            Questions, answered plainly
+                        </h2>
+                    </div>
+                    <div data-reveal="up" style={delay(200)} className="border-t border-line">
+                        {FAQS.map(([question, answer], i) => (
+                            <AccordionItem key={question} question={question} defaultOpen={i === 0}>
+                                {answer}
+                            </AccordionItem>
+                        ))}
+                    </div>
                 </div>
             </section>
 
