@@ -434,6 +434,10 @@ html.reveal-ready [data-reveal="word"]:not(.is-in) {
     font-size: 24px;
   }
 }
+/* Desktop header links: a notch smaller so the logo leads. */
+.hv-nav-link.hv-nav-link--sm {
+  font-size: 18px;
+}
 
 .nav-roll {
   position: relative;

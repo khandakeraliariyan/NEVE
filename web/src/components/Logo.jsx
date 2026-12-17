@@ -14,13 +14,13 @@ export function LogoMark({ size = 40, className = "" }) {
     );
 }
 
-export default function Logo({ subtitle, to = "/", tone = "dark", size = 40 }) {
+export default function Logo({ subtitle, to = "/", tone = "dark", size = 40, nameClass = "text-xl" }) {
     const light = tone === "light";
     return (
         <Link href={to} className="flex items-center gap-2.5" aria-label="Neve home">
             <LogoMark size={size} />
             <span className="leading-tight">
-                <span className={`block font-display text-xl font-medium tracking-tight ${light ? "text-white" : "text-ink"}`}>Neve</span>
+                <span className={`block font-display ${nameClass} font-medium tracking-tight ${light ? "text-white" : "text-ink"}`}>Neve</span>
                 {subtitle && <span className={`block text-[0.6rem] uppercase tracking-widest ${light ? "text-white/60" : "text-muted"}`}>{subtitle}</span>}
             </span>
         </Link>
