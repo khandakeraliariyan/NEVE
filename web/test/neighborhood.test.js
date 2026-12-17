@@ -116,6 +116,36 @@ test("nearby places try the next Overpass server when one fails", async () => {
     assert.deepEqual(asked, ["first.example", "second.example"]);
 });
 
+test("a busy Overpass server gets one more try before giving up", async () => {
+    const asked = [];
+    const fakeFetch = async (url) => {
+        asked.push(new URL(url).host);
+        if (asked.length <= 2) return new Response("busy", { status: 502 });
+        return new Response(JSON.stringify({ elements: [{ id: 2 }] }), { status: 200 });
+    };
+    const elements = await fetchNearbyElements({ latitude: 23.78, longitude: 90.4, radius: 500 }, fakeFetch, { retryDelayMs: 0 });
+    assert.deepEqual(elements, [{ id: 2 }]);
+    assert.deepEqual(asked, ["first.example", "second.example", "first.example"]);
+});
+
+test("a slow Overpass server is joined by the next one, and the first answer wins", async () => {
+    let slowCancelled = false;
+    const fakeFetch = (url, { signal }) => {
+        if (url.includes("first")) {
+            return new Promise((_, reject) => {
+                signal.addEventListener("abort", () => {
+                    slowCancelled = true;
+                    reject(signal.reason);
+                });
+            });
+        }
+        return Promise.resolve(new Response(JSON.stringify({ elements: [{ id: 3 }] }), { status: 200 }));
+    };
+    const elements = await fetchNearbyElements({ latitude: 23.78, longitude: 90.4, radius: 500 }, fakeFetch, { hedgeAfterMs: 10 });
+    assert.deepEqual(elements, [{ id: 3 }]);
+    assert.equal(slowCancelled, true);
+});
+
 test("when every Overpass server fails the error has a plain public message", async () => {
     const fakeFetch = async () => {
         throw new TypeError("fetch failed");

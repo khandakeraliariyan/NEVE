@@ -61,10 +61,13 @@ const baseSchema = z.object({
         .positive()
         .default(10),
     // One Overpass server, or several separated by commas: each is tried in
-    // turn when the one before it fails or is too slow.
+    // turn when the one before it fails or is too slow. Public Overpass servers
+    // are often busy or down, so the default lists several.
     OVERPASS_API_URL: z
         .string()
-        .default("https://overpass-api.de/api/interpreter")
+        .default(
+            "https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter,https://overpass.private.coffee/api/interpreter,https://overpass.kumi.systems/api/interpreter"
+        )
         .refine(
             (value) =>
                 value

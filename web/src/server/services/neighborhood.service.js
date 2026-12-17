@@ -162,7 +162,7 @@ function buildOverpassQuery(latitude, longitude, radius) {
             `  nwr(around:${radius},${latitude},${longitude})${selector};`
     ).join("\n");
 
-    return `[out:json][timeout:25];\n(\n${selectors}\n);\nout center tags;`;
+    return `[out:json][timeout:25];\n(\n${selectors}\n);\nout center tags qt;`;
 }
 
 function mapOverpassElements(elements, latitude, longitude, radius) {
@@ -287,6 +287,9 @@ export function isNearbyCacheFresh(
     );
 }
 
+// Overpass answers with these when its queue is full or a query timed out upstream.
+const BUSY_STATUSES = new Set([429, 502, 503, 504]);
+
 // Shown to people when no Overpass server could give nearby-place data.
 export const MAP_DATA_UNAVAILABLE =
     "Nearby-place data from OpenStreetMap is unavailable right now. Please try again in a few minutes.";
@@ -306,9 +309,10 @@ function providerUnavailable(failures) {
     return error;
 }
 
-async function fetchFromServer(url, query, fetchImpl) {
+async function fetchFromServer(url, query, fetchImpl, signal) {
     let response;
     try {
+        const timeout = AbortSignal.timeout(env.OVERPASS_TIMEOUT_SECONDS * 1000);
         response = await fetchImpl(url, {
             method: "POST",
             headers: {
@@ -316,13 +320,14 @@ async function fetchFromServer(url, query, fetchImpl) {
                 "User-Agent": "NeveRentalPlatform/1.0",
             },
             body: new URLSearchParams({ data: query }),
-            signal: AbortSignal.timeout(env.OVERPASS_TIMEOUT_SECONDS * 1000),
+            signal: signal ? AbortSignal.any([timeout, signal]) : timeout,
         });
     } catch (error) {
+        if (signal?.aborted) return { failure: "cancelled" };
         return { failure: error?.name === "TimeoutError" ? "timed out" : "unreachable" };
     }
     if (!response.ok) {
-        return { failure: `HTTP ${response.status}` };
+        return { failure: `HTTP ${response.status}`, busy: BUSY_STATUSES.has(response.status) };
     }
     try {
         const data = await response.json();
@@ -335,16 +340,66 @@ async function fetchFromServer(url, query, fetchImpl) {
     }
 }
 
-// Asks each configured Overpass server in turn and returns the first answer.
-export async function fetchNearbyElements({ latitude, longitude, radius }, fetchImpl = fetch) {
+// Asks the configured Overpass servers in order and returns the first answer.
+// A server that fails hands over to the next at once; one that is merely slow
+// gets company after hedgeAfterMs, and whichever answers first wins. Servers
+// that said they were busy get one more try after a short pause, since their
+// queues often clear within seconds.
+export async function fetchNearbyElements(
+    { latitude, longitude, radius },
+    fetchImpl = fetch,
+    { retryDelayMs = 2000, hedgeAfterMs = 8000 } = {}
+) {
     const query = buildOverpassQuery(latitude, longitude, radius);
-    const failures = [];
-    for (const url of overpassServers()) {
-        const result = await fetchFromServer(url, query, fetchImpl);
-        if (result.elements) return result.elements;
-        failures.push(`${new URL(url).host}: ${result.failure}`);
+    const failures = new Map();
+    const busy = [];
+
+    const first = await raceServers(overpassServers(), query, fetchImpl, hedgeAfterMs, failures, busy);
+    if (first) return first;
+
+    if (busy.length) {
+        await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+        const retried = await raceServers(busy, query, fetchImpl, hedgeAfterMs, failures, []);
+        if (retried) return retried;
     }
-    throw providerUnavailable(failures);
+    throw providerUnavailable([...failures].map(([url, failure]) => `${new URL(url).host}: ${failure}`));
+}
+
+// Resolves with the first server's elements, or null when every server failed.
+function raceServers(urls, query, fetchImpl, hedgeAfterMs, failures, busy) {
+    const controller = new AbortController();
+    return new Promise((resolve) => {
+        let next = 0;
+        let running = 0;
+        let done = false;
+        let hedgeTimer = null;
+
+        const finish = (elements) => {
+            done = true;
+            clearTimeout(hedgeTimer);
+            controller.abort();
+            resolve(elements);
+        };
+
+        const launch = () => {
+            if (done || next >= urls.length) return;
+            const url = urls[next++];
+            running++;
+            clearTimeout(hedgeTimer);
+            hedgeTimer = setTimeout(launch, hedgeAfterMs);
+            fetchFromServer(url, query, fetchImpl, controller.signal).then((result) => {
+                running--;
+                if (done) return;
+                if (result.elements) return finish(result.elements);
+                failures.set(url, result.failure);
+                if (result.busy) busy.push(url);
+                if (next < urls.length) launch();
+                else if (running === 0) finish(null);
+            });
+        };
+
+        launch();
+    });
 }
 
 export async function findNearbyPlaces({
