@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { api } from "../../lib/api";
@@ -8,7 +8,7 @@ import { label, money } from "../../lib/format";
 import { useApi } from "../../hooks/useApi";
 import { useSaved } from "../../hooks/useSaved";
 import { useAuth } from "../../context/AuthContext";
-import PropertyCard from "../../components/PropertyCard";
+import PropertyCard, { PropertyImage } from "../../components/PropertyCard";
 import CompareBar from "../../components/CompareBar";
 import MapView, { toLatLng } from "../../components/MapView";
 import { Button, Card, Disclaimer, Empty, ErrorBox, Loading, Pagination } from "../../components/ui";
@@ -26,6 +26,29 @@ const SORTS = [
     ["rent_desc", "Highest rent"],
 ];
 const PAGE_SIZE = 12;
+
+// How each applied filter reads as a removable chip.
+const RENT_KEYS = new Set(["minRent", "maxRent"]);
+const CHIP_LABELS = {
+    q: "Keywords",
+    minRent: "Min rent",
+    maxRent: "Max rent",
+    bedrooms: "Bedrooms",
+    maxBedrooms: "Max bedrooms",
+    minBathrooms: "Bathrooms",
+    availableBy: "Available by",
+    minLeaseDurationMonths: "Min lease",
+    maxLeaseDurationMonths: "Max lease",
+};
+
+function chipText(key, value) {
+    const name = CHIP_LABELS[key] ?? label(key);
+    if (RENT_KEYS.has(key)) return `${name}: ${money(Number(value))}`;
+    if (key === "bedrooms" || key === "minBathrooms") return `${name}: ${value}+`;
+    if (key.endsWith("LeaseDurationMonths")) return `${name}: ${value} mo`;
+    if (key === "q" || key === "city" || key === "area" || key === "amenities" || key === "availableBy") return `${name}: ${value}`;
+    return `${name}: ${label(value)}`;
+}
 
 function readFilters(params) {
     const filters = {};
@@ -49,6 +72,14 @@ export default function PropertyDiscovery() {
     const pathname = usePathname();
     const applied = useMemo(() => readFilters(params), [params]);
     const [draft, setDraft] = useState(applied);
+    // Keep the form in step when the URL changes from outside it (a link, back button, chip removal).
+    const [syncedFrom, setSyncedFrom] = useState(applied);
+    if (syncedFrom !== applied) {
+        setSyncedFrom(applied);
+        setDraft(applied);
+    }
+    const [filtersOpen, setFiltersOpen] = useState(false);
+    const resultsTop = useRef(null);
     const [draftError, setDraftError] = useState(null);
     const [mapCenter, setMapCenter] = useState(null);
     const [nearby, setNearby] = useState(null);
@@ -83,6 +114,12 @@ export default function PropertyDiscovery() {
         setDraftError(error);
         if (error) return;
         update({ ...draft, page: "" });
+        setFiltersOpen(false);
+    }
+
+    function goToPage(p) {
+        update({ page: p });
+        resultsTop.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
     function resetFilters() {
@@ -106,7 +143,7 @@ export default function PropertyDiscovery() {
         }
     }
 
-    const chips = FILTER_KEYS.filter((key) => applied[key]).map((key) => `${label(key)}: ${label(applied[key])}`);
+    const chips = FILTER_KEYS.filter((key) => applied[key]).map((key) => ({ key, text: chipText(key, applied[key]) }));
     const markers = properties
         .map((property) => ({ property, position: toLatLng(property) }))
         .filter((m) => m.position)
@@ -130,9 +167,18 @@ export default function PropertyDiscovery() {
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                     {chips.length ? (
                         chips.map((chip) => (
-                            <span key={chip} className="rounded-lg bg-sage px-3 py-1 text-forest">
-                                {chip}
-                            </span>
+                            <button
+                                key={chip.key}
+                                type="button"
+                                onClick={() => update({ [chip.key]: "", page: "" })}
+                                className="group inline-flex items-center gap-1.5 rounded-lg bg-sage px-3 py-1 text-forest transition hover:bg-sage-strong"
+                                aria-label={`Remove filter ${chip.text}`}
+                            >
+                                {chip.text}
+                                <span className="text-forest/60 group-hover:text-forest" aria-hidden="true">
+                                    ×
+                                </span>
+                            </button>
                         ))
                     ) : (
                         <span className="text-muted">All published homes</span>
@@ -142,7 +188,7 @@ export default function PropertyDiscovery() {
                             Clear all
                         </button>
                     )}
-                    {pagination && (
+                    {pagination && !results.loading && (
                         <span className="text-muted">
                             · Showing <strong className="text-ink">{pagination.total}</strong> homes{nearby ? ` within ${nearby.radiusMeters / 1000} km` : ""}
                         </span>
@@ -176,7 +222,16 @@ export default function PropertyDiscovery() {
 
             <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
                 <aside className="space-y-4">
-                    <Card>
+                    <button
+                        type="button"
+                        onClick={() => setFiltersOpen((open) => !open)}
+                        aria-expanded={filtersOpen}
+                        className="flex w-full items-center justify-between rounded-2xl border border-line bg-panel px-5 py-3 text-sm font-semibold lg:hidden"
+                    >
+                        <span>Filters{chips.length ? ` (${chips.length})` : ""}</span>
+                        <span className="text-muted">{filtersOpen ? "Hide ▲" : "Show ▼"}</span>
+                    </button>
+                    <Card className={filtersOpen ? "" : "hidden lg:block"}>
                         <form onSubmit={applyFilters} className="space-y-5 text-sm">
                             <div className="flex items-center justify-between">
                                 <h2 className="text-xl">Filters</h2>
@@ -280,12 +335,12 @@ export default function PropertyDiscovery() {
                         </form>
                     </Card>
                     {status === "ready" && role === "renter" && <SaveSearchCard filters={applied} />}
-                    <Disclaimer title="About these listings">
+                    <Disclaimer title="About these listings" className={filtersOpen ? "" : "hidden lg:block"}>
                         Only published listings appear. Prices are set by landlords; open a listing to see its itemized cost estimate.
                     </Disclaimer>
                 </aside>
 
-                <section>
+                <section ref={resultsTop} className="scroll-mt-24">
                     <ErrorBox error={saved.error} />
                     {results.loading && <Loading text="Searching homes…" />}
                     <ErrorBox error={results.error} onRetry={results.reload} />
@@ -302,9 +357,16 @@ export default function PropertyDiscovery() {
                                 <span>
                                     {markers.length} of {properties.length} listings on this page have a map pin.
                                 </span>
-                                <Button variant="secondary" onClick={searchThisArea} disabled={!mapCenter}>
-                                    Search within 5 km of map center
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    {nearby && (
+                                        <Button variant="ghost" onClick={() => setNearby(null)}>
+                                            Back to all results
+                                        </Button>
+                                    )}
+                                    <Button variant="secondary" onClick={searchThisArea} disabled={!mapCenter}>
+                                        Search within 5 km of map center
+                                    </Button>
+                                </div>
                             </div>
                         </div>
                     )}
@@ -313,7 +375,11 @@ export default function PropertyDiscovery() {
                         <div className="space-y-3">
                             {properties.map((property) => (
                                 <Card key={property._id} className="flex flex-wrap items-center justify-between gap-4 py-4">
-                                    <div>
+                                    <div className="flex min-w-0 flex-1 items-center gap-4">
+                                    <Link href={`/properties/${property._id}`} className="group hidden shrink-0 sm:block" tabIndex={-1} aria-hidden="true">
+                                        <PropertyImage property={property} className="h-20 w-28 rounded-xl" />
+                                    </Link>
+                                    <div className="min-w-0">
                                         <Link href={`/properties/${property._id}`} className="text-lg hover:text-forest">
                                             {property.title}
                                         </Link>
@@ -321,6 +387,7 @@ export default function PropertyDiscovery() {
                                             {[property.address?.area, property.address?.city].filter(Boolean).join(", ")} · {property.bedrooms} Bed ·{" "}
                                             {property.bathrooms} Bath · {label(property.propertyType)}
                                         </p>
+                                    </div>
                                     </div>
                                     <div className="flex items-center gap-4">
                                         <span className="text-xl font-semibold text-forest">{money(property.pricing?.monthlyRent)}/mo</span>
@@ -339,7 +406,7 @@ export default function PropertyDiscovery() {
                         </div>
                     )}
 
-                    {!nearby && <Pagination page={page} totalPages={pagination?.totalPages} onChange={(p) => update({ page: p })} />}
+                    {!nearby && <Pagination page={page} totalPages={pagination?.totalPages} onChange={goToPage} />}
                 </section>
             </div>
             <CompareBar />
