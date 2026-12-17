@@ -14,6 +14,8 @@ import {
 import { notifyRentersOfMatchingProperty } from "../services/matchingAlert.service.js";
 import { favoriteRecipients, notifyFavoriteChanged } from "../services/notificationEvents.service.js";
 import { manageablePropertyFilter } from "../services/propertyAccess.service.js";
+import { warmNearbyPlaces } from "../services/neighborhood.service.js";
+import { runAfterResponse } from "../http/afterResponse.js";
 
 const editableFields = [
     "title",
@@ -282,6 +284,10 @@ export async function updatePropertyStatus(req, res, next) {
         property.status = status;
         await property.save();
         await notifyFavoriteChanged({ before, property });
+
+        if (status === "published" && !wasPublished) {
+            runAfterResponse(() => warmNearbyPlaces(property));
+        }
 
         let matchingAlerts = null;
         if (status === "published" && !wasPublished) {
