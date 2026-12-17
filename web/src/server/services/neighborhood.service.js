@@ -402,6 +402,38 @@ function raceServers(urls, query, fetchImpl, hedgeAfterMs, failures, busy) {
     });
 }
 
+// The neighborhood page asks for places and insights at the same moment, and
+// several renters may open a new listing together. Identical lookups that are
+// already running share one Overpass request instead of each sending their own.
+const inFlight = (globalThis.__neveNearbyInFlight ??= new Map());
+
+function fetchShared({ latitude, longitude, radius }) {
+    const key = `${latitude}|${longitude}|${radius}`;
+    if (!inFlight.has(key)) {
+        const request = fetchNearbyElements({ latitude, longitude, radius }).finally(() => inFlight.delete(key));
+        inFlight.set(key, request);
+    }
+    return inFlight.get(key);
+}
+
+// The radius the neighborhood page opens with.
+export const DEFAULT_NEARBY_RADIUS = 1000;
+
+// Loads and saves a listing's nearby places ahead of time (e.g. when it is
+// published), so the first renter to open its neighborhood report doesn't wait.
+// Never throws: a failure only means the first visitor fetches them instead.
+export async function warmNearbyPlaces(property) {
+    const coordinates = getPropertyCoordinates(property);
+    if (!coordinates) return { warmed: false, reason: "no map pin" };
+    try {
+        await findNearbyPlaces({ ...coordinates, radius: DEFAULT_NEARBY_RADIUS, propertyId: property._id });
+        return { warmed: true };
+    } catch (error) {
+        console.warn(`Nearby places warm-up failed for ${property._id}: ${error.message}`);
+        return { warmed: false, reason: error.message };
+    }
+}
+
 export async function findNearbyPlaces({
     latitude,
     longitude,
@@ -456,7 +488,7 @@ export async function findNearbyPlaces({
 
     let elements;
     try {
-        elements = await fetchNearbyElements({
+        elements = await fetchShared({
             latitude,
             longitude,
             radius,
