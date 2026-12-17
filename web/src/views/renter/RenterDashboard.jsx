@@ -19,6 +19,49 @@ function StatTile({ title, value, caption, to }) {
     );
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// "today", "tomorrow" or "in 3 days", counted in calendar days.
+function untilText(value, now) {
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    const days = Math.floor((new Date(value).getTime() - start.getTime()) / DAY_MS);
+    if (days <= 0) return "today";
+    if (days === 1) return "tomorrow";
+    return `in ${days} days`;
+}
+
+// Shortcuts to the tools a renter reaches for before and during a tenancy.
+const TOOLS = [
+    { title: "Check an agreement", text: "Flag risky or missing terms before you sign", to: "/agreements" },
+    { title: "Ask Legal Copilot", text: "Questions on rent, advances and repairs, with citations", to: "/copilot" },
+    { title: "Saved searches", text: "Get alerted when new homes match", to: "/saved-searches" },
+    { title: "Compare homes", text: "Up to 4 listings side by side", to: "/compare" },
+];
+
+// The few things that need the renter now, each linking to where it's handled.
+function AttentionStrip({ items, loading }) {
+    if (loading) return null;
+    const open = items.filter((item) => item.show);
+    return (
+        <div data-reveal="up" className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-5 py-4 text-sm">
+            <span className="mr-2 font-semibold">Needs your attention</span>
+            {open.length === 0 && <span className="text-muted">You&apos;re all caught up.</span>}
+            {open.map((item) => (
+                <Link
+                    key={item.label}
+                    href={item.to}
+                    className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 transition hover:opacity-80 ${
+                        item.urgent ? "bg-forest text-white" : "bg-sage text-forest"
+                    }`}
+                >
+                    {item.label} →
+                </Link>
+            ))}
+        </div>
+    );
+}
+
 export default function RenterDashboard() {
     const { profile } = useAuth();
     const saved = useApi(() => api.get("/saved-properties", { page: 1, limit: 1 }), []);
@@ -36,19 +79,37 @@ export default function RenterDashboard() {
         .sort((a, b) => new Date(a.requestedDate) - new Date(b.requestedDate));
     const nextConfirmed = upcoming.find((v) => v.status === "confirmed");
     const recs = recommendations.data?.results ?? [];
+    const firstName = profile?.displayName?.trim().split(/\s+/)[0];
+    const unread = notifications.data?.unreadCount ?? 0;
+    const soonConfirmed = upcoming.filter((v) => v.status === "confirmed" && new Date(v.requestedDate).getTime() - now < 2 * DAY_MS);
+    const attention = [
+        ...soonConfirmed.map((v) => ({
+            label: `Viewing ${untilText(v.requestedDate, now)}: ${v.property?.title ?? "listing"}`,
+            to: "/viewings",
+            urgent: true,
+            show: true,
+        })),
+        { label: `${unread} unread update${unread === 1 ? "" : "s"}`, to: "/notifications", show: unread > 0 },
+        { label: "Set your preferences to get matches", to: "/recommendations", show: recommendations.data?.hasPreferences === false },
+    ];
 
     return (
         <div>
             <Card className="mb-6 flex flex-wrap items-center justify-between gap-6 p-8">
                 <div className="max-w-2xl">
                     <span className="rounded-full bg-sage px-3 py-1 text-xs font-semibold text-forest">● Renter workspace</span>
-                    <h1 className="mt-4 text-3xl md:text-4xl">Welcome back, {profile?.displayName?.split(" ")[0]}.</h1>
+                    <h1 className="mt-4 text-3xl md:text-4xl">{firstName ? `Welcome back, ${firstName}.` : "Welcome back."}</h1>
                     <p className="mt-2 text-sm text-muted">Your saved homes, inquiries and viewings in one place.</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                    <ButtonLink to="/agreements" variant="outline">
+                        Check an agreement
+                    </ButtonLink>
                     <ButtonLink to="/properties">New search</ButtonLink>
                 </div>
             </Card>
+
+            <AttentionStrip items={attention} loading={viewings.loading || notifications.loading || recommendations.loading} />
 
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <StatTile title="Saved properties" to="/saved" value={saved.loading ? "…" : `${saved.data?.pagination?.total ?? 0}`} caption="Listings on your shortlist" />
@@ -61,8 +122,8 @@ export default function RenterDashboard() {
                 />
                 <StatTile
                     title="Unread notifications"
-                    to="/renter"
-                    value={notifications.loading ? "…" : notifications.data?.unreadCount ?? 0}
+                    to="/notifications"
+                    value={notifications.loading ? "…" : unread}
                     caption="Viewing updates, messages and alerts"
                 />
             </div>
@@ -117,7 +178,12 @@ export default function RenterDashboard() {
                     </section>
 
                     <Card>
-                        <h2 className="mb-3 text-2xl">Recent activity</h2>
+                        <div className="mb-3 flex items-end justify-between">
+                            <h2 className="text-2xl">Recent activity</h2>
+                            <Link href="/notifications" className="text-sm font-semibold text-forest hover:underline">
+                                All notifications →
+                            </Link>
+                        </div>
                         {notifications.loading && <Loading />}
                         <ErrorBox error={notifications.error} onRetry={notifications.reload} />
                         {notifications.data?.data?.length === 0 && <p className="text-sm text-muted">No activity yet.</p>}
@@ -159,13 +225,18 @@ export default function RenterDashboard() {
                         {!viewings.loading && upcoming.length === 0 && <p className="text-sm text-muted">No upcoming viewings.</p>}
                         <ul className="space-y-3">
                             {upcoming.slice(0, 4).map((v) => (
-                                <li key={v._id} className="rounded-xl bg-mist p-3 text-sm">
-                                    <div className="mb-1 flex items-center justify-between gap-2">
-                                        <StatusBadge status={v.status} />
-                                        <span className="text-xs text-muted">{dateTime(v.requestedDate)}</span>
-                                    </div>
-                                    <p className="font-semibold">{v.property?.title ?? "Listing"}</p>
-                                    <p className="text-xs text-muted">{[v.property?.address?.area, v.property?.address?.city].filter(Boolean).join(", ")}</p>
+                                <li key={v._id}>
+                                    <Link href="/viewings" className="block rounded-xl bg-mist p-3 text-sm transition hover:bg-sage">
+                                        <div className="mb-1 flex items-center justify-between gap-2">
+                                            <StatusBadge status={v.status} />
+                                            <span className="text-xs font-semibold text-forest">{untilText(v.requestedDate, now)}</span>
+                                        </div>
+                                        <p className="truncate font-semibold">{v.property?.title ?? "Listing"}</p>
+                                        <p className="text-xs text-muted">
+                                            {dateTime(v.requestedDate)}
+                                            {v.property?.address?.area ? ` · ${[v.property.address.area, v.property.address.city].filter(Boolean).join(", ")}` : ""}
+                                        </p>
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
@@ -189,6 +260,23 @@ export default function RenterDashboard() {
                                         {inquiry.landlord?.displayName} · {relativeTime(inquiry.createdAt)}
                                     </p>
                                     {inquiry.landlordResponse && <p className="mt-1 text-xs">“{inquiry.landlordResponse}”</p>}
+                                </li>
+                            ))}
+                        </ul>
+                    </Card>
+
+                    <Card>
+                        <h2 className="mb-3 text-lg">Tools for renters</h2>
+                        <ul className="space-y-2">
+                            {TOOLS.map((tool) => (
+                                <li key={tool.to}>
+                                    <Link href={tool.to} className="group flex items-center justify-between gap-3 rounded-xl border border-line p-3 transition hover:border-moss">
+                                        <span>
+                                            <span className="block text-sm font-semibold">{tool.title}</span>
+                                            <span className="block text-xs text-muted">{tool.text}</span>
+                                        </span>
+                                        <span className="text-forest transition group-hover:translate-x-0.5">→</span>
+                                    </Link>
                                 </li>
                             ))}
                         </ul>
