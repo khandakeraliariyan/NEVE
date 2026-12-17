@@ -107,37 +107,51 @@ export const getSavedPropertyIds = async (req, res) => {
     }
 };
 
+const SAVED_SORTS = {
+    saved: { createdAt: -1, _id: -1 },
+    rent_asc: { "property.pricing.monthlyRent": 1, createdAt: -1, _id: -1 },
+    rent_desc: { "property.pricing.monthlyRent": -1, createdAt: -1, _id: -1 },
+};
+
+// The renter's saved listings that are still published, sorted and filtered
+// across all of them (not only the current page).
 export const getSavedProperties = async (req, res) => {
     try {
         const { page, limit, skip } = getPagination(req.validated.query);
+        const sort = SAVED_SORTS[req.validated.query.sort] ? req.validated.query.sort : "saved";
+        const propertyType = req.validated.query.propertyType;
+        const byType = propertyType ? [{ $match: { "property.propertyType": propertyType } }] : [];
 
-        const filter = { renter: getUserId(req) };
-        const [savedEntries, total] = await Promise.all([
-            SavedProperty.find(filter)
-                .sort({ createdAt: -1 })
-                .populate({
-                    path: "property",
-                    match: { status: "published" },
-                    populate: {
-                        path: "landlord",
-                        select: "displayName photoURL",
-                    },
-                })
-                .skip(skip)
-                .limit(limit)
-                .lean(),
-            SavedProperty.countDocuments(filter),
+        const [result] = await SavedProperty.aggregate([
+            { $match: { renter: new mongoose.Types.ObjectId(String(getUserId(req))) } },
+            {
+                $lookup: {
+                    from: Property.collection.name,
+                    localField: "property",
+                    foreignField: "_id",
+                    as: "property",
+                },
+            },
+            { $unwind: "$property" },
+            { $match: { "property.status": "published" } },
+            {
+                $facet: {
+                    types: [{ $group: { _id: "$property.propertyType" } }, { $sort: { _id: 1 } }],
+                    total: [...byType, { $count: "n" }],
+                    page: [...byType, { $sort: SAVED_SORTS[sort] }, { $skip: skip }, { $limit: limit }],
+                },
+            },
         ]);
 
-        const properties = savedEntries
-            .filter((entry) => entry.property)
-            .map((entry) => ({
-                savedAt: entry.createdAt,
-                property: entry.property,
-            }));
+        const total = result?.total?.[0]?.n ?? 0;
+        const entries = await Property.populate(result?.page ?? [], {
+            path: "property.landlord",
+            select: "displayName photoURL",
+        });
 
         return res.json({
-            results: properties,
+            results: entries.map((entry) => ({ savedAt: entry.createdAt, property: entry.property })),
+            propertyTypes: (result?.types ?? []).map((t) => t._id).filter(Boolean),
             pagination: buildPagination({ page, limit, total }),
         });
     } catch (error) {

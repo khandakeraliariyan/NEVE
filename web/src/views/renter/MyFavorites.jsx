@@ -11,11 +11,6 @@ import CompareBar from "../../components/CompareBar";
 import { ButtonLink, Card, Empty, ErrorBox, Loading, PageHeader, Pagination } from "../../components/ui";
 
 const PAGE_SIZE = 12;
-const SORTS = {
-    saved: (a, b) => new Date(b.savedAt) - new Date(a.savedAt),
-    rent_asc: (a, b) => (a.property.pricing?.monthlyRent ?? 0) - (b.property.pricing?.monthlyRent ?? 0),
-    rent_desc: (a, b) => (b.property.pricing?.monthlyRent ?? 0) - (a.property.pricing?.monthlyRent ?? 0),
-};
 
 export default function MyFavorites() {
     const [page, setPage] = useState(1);
@@ -24,12 +19,15 @@ export default function MyFavorites() {
     const [error, setError] = useState(null);
     const [removed, setRemoved] = useState(null);
     const compare = useCompare();
-    const saved = useApi(() => api.get("/saved-properties", { page, limit: PAGE_SIZE }), [page]);
+    // Sorting and the type filter run on the server, across every saved home.
+    const saved = useApi(
+        () => api.get("/saved-properties", { page, limit: PAGE_SIZE, sort, propertyType: type || undefined }),
+        [page, sort, type]
+    );
 
     const entries = saved.data?.results ?? [];
     const total = saved.data?.pagination?.total ?? 0;
-    const types = [...new Set(entries.map((e) => e.property.propertyType))];
-    const visible = entries.filter((e) => !type || e.property.propertyType === type).sort(SORTS[sort]);
+    const types = saved.data?.propertyTypes ?? [];
     const rents = entries.map((e) => e.property.pricing?.monthlyRent).filter((r) => Number.isFinite(r));
     const comparing = entries.filter((e) => compare.has(e.property._id)).length;
 
@@ -85,7 +83,7 @@ export default function MyFavorites() {
             {entries.length > 0 && (
                 <div className="mb-4 grid gap-3 sm:grid-cols-3">
                     <Card className="py-4">
-                        <p className="eyebrow">Saved homes</p>
+                        <p className="eyebrow">{type ? `Saved ${label(type).toLowerCase()}s` : "Saved homes"}</p>
                         <p className="mt-1 text-2xl font-semibold">{total}</p>
                     </Card>
                     <Card className="py-4">
@@ -120,16 +118,26 @@ export default function MyFavorites() {
                         <button
                             key={value || "all"}
                             type="button"
-                            onClick={() => setType(value)}
+                            onClick={() => {
+                                setType(value);
+                                setPage(1);
+                            }}
                             className={`rounded-full px-3 py-1 text-sm ${type === value ? "bg-sage font-semibold text-forest" : "bg-mist text-muted"}`}
                         >
-                            {value ? label(value) : `All saved (${entries.length})`}
+                            {value ? label(value) : "All saved"}
                         </button>
                     ))}
                 </div>
                 <label className="flex items-center gap-2 text-sm text-muted">
                     Sort by
-                    <select className="field w-auto py-1.5" value={sort} onChange={(e) => setSort(e.target.value)}>
+                    <select
+                        className="field w-auto py-1.5"
+                        value={sort}
+                        onChange={(e) => {
+                            setSort(e.target.value);
+                            setPage(1);
+                        }}
+                    >
                         <option value="saved">Saved date</option>
                         <option value="rent_asc">Lowest rent</option>
                         <option value="rent_desc">Highest rent</option>
@@ -150,23 +158,30 @@ export default function MyFavorites() {
             )}
             {saved.loading && <Loading text="Loading your favorites…" />}
             <ErrorBox error={saved.error} onRetry={saved.reload} />
-            {!saved.loading && !saved.error && entries.length === 0 && (
+            {!saved.loading && !saved.error && entries.length === 0 && !type && (
                 <Empty title="No saved homes yet" action={<ButtonLink to="/properties">Find homes</ButtonLink>}>
                     Tap the heart on any listing to keep it here.
                 </Empty>
             )}
 
-            {entries.length > 0 && visible.length === 0 && (
+            {!saved.loading && !saved.error && entries.length === 0 && type && (
                 <p className="py-6 text-sm text-muted">
-                    No saved {label(type).toLowerCase()}s on this page.{" "}
-                    <button type="button" className="text-forest underline" onClick={() => setType("")}>
+                    No saved {label(type).toLowerCase()}s.{" "}
+                    <button
+                        type="button"
+                        className="text-forest underline"
+                        onClick={() => {
+                            setType("");
+                            setPage(1);
+                        }}
+                    >
                         Show all
                     </button>
                 </p>
             )}
 
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {visible.map(({ property, savedAt }) => (
+                {entries.map(({ property, savedAt }) => (
                     <PropertyCard
                         key={property._id}
                         property={property}

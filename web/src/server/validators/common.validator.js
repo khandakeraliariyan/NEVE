@@ -113,6 +113,13 @@ export const paginationRequestSchema = z.object({
     query: paginationSchema,
 });
 
+export const savedPropertiesRequestSchema = z.object({
+    query: paginationSchema.extend({
+        sort: z.enum(["saved", "rent_asc", "rent_desc"]).default("saved"),
+        propertyType: z.string().trim().max(40).optional(),
+    }),
+});
+
 export const propertySearchQuerySchema = z
     .object(propertySearchFields)
     .superRefine(validatePropertySearchRanges);
