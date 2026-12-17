@@ -20,7 +20,7 @@ export default function PublicLayout({ children }) {
             {/* Homevia-style navbar: transparent, laid over the top of the page, scrolls away with it. */}
             <header className="absolute inset-x-0 top-0 z-30">
                 <div className="nav-drop mx-auto hidden w-full max-w-[1180px] items-center justify-between p-5 lg:flex">
-                    <Logo tone="light" size={42} nameClass="text-2xl" />
+                    <Logo tone="light" size={46} nameClass="text-3xl" />
                     <nav className="flex items-center gap-7">
                         {NAV_LINKS.map((item) => (
                             <NavLink key={item.to} href={item.to} end={item.end} className="hv-nav-link hv-nav-link--sm">
@@ -42,7 +42,7 @@ export default function PublicLayout({ children }) {
                 {/* Phone/tablet: black bar with logo and a two-line menu button, as on Homevia */}
                 <div className="bg-black lg:hidden">
                     <div className="flex items-center justify-between p-5">
-                        <Logo tone="light" size={42} nameClass="text-2xl" />
+                        <Logo tone="light" size={46} nameClass="text-3xl" />
                         <button
                             type="button"
                             onClick={() => setOpen(!open)}
