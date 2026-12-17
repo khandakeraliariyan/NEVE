@@ -1,7 +1,7 @@
 "use client";
 import { LandlordSummary } from "../PublicProfile";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "../../../lib/api";
@@ -11,6 +11,7 @@ import { useSaved } from "../../../hooks/useSaved";
 import { useCompare } from "../../../lib/compare";
 import { useAuth } from "../../../context/AuthContext";
 import LazySection from "../../../components/LazySection";
+import MapView from "../../../components/MapView";
 import { PropertyImage } from "../../../components/PropertyCard";
 import { COST_DISCLAIMER, MissingList } from "../../../components/CostBreakdown";
 import { Badge, Button, Card, Disclaimer, ErrorBox, Loading } from "../../../components/ui";
@@ -20,17 +21,84 @@ import NotFound from "../../NotFound";
 const REPORT_REASONS = ["duplicate_listing", "inaccurate_details", "suspicious_payment", "misleading_photos", "unavailable_property", "other"];
 const CATEGORIES = ["healthcare", "education", "groceries", "transport", "banking", "recreation", "food"];
 
+// Full-screen photo viewer: arrow keys move between photos, Escape closes it.
+function Lightbox({ images, index, onIndex, onClose, title }) {
+    const count = images.length;
+    const go = useCallback((step) => onIndex((index + step + count) % count), [index, count, onIndex]);
+
+    useEffect(() => {
+        const onKey = (event) => {
+            if (event.key === "Escape") onClose();
+            else if (event.key === "ArrowRight") go(1);
+            else if (event.key === "ArrowLeft") go(-1);
+        };
+        window.addEventListener("keydown", onKey);
+        const overflow = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            window.removeEventListener("keydown", onKey);
+            document.body.style.overflow = overflow;
+        };
+    }, [go, onClose]);
+
+    const image = images[index];
+    return (
+        <div role="dialog" aria-modal="true" aria-label={`Photos of ${title}`} className="fixed inset-0 z-50 flex flex-col bg-black/95 text-white" onClick={onClose}>
+            <div className="flex items-center justify-between p-4 text-sm">
+                <span>
+                    {index + 1} / {count}
+                </span>
+                <button type="button" className="rounded-full px-3 py-1.5 hover:bg-white/10" onClick={onClose} aria-label="Close photos">
+                    ✕ Close
+                </button>
+            </div>
+            <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-6" onClick={(e) => e.stopPropagation()}>
+                <img src={image.url} alt={image.name ?? title} className="max-h-full max-w-full rounded-lg object-contain" />
+                {count > 1 && (
+                    <>
+                        <button type="button" aria-label="Previous photo" onClick={() => go(-1)} className="absolute left-4 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full bg-white/10 text-2xl hover:bg-white/20">
+                            ‹
+                        </button>
+                        <button type="button" aria-label="Next photo" onClick={() => go(1)} className="absolute right-4 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full bg-white/10 text-2xl hover:bg-white/20">
+                            ›
+                        </button>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}
+
 function Gallery({ property }) {
     const [active, setActive] = useState(0);
+    const [viewer, setViewer] = useState(false);
     // The listing holds file IDs; the media endpoint turns them into short-lived image links.
     const media = useApi(() => api.get(`/property-images/${property.id}`, null, { auth: false }), [property.id]);
     const images = media.data?.images ?? [];
     if (!images.length) {
         return <PropertyImage property={{ _id: property.id }} className="h-80 rounded-2xl md:h-[420px]" />;
     }
+    const step = (n) => setActive((i) => (i + n + images.length) % images.length);
     return (
         <div className="grid gap-3 md:grid-cols-[2fr_1fr]">
-            <img src={images[active].url} alt={images[active].name ?? property.title} className="h-80 w-full rounded-2xl object-cover md:h-[420px]" />
+            <div className="group relative">
+                <button type="button" className="block w-full" onClick={() => setViewer(true)} aria-label="Open photo viewer">
+                    <img src={images[active].url} alt={images[active].name ?? property.title} className="h-80 w-full cursor-zoom-in rounded-2xl object-cover md:h-[420px]" />
+                </button>
+                {images.length > 1 && (
+                    <>
+                        <button type="button" aria-label="Previous photo" onClick={() => step(-1)} className="absolute left-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-white/90 text-xl text-ink opacity-0 shadow transition group-hover:opacity-100 focus:opacity-100">
+                            ‹
+                        </button>
+                        <button type="button" aria-label="Next photo" onClick={() => step(1)} className="absolute right-3 top-1/2 h-10 w-10 -translate-y-1/2 rounded-full bg-white/90 text-xl text-ink opacity-0 shadow transition group-hover:opacity-100 focus:opacity-100">
+                            ›
+                        </button>
+                    </>
+                )}
+                <button type="button" onClick={() => setViewer(true)} className="absolute bottom-3 right-3 rounded-full bg-white/90 px-3 py-1.5 text-xs font-medium text-ink shadow hover:bg-white">
+                    {active + 1} / {images.length} · View all photos
+                </button>
+            </div>
             <div className="grid grid-cols-2 content-start gap-3 md:grid-cols-2">
                 {images.slice(0, 4).map((image, index) => (
                     <button key={image.id} type="button" onClick={() => setActive(index)} className={`overflow-hidden rounded-xl ${index === active ? "ring-2 ring-forest" : ""}`}>
@@ -41,13 +109,38 @@ function Gallery({ property }) {
             {images.length > 4 && (
                 <div className="flex gap-2 overflow-x-auto md:col-span-2">
                     {images.slice(4).map((image, i) => (
-                        <button key={image.id} type="button" onClick={() => setActive(i + 4)} className="shrink-0">
-                            <img loading="lazy" decoding="async" src={image.url} alt="" className="h-16 w-24 rounded-lg object-cover" />
+                        <button key={image.id} type="button" onClick={() => setActive(i + 4)} className={`shrink-0 overflow-hidden rounded-lg ${i + 4 === active ? "ring-2 ring-forest" : ""}`}>
+                            <img loading="lazy" decoding="async" src={image.url} alt="" className="h-16 w-24 object-cover" />
                         </button>
                     ))}
                 </div>
             )}
+            {viewer && <Lightbox images={images} index={active} onIndex={setActive} onClose={() => setViewer(false)} title={property.title} />}
         </div>
+    );
+}
+
+// Uses the device's share sheet where there is one, otherwise copies the link.
+function ShareButton({ title }) {
+    const [copied, setCopied] = useState(false);
+    async function share() {
+        const url = window.location.href;
+        try {
+            if (navigator.share) {
+                await navigator.share({ title, url });
+                return;
+            }
+            await navigator.clipboard.writeText(url);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // The person closed the share sheet, or the clipboard was refused.
+        }
+    }
+    return (
+        <Button variant="outline" onClick={share}>
+            {copied ? "✓ Link copied" : "Share"}
+        </Button>
     );
 }
 
@@ -120,6 +213,11 @@ function RenterActions({ propertyId }) {
     const [inquiryViewing, setInquiryViewing] = useState("");
     const [viewing, setViewing] = useState({ requestedDate: "", message: "" });
     const [state, setState] = useState({ busy: false, error: null, notice: null });
+    // Viewings can't be booked in the past; datetime-local wants local time without seconds.
+    const [minViewingTime] = useState(() => {
+        const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000);
+        return d.toISOString().slice(0, 16);
+    });
 
     async function run(action, notice, reset) {
         setState({ busy: true, error: null, notice: null });
@@ -133,7 +231,7 @@ function RenterActions({ propertyId }) {
     }
 
     return (
-        <div className="space-y-3">
+        <div id="contact" className="scroll-mt-24 space-y-3">
             <ActionForm
                 title="Request a viewing"
                 busy={state.busy}
@@ -147,7 +245,7 @@ function RenterActions({ propertyId }) {
                     );
                 }}
             >
-                <input type="datetime-local" required className="field" value={viewing.requestedDate} onChange={(e) => setViewing({ ...viewing, requestedDate: e.target.value })} />
+                <input type="datetime-local" required min={minViewingTime} className="field" value={viewing.requestedDate} onChange={(e) => setViewing({ ...viewing, requestedDate: e.target.value })} />
                 <input className="field" maxLength={500} placeholder="Message (optional)" value={viewing.message} onChange={(e) => setViewing({ ...viewing, message: e.target.value })} />
             </ActionForm>
             <ActionForm
@@ -175,7 +273,7 @@ function RenterActions({ propertyId }) {
                 <textarea required maxLength={2000} className="field min-h-20" placeholder="Ask about availability, costs or the lease" value={inquiry} onChange={(e) => setInquiry(e.target.value)} />
                 <label className="block text-xs text-muted">
                     Preferred viewing time (optional)
-                    <input type="datetime-local" className="field mt-1" value={inquiryViewing} onChange={(e) => setInquiryViewing(e.target.value)} />
+                    <input type="datetime-local" min={minViewingTime} className="field mt-1" value={inquiryViewing} onChange={(e) => setInquiryViewing(e.target.value)} />
                 </label>
             </ActionForm>
             <ErrorBox error={state.error} />
@@ -257,7 +355,17 @@ export default function PropertyDetails() {
     return (
         <div className="mx-auto max-w-7xl px-4 py-6 md:px-8">
             <nav className="mb-4 text-xs text-muted">
-                <Link href="/properties" className="hover:text-forest">Properties</Link> / {property.address.city} / {property.address.area} /{" "}
+                <Link href="/properties" className="hover:text-forest">Properties</Link> /{" "}
+                {property.address.city && (
+                    <>
+                        <Link href={`/properties?city=${encodeURIComponent(property.address.city)}`} className="hover:text-forest">{property.address.city}</Link> /{" "}
+                    </>
+                )}
+                {property.address.area && (
+                    <>
+                        <Link href={`/properties?${new URLSearchParams({ city: property.address.city ?? "", area: property.address.area })}`} className="hover:text-forest">{property.address.area}</Link> /{" "}
+                    </>
+                )}
                 <span className="text-ink">{property.title}</span>
             </nav>
 
@@ -273,7 +381,8 @@ export default function PropertyDetails() {
                         {property.availabilityDate && ` · Available ${date(property.availabilityDate)}`}
                     </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                    <ShareButton title={property.title} />
                     <Button variant="outline" onClick={() => saved.toggle(asCard)}>
                         {saved.isSaved(property.id) ? "♥ Saved" : "♡ Save"}
                     </Button>
@@ -303,7 +412,7 @@ export default function PropertyDetails() {
                         <Fact title="Bedrooms" value={property.bedrooms} />
                         <Fact title="Bathrooms" value={property.bathrooms} />
                         <Fact title="Floor area" value={property.areaSqft ? `${property.areaSqft} sq ft` : null} />
-                        <Fact title="Floor" value={property.floor} />
+                        <Fact title="Floor" value={property.floor === 0 ? "Ground" : property.floor} />
                         <Fact title="Furnishing" value={label(property.furnishing)} />
                         <Fact title="Lease" value={property.leaseDurationMonths ? `${property.leaseDurationMonths} months` : null} />
                     </Card>
@@ -379,6 +488,13 @@ export default function PropertyDetails() {
                                 Full neighborhood report →
                             </Link>
                         </div>
+                        {property.coordinates && (
+                            <MapView
+                                className="mb-4 h-64"
+                                zoom={15}
+                                markers={[{ id: "listing", position: [property.coordinates.latitude, property.coordinates.longitude], popup: property.title }]}
+                            />
+                        )}
                         {nearbyPlaces.available ? (
                             <>
                                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -439,7 +555,7 @@ export default function PropertyDetails() {
                     ) : status !== "ready" ? (
                         <Card className="text-sm">
                             <p className="mb-3">Sign in as a renter to request a viewing or message the landlord.</p>
-                            <Link href="/sign-in" className="font-semibold text-forest underline">
+                            <Link href={`/sign-in?next=${encodeURIComponent(`/properties/${property.id}`)}`} className="font-semibold text-forest underline">
                                 Sign in
                             </Link>
                         </Card>
@@ -451,6 +567,27 @@ export default function PropertyDetails() {
                         </Card>
                     )}
                 </aside>
+            </div>
+
+            {/* Phones: the price and the next step stay in reach while scrolling. */}
+            <div className="h-20 lg:hidden" aria-hidden="true" />
+            <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-line bg-panel/95 px-4 py-3 backdrop-blur lg:hidden">
+                <div>
+                    <p className="text-lg font-semibold text-forest">
+                        {money(costs.pricing.monthlyRent)}
+                        <span className="text-xs font-normal text-muted"> /month</span>
+                    </p>
+                    <p className="text-xs text-muted">Move-in est. {money(costs.moveIn.estimatedTotal)}</p>
+                </div>
+                {isRenter ? (
+                    <a href="#contact" className="rounded-full bg-forest px-5 py-2.5 text-sm font-medium text-white">
+                        Request viewing
+                    </a>
+                ) : status !== "ready" ? (
+                    <Link href={`/sign-in?next=${encodeURIComponent(`/properties/${property.id}`)}`} className="rounded-full bg-forest px-5 py-2.5 text-sm font-medium text-white">
+                        Sign in to contact
+                    </Link>
+                ) : null}
             </div>
         </div>
     );
