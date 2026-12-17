@@ -26,10 +26,17 @@ function useHealth() {
     return { ...state, check };
 }
 
-function QueueCard({ title, items, render, empty }) {
+function QueueCard({ title, items, render, empty, to }) {
     return (
         <Card>
-            <h3 className="mb-3 text-lg">{title}</h3>
+            <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-lg">{title}</h3>
+                {to && (
+                    <Link href={to} className="text-xs font-medium text-forest underline">
+                        Open queue →
+                    </Link>
+                )}
+            </div>
             {items === null && <Loading />}
             {items?.length === 0 && <p className="text-sm text-muted">{empty}</p>}
             <ul className="divide-y divide-line">{items?.map(render)}</ul>
@@ -56,6 +63,14 @@ export default function PlatformHealth() {
         ["Pending verifications", pendingVerifications, `${o?.verification?.pending?.identity ?? 0} identity · ${o?.verification?.pending?.ownership ?? 0} ownership · ${o?.verification?.pending?.credential ?? 0} credentials`],
         ["AI calls (30 days)", usage?.calls, usage ? `≈ $${(usage.estimatedCostUsd ?? 0).toFixed(2)} estimated · ${percent(usage.failureRate ?? 0)} failed` : "No usage yet"],
     ];
+    // What an admin should act on, each linking to where it's handled.
+    const attention = [
+        [pendingVerifications, "verifications to review", "/admin/verifications"],
+        [o?.moderation?.pendingReports, "listing reports", "/admin/moderation?queue=reports"],
+        [o?.moderation?.openWarnings, "listing warnings", "/admin/moderation?queue=warnings"],
+        [o?.moderation?.unreviewedClaims, "unreviewed claims", "/admin/moderation?queue=claims"],
+        [o?.moderation?.pendingCommunicationReports, "message reports", "/admin/moderation?queue=messages"],
+    ].filter(([count]) => count > 0);
     const tiles = [
         ["Properties", o?.properties.total, `${o?.properties.published ?? "…"} published`],
         ["Pending listing reports", o?.moderation.pendingReports, "Pending or in review"],
@@ -71,11 +86,33 @@ export default function PlatformHealth() {
                 title="Platform health & operations"
                 description="System health, email delivery, moderation queues and the latest administrative actions."
                 actions={
-                    <Button variant="secondary" onClick={() => { health.check(); overview.reload(); audit.reload(); }}>
+                    <Button
+                        variant="secondary"
+                        onClick={() => {
+                            health.check();
+                            overview.reload();
+                            reports.reload();
+                            warnings.reload();
+                            claims.reload();
+                            audit.reload();
+                        }}
+                    >
                         Refresh
                     </Button>
                 }
             />
+
+            {o && (
+                <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-5 py-4 text-sm">
+                    <span className="mr-2 font-semibold">Needs attention</span>
+                    {attention.length === 0 && <span className="text-muted">All queues are clear.</span>}
+                    {attention.map(([count, text, to]) => (
+                        <Link key={to} href={to} className="inline-flex items-center gap-2 rounded-full bg-amber/40 px-3.5 py-1.5 text-amber-ink transition hover:opacity-80">
+                            <strong>{count}</strong> {text} →
+                        </Link>
+                    ))}
+                </div>
+            )}
 
             <div className="mb-6 grid gap-4 md:grid-cols-[1.2fr_1fr]">
                 <Card className={health.status === "down" ? "border-rose" : ""}>
@@ -92,12 +129,13 @@ export default function PlatformHealth() {
                     </p>
                 </Card>
                 <Card>
-                    <p className="eyebrow">Rate limits per client</p>
+                    <p className="eyebrow">Rate limits per client (defaults)</p>
                     <ul className="mt-3 space-y-2 text-sm">
                         <li className="flex justify-between"><span>All API routes</span><strong>100 / 15 min</strong></li>
                         <li className="flex justify-between"><span>Auth & user routes</span><strong>20 / 15 min</strong></li>
                         <li className="flex justify-between"><span>Uploads</span><strong>120 / 15 min</strong></li>
                     </ul>
+                    <p className="mt-3 text-xs text-muted">The all-routes limit can be changed with API_RATE_LIMIT. Counts are kept per server instance.</p>
                 </Card>
             </div>
 
@@ -159,6 +197,7 @@ export default function PlatformHealth() {
                     title="Listing reports"
                     items={reports.loading ? null : reports.data?.data ?? []}
                     empty="No reports waiting."
+                    to="/admin/moderation?queue=reports"
                     render={(r) => (
                         <li key={r._id} className="py-2 text-sm">
                             <div className="flex items-center justify-between gap-2">
@@ -175,6 +214,7 @@ export default function PlatformHealth() {
                     title="Listing warnings"
                     items={warnings.loading ? null : warnings.data?.data ?? []}
                     empty="No open warnings."
+                    to="/admin/moderation?queue=warnings"
                     render={(w) => (
                         <li key={w._id} className="py-2 text-sm">
                             <div className="flex items-center justify-between gap-2">
@@ -189,6 +229,7 @@ export default function PlatformHealth() {
                     title="Property claims"
                     items={claims.loading ? null : claims.data?.data ?? []}
                     empty="No unreviewed claims."
+                    to="/admin/moderation?queue=claims"
                     render={(c) => (
                         <li key={c._id} className="py-2 text-sm">
                             <div className="flex items-center justify-between gap-2">
@@ -207,6 +248,9 @@ export default function PlatformHealth() {
                         <h2 className="text-xl">Recent admin actions</h2>
                         <p className="text-xs text-muted">From the admin audit log</p>
                     </div>
+                    <Link href="/admin/audit-logs" className="text-sm font-medium text-forest underline">
+                        Full audit log →
+                    </Link>
                 </div>
                 {audit.loading && <div className="px-5"><Loading /></div>}
                 <ErrorBox error={audit.error} onRetry={audit.reload} />

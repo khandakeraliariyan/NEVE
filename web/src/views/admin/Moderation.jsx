@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { api, openPrivateFile } from "../../lib/api";
 import { dateTime, idOf, label, money } from "../../lib/format";
@@ -553,7 +554,9 @@ const ITEMS = { reports: ReportItem, warnings: WarningItem, claims: ClaimItem, m
 const PROP = { reports: "r", warnings: "w", claims: "c", messages: "r", reviews: "r" };
 
 export default function Moderation() {
-    const [tab, setTab] = useState("reports");
+    // ?queue=warnings (etc.) opens that queue, e.g. from the admin home page.
+    const requested = useSearchParams().get("queue");
+    const [tab, setTab] = useState(QUEUES[requested] ? requested : "reports");
     const [status, setStatus] = useState("");
     const [page, setPage] = useState(1);
     const [message, setMessage] = useState(null);
