@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { api } from "../../lib/api";
@@ -151,6 +151,57 @@ export default function PropertyForm() {
     const [consistency, setConsistency] = useState(null);
     const errors = fieldErrors(error);
     const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e?.target ? e.target.value : e }));
+
+    // Address search: moves the pin to the typed area and city. A click on the map still fine-tunes it.
+    const [locate, setLocate] = useState({ status: "idle", message: "", focusKey: 0, zoom: 15 });
+    const lastLocated = useRef("");
+    const locateRequest = useRef(0);
+
+    async function locateOnMap({ force = false } = {}) {
+        const area = form.area.trim();
+        const city = form.city.trim();
+        const query = `${area}|${city}`.toLowerCase();
+        if (!area && !city) return;
+        if (!force && query === lastLocated.current) return;
+        lastLocated.current = query;
+        const request = ++locateRequest.current;
+        setLocate((l) => ({ ...l, status: "busy", message: "Finding it on the map…" }));
+        try {
+            const payload = await api.get("/geocode", { area, city });
+            if (request !== locateRequest.current) return;
+            const hit = payload.data;
+            // Fill the city when it's empty, and tidy the area's capitalization when it's the same name.
+            const nextCity = city || hit.city || "";
+            const nextArea = hit.area && hit.area.toLowerCase() === area.toLowerCase() ? hit.area : area;
+            lastLocated.current = `${nextArea}|${nextCity}`.toLowerCase();
+            setForm((f) => ({
+                ...f,
+                area: f.area.trim() === area ? nextArea : f.area,
+                city: f.city.trim() ? f.city : nextCity,
+                pin: { latitude: hit.latitude, longitude: hit.longitude },
+            }));
+            const where = [nextArea, nextCity].filter(Boolean).join(", ");
+            setLocate((l) => ({
+                status: "done",
+                focusKey: l.focusKey + 1,
+                zoom: hit.precision === "area" ? 15 : 12,
+                message:
+                    hit.precision === "area"
+                        ? `Pin moved to ${where}. Click the map to set the exact spot.`
+                        : `Couldn't find ${area} exactly, so the pin is at ${nextCity}. Click the map to set the exact spot.`,
+            }));
+        } catch (err) {
+            if (request !== locateRequest.current) return;
+            lastLocated.current = "";
+            setLocate((l) => ({ ...l, status: "error", message: err?.message || "Couldn't find that place. Place the pin by hand." }));
+        }
+    }
+
+    const locateOnEnter = (event) => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        locateOnMap({ force: true });
+    };
 
     // There's no single-listing owner endpoint, so find it among the user's manageable listings.
     useEffect(() => {
@@ -332,17 +383,32 @@ export default function PropertyForm() {
                             <h2 className="text-xl">Location</h2>
                             <div className="grid gap-4 md:grid-cols-2">
                                 <Field label="Area *" error={errors["address.area"]}>
-                                    <input className="field" placeholder="Dhanmondi" value={form.area} onChange={set("area")} />
+                                    <input className="field" placeholder="Dhanmondi" value={form.area} onChange={set("area")} onBlur={() => locateOnMap()} onKeyDown={locateOnEnter} />
                                 </Field>
                                 <Field label="City *" error={errors["address.city"]}>
-                                    <input className="field" placeholder="Dhaka" value={form.city} onChange={set("city")} />
+                                    <input className="field" placeholder="Dhaka" value={form.city} onChange={set("city")} onBlur={() => locateOnMap()} onKeyDown={locateOnEnter} />
                                 </Field>
                             </div>
                             <div>
-                                <p className="mb-2 text-sm font-semibold">Map pin</p>
-                                <PinPicker value={form.pin} onChange={set("pin")} />
+                                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                                    <p className="text-sm font-semibold">Map pin</p>
+                                    <button
+                                        type="button"
+                                        className="text-sm font-medium text-forest underline disabled:opacity-50"
+                                        disabled={locate.status === "busy" || (!form.area.trim() && !form.city.trim())}
+                                        onClick={() => locateOnMap({ force: true })}
+                                    >
+                                        {locate.status === "busy" ? "Finding…" : "Find area on map"}
+                                    </button>
+                                </div>
+                                <PinPicker value={form.pin} onChange={set("pin")} focusKey={locate.focusKey} focusZoom={locate.zoom} />
+                                {locate.message && (
+                                    <p role="status" className={`mt-2 text-xs ${locate.status === "error" ? "text-rose-ink" : "text-forest"}`}>
+                                        {locate.message}
+                                    </p>
+                                )}
                                 <p className="mt-2 text-xs text-muted">
-                                    {form.pin ? `Pinned at ${form.pin.latitude}, ${form.pin.longitude}. ` : "Click the map to place a pin. "}
+                                    {form.pin ? `Pinned at ${form.pin.latitude}, ${form.pin.longitude}. ` : "Type the area and city to move the map there, or click the map to place a pin. "}
                                     The pin powers map search and nearby places.
                                     {form.pin && (
                                         <button type="button" className="ml-2 underline" onClick={() => set("pin")(null)}>
