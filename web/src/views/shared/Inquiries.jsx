@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { api } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
-import { dateTime, relativeTime } from "../../lib/format";
+import { date, dateTime, relativeTime } from "../../lib/format";
 import { useAuth } from "../../context/AuthContext";
 import { Button, Card, Empty, ErrorBox, Field, Loading, PageHeader, StatusBadge, Tabs } from "../../components/ui";
 
@@ -21,6 +21,39 @@ const REPORT_REASONS = [
 ];
 
 const idOf = (value) => String(value?._id ?? value ?? "");
+
+// How often an open conversation checks for new messages while the tab is visible.
+const REFRESH_MS = 20000;
+
+// Calls refresh every REFRESH_MS while the page is visible, and once on returning to it.
+function useLiveRefresh(refresh) {
+    const latest = useRef(refresh);
+    useEffect(() => {
+        latest.current = refresh;
+    });
+    useEffect(() => {
+        const tick = () => {
+            if (document.visibilityState === "visible") latest.current();
+        };
+        const timer = setInterval(tick, REFRESH_MS);
+        document.addEventListener("visibilitychange", tick);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", tick);
+        };
+    }, []);
+}
+
+// "Today", "Yesterday" or a date, for the separators between days in a thread.
+function dayLabel(value) {
+    const d = new Date(value);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (d.toDateString() === today.toDateString()) return "Today";
+    if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+    return date(value);
+}
 
 function RespondPanel({ inquiry, onDone }) {
     const [responseMessage, setResponseMessage] = useState("");
@@ -144,14 +177,26 @@ function Thread({ inquiry, isLandlord, me, onChanged }) {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState(null);
     const [reporting, setReporting] = useState(null);
-    const bottomRef = useRef(null);
+    const scroller = useRef(null);
 
     const messages = [...(thread.data?.data ?? [])].reverse();
     const all = thread.data?.initialMessage ? [thread.data.initialMessage, ...messages] : messages;
 
+    // Keep the newest message in view, scrolling only the conversation, not the page.
     useEffect(() => {
-        bottomRef.current?.scrollIntoView({ block: "end" });
+        const box = scroller.current;
+        if (box) box.scrollTop = box.scrollHeight;
     }, [all.length]);
+
+    // New messages appear without reloading the page.
+    useLiveRefresh(async () => {
+        try {
+            const fresh = await api.get(`/inquiries/${inquiry._id}/messages`, { page: 1, limit: 100 });
+            thread.setData(fresh);
+        } catch {
+            // The next check will try again.
+        }
+    });
 
     const closed = CLOSED_STATUSES.includes(inquiry.status);
     const other = isLandlord ? inquiry.renter : inquiry.landlord;
@@ -202,20 +247,27 @@ function Thread({ inquiry, isLandlord, me, onChanged }) {
                 </p>
             )}
 
-            <div className="flex-1 overflow-y-auto">
-                {thread.loading && <Loading text="Loading messages…" />}
+            <div ref={scroller} className="max-h-[55vh] min-h-[16rem] flex-1 overflow-y-auto pr-1">
+                {thread.loading && !thread.data && <Loading text="Loading messages…" />}
                 <ErrorBox error={thread.error} onRetry={thread.reload} />
                 <ul className="space-y-3">
-                    {all.map((message) => (
-                        <Message
-                            key={message._id ?? message.id}
-                            message={message}
-                            mine={idOf(message.sender) === me}
-                            onReport={setReporting}
-                        />
-                    ))}
+                    {all.map((message, i) => {
+                        const day = dayLabel(message.createdAt);
+                        const newDay = i === 0 || day !== dayLabel(all[i - 1].createdAt);
+                        return (
+                            <Fragment key={message._id ?? message.id}>
+                                {newDay && (
+                                    <li className="flex items-center gap-3 py-1 text-[11px] uppercase tracking-wide text-muted" aria-hidden="true">
+                                        <span className="h-px flex-1 bg-line" />
+                                        {day}
+                                        <span className="h-px flex-1 bg-line" />
+                                    </li>
+                                )}
+                                <Message message={message} mine={idOf(message.sender) === me} onReport={setReporting} />
+                            </Fragment>
+                        );
+                    })}
                 </ul>
-                <div ref={bottomRef} />
             </div>
 
             {reporting && (
@@ -261,16 +313,34 @@ export default function Inquiries() {
     const router = useRouter();
     const pathname = usePathname();
     const [tab, setTab] = useState("open");
+    const [search, setSearch] = useState("");
 
     const list = useApi(
         () => (isLandlord ? api.get("/inquiries/landlord", { page: 1, limit: 100 }) : api.get("/inquiries/mine")),
         [isLandlord]
     );
     const inquiries = list.data?.data ?? list.data?.inquiries ?? [];
-    const filtered = inquiries.filter((i) =>
-        tab === "open" ? OPEN_STATUSES.includes(i.status) : tab === "closed" ? CLOSED_STATUSES.includes(i.status) : true
-    );
+    const inTab = (i, t) => (t === "open" ? OPEN_STATUSES.includes(i.status) : t === "closed" ? CLOSED_STATUSES.includes(i.status) : true);
+    const query = search.trim().toLowerCase();
+    const matches = (i) =>
+        !query ||
+        [(isLandlord ? i.renter : i.landlord)?.displayName, i.property?.title, i.message].some((text) => text?.toLowerCase().includes(query));
+    const filtered = inquiries
+        .filter((i) => inTab(i, tab) && matches(i))
+        // Landlords see the ones waiting for an answer first; then newest first.
+        .sort((a, b) => (isLandlord ? (b.status === "pending") - (a.status === "pending") : 0) || new Date(b.createdAt) - new Date(a.createdAt));
+    const countIn = (t) => inquiries.filter((i) => inTab(i, t)).length;
     const pendingCount = inquiries.filter((i) => i.status === "pending").length;
+
+    // New inquiries and status changes show up without reloading.
+    useLiveRefresh(async () => {
+        try {
+            const fresh = await (isLandlord ? api.get("/inquiries/landlord", { page: 1, limit: 100 }) : api.get("/inquiries/mine"));
+            list.setData(fresh);
+        } catch {
+            // The next check will try again.
+        }
+    });
 
     const selectedId = params.get("id");
     const selected = inquiries.find((i) => i._id === selectedId) ?? null;
@@ -299,19 +369,31 @@ export default function Inquiries() {
                 <div className={selected ? "hidden lg:block" : ""}>
                     <Tabs
                         tabs={[
-                            { value: "open", label: "Open" },
-                            { value: "closed", label: "Closed" },
-                            { value: "all", label: "All" },
+                            { value: "open", label: `Open (${countIn("open")})` },
+                            { value: "closed", label: `Closed (${countIn("closed")})` },
+                            { value: "all", label: `All (${countIn("all")})` },
                         ]}
                         active={tab}
                         onChange={setTab}
                     />
+                    <input
+                        type="search"
+                        className="field mt-3"
+                        placeholder={isLandlord ? "Search renter, listing or message" : "Search landlord, listing or message"}
+                        aria-label="Search inquiries"
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                    />
                     <div className="mt-4">
-                        {list.loading && <Loading />}
+                        {list.loading && !list.data && <Loading />}
                         <ErrorBox error={list.error} onRetry={list.reload} />
                         {!list.loading && !list.error && filtered.length === 0 && (
-                            <Empty title="No inquiries here">
-                                {isLandlord ? "When renters ask about your listings, their inquiries appear here." : "Ask a landlord a question from any listing page."}
+                            <Empty title={query ? "No matching inquiries" : "No inquiries here"}>
+                                {query
+                                    ? "Try another name, listing or word, or check the other tabs."
+                                    : isLandlord
+                                      ? "When renters ask about your listings, their inquiries appear here."
+                                      : "Ask a landlord a question from any listing page."}
                             </Empty>
                         )}
                         <ul className="space-y-2">
@@ -323,8 +405,9 @@ export default function Inquiries() {
                                         <button
                                             type="button"
                                             onClick={() => select(inquiry._id)}
+                                            aria-current={active ? "true" : undefined}
                                             className={`w-full rounded-xl border p-3 text-left text-sm transition ${
-                                                active ? "border-forest bg-sage" : "border-line bg-panel hover:border-moss"
+                                                active ? "border-forest bg-sage" : isLandlord && inquiry.status === "pending" ? "border-amber bg-amber/10 hover:border-moss" : "border-line bg-panel hover:border-moss"
                                             }`}
                                         >
                                             <div className="flex items-center justify-between gap-2">
@@ -349,6 +432,13 @@ export default function Inquiries() {
                             </button>
                             <Thread key={selected._id} inquiry={selected} isLandlord={isLandlord} me={me} onChanged={list.reload} />
                         </>
+                    ) : selectedId && list.data ? (
+                        <Card className="flex min-h-[20rem] flex-col items-center justify-center gap-2 text-sm text-muted">
+                            This conversation isn&apos;t in your inquiries.
+                            <button type="button" className="text-forest underline" onClick={() => select(null)}>
+                                Show all inquiries
+                            </button>
+                        </Card>
                     ) : (
                         <Card className="flex min-h-[20rem] items-center justify-center text-sm text-muted">Select an inquiry to read the conversation.</Card>
                     )}
