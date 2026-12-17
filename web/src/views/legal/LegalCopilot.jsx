@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, downloadAuthenticated } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
 import { date, dateTime, relativeTime } from "../../lib/format";
-import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader } from "../../components/ui";
+import { Badge, Button, Card, Disclaimer, ErrorBox, Loading, PageHeader } from "../../components/ui";
 
 const GROUNDING = {
     sourced: { tone: "green", text: "Backed by approved legal sources" },
@@ -20,6 +20,7 @@ export const STARTERS = [
     "What notice is needed before ending a tenancy?",
     "What does 'security deposit' mean in my agreement?",
     "Who is responsible for repairs under my agreement?",
+    "বাড়িওয়ালা কত মাসের অগ্রিম ভাড়া নিতে পারেন?",
 ];
 
 // Opens a cited section's full text, so people can read the source itself.
@@ -65,11 +66,27 @@ function CitedSection({ citation }) {
 }
 
 function Answer({ message, conversationId, agreementId, onAsk, onReported }) {
+    const [copied, setCopied] = useState(false);
     const [reporting, setReporting] = useState(false);
     const [reason, setReason] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
     const grounding = GROUNDING[message.grounding];
+
+    // Copies the answer with its sources, so a cited answer stays cited when pasted.
+    async function copy() {
+        const sources = (message.citations ?? []).map((c) => `- ${c.title}, section ${c.sectionNumber} (version ${c.version})`);
+        const text = [message.content, sources.length ? `\nSources:\n${sources.join("\n")}` : "", "\nLegal information from Neve Legal Copilot, not legal advice."]
+            .filter(Boolean)
+            .join("\n");
+        try {
+            await navigator.clipboard.writeText(text);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // Clipboard refused; nothing else to do.
+        }
+    }
 
     async function report() {
         setBusy(true);
@@ -139,11 +156,16 @@ function Answer({ message, conversationId, agreementId, onAsk, onReported }) {
             )}
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                 <span>{dateTime(message.createdAt)}</span>
-                {!message.report?.reportedAt && !reporting && (
-                    <button type="button" className="underline" onClick={() => setReporting(true)}>
-                        Report this answer
+                <span className="flex gap-3">
+                    <button type="button" className="underline" onClick={copy}>
+                        {copied ? "✓ Copied" : "Copy answer"}
                     </button>
-                )}
+                    {!message.report?.reportedAt && !reporting && (
+                        <button type="button" className="underline" onClick={() => setReporting(true)}>
+                            Report this answer
+                        </button>
+                    )}
+                </span>
             </div>
             {reporting && (
                 <div className="space-y-2 rounded-lg bg-mist p-3">
@@ -275,7 +297,14 @@ export function Conversation({ conversationId, onChanged = () => {}, compact = f
                 {pending && (
                     <>
                         <div className="ml-auto max-w-[85%] whitespace-pre-line rounded-2xl bg-forest/80 px-4 py-3 text-sm text-white">{pending}</div>
-                        <p className="text-sm text-muted">Reading the approved legal sources…</p>
+                        <p role="status" className="flex items-center gap-2 text-sm text-muted">
+                            <span className="flex gap-1" aria-hidden="true">
+                                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-forest [animation-delay:-0.3s]" />
+                                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-forest [animation-delay:-0.15s]" />
+                                <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-forest" />
+                            </span>
+                            Reading the approved legal sources… this can take up to a minute.
+                        </p>
                     </>
                 )}
                 <div ref={bottom} />
@@ -347,6 +376,71 @@ function NewConversation({ defaultAgreementId, onCreated }) {
     );
 }
 
+// Lets people ask right away: starts a general conversation and asks the question in it.
+function QuickAsk({ onStarted }) {
+    const [question, setQuestion] = useState("");
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState(null);
+
+    async function start(text) {
+        const value = (text ?? question).trim();
+        if (!value || busy) return;
+        setBusy(true);
+        setError(null);
+        try {
+            const payload = await api.post("/copilot/conversations", {});
+            onStarted(payload.data, value);
+        } catch (err) {
+            setError(err);
+            setBusy(false);
+        }
+    }
+
+    return (
+        <Card className="space-y-4">
+            <div>
+                <h2 className="text-xl">Ask a question</h2>
+                <p className="mt-1 text-sm text-muted">
+                    In English or Bangla. For questions about a specific agreement, start the conversation from the panel instead, so its clauses are used too.
+                </p>
+            </div>
+            <form
+                className="flex flex-col gap-2 sm:flex-row"
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    start();
+                }}
+            >
+                <textarea
+                    className="field min-h-12 flex-1"
+                    maxLength={2000}
+                    placeholder="e.g. Can my landlord keep the whole deposit for small repairs?"
+                    aria-label="Your question"
+                    value={question}
+                    onChange={(e) => setQuestion(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === "Enter" && !e.shiftKey) {
+                            e.preventDefault();
+                            start();
+                        }
+                    }}
+                />
+                <Button type="submit" disabled={busy || !question.trim()}>
+                    {busy ? "Starting…" : "Ask"}
+                </Button>
+            </form>
+            <div className="flex flex-wrap gap-2">
+                {STARTERS.map((q) => (
+                    <button key={q} type="button" disabled={busy} className="rounded-full bg-sage px-3 py-1 text-xs text-forest hover:bg-sage-strong" onClick={() => start(q)}>
+                        {q}
+                    </button>
+                ))}
+            </div>
+            <ErrorBox error={error} />
+        </Card>
+    );
+}
+
 // Legal Copilot: questions about rental law and your agreements, answered
 // from legal sources Neve reviewed and approved.
 export default function LegalCopilot() {
@@ -358,6 +452,8 @@ export default function LegalCopilot() {
     const list = conversations.data?.data ?? [];
     const [deleting, setDeleting] = useState(null);
     const [error, setError] = useState(null);
+    // A question typed before any conversation existed, asked once the new one opens.
+    const [firstQuestion, setFirstQuestion] = useState(null);
 
     const open = (id) => router.push(`/copilot?conversation=${id}`);
 
@@ -384,7 +480,7 @@ export default function LegalCopilot() {
                 description="Answers come from legal sources Neve reviewed and approved and from the clauses of your agreement, with every source shown."
             />
             <div className="grid gap-6 lg:grid-cols-[300px_1fr]">
-                <aside className="space-y-4">
+                <aside className={`space-y-4 ${selected ? "hidden lg:block" : ""}`}>
                     <Card className="space-y-3">
                         <p className="eyebrow">Start</p>
                         <NewConversation key={agreementParam ?? "none"} defaultAgreementId={agreementParam} onCreated={(c) => conversations.reload().then(() => open(c._id))} />
@@ -416,11 +512,25 @@ export default function LegalCopilot() {
                 </aside>
                 <div>
                     {selected ? (
-                        <Conversation key={selected} conversationId={selected} onChanged={conversations.reload} />
+                        <>
+                            <button type="button" className="mb-3 text-sm text-forest underline lg:hidden" onClick={() => router.push("/copilot")}>
+                                ← All conversations
+                            </button>
+                            <Conversation
+                                key={selected}
+                                conversationId={selected}
+                                onChanged={conversations.reload}
+                                initialQuestion={firstQuestion?.conversationId === selected ? firstQuestion.question : null}
+                            />
+                        </>
                     ) : (
-                        <Card>
-                            <Empty title="Pick or start a conversation">Choose a conversation on the left, or start a new one about an agreement or a general legal question.</Empty>
-                        </Card>
+                        <QuickAsk
+                            onStarted={(conversation, question) => {
+                                setFirstQuestion({ conversationId: conversation._id, question });
+                                conversations.reload();
+                                open(conversation._id);
+                            }}
+                        />
                     )}
                 </div>
             </div>
