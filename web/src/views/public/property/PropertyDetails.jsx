@@ -286,13 +286,8 @@ export default function PropertyDetails() {
 
             <Gallery property={property} />
 
-            {(property.videos.length > 0 || property.floorPlans.length > 0) && (
+            {property.floorPlans.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2 text-sm">
-                    {property.videos.map((video) => (
-                        <a key={video.id} href={video.url} target="_blank" rel="noreferrer" className="rounded-lg bg-panel px-3 py-1.5 text-forest">
-                            ▶ {video.name ?? "Video tour"}
-                        </a>
-                    ))}
                     {property.floorPlans.map((plan) => (
                         <a key={plan.id} href={plan.url} target="_blank" rel="noreferrer" className="rounded-lg bg-panel px-3 py-1.5 text-forest">
                             Floor plan: {plan.name ?? "Download"}
