@@ -47,6 +47,8 @@ export function useCompare() {
             else if (current.length < COMPARE_MAX) write([...current, id]);
         },
         remove: (id) => write(read().filter((x) => x !== id)),
+        // Replaces the selection, e.g. from a shared comparison link.
+        replace: (next) => write([...new Set(next)].slice(0, COMPARE_MAX)),
         clear: () => write([]),
         full: ids.length >= COMPARE_MAX,
     };

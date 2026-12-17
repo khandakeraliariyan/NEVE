@@ -65,10 +65,18 @@ export async function compareProperties(req, res, next) {
             .filter(Boolean);
 
         if (orderedProperties.length !== uniqueIds.length) {
+            // Name the missing listings so the page can drop just those.
+            const missing = uniqueIds.filter((id) => !propertiesById.has(id));
             return res.status(404).json({
                 success: false,
+                code: "PROPERTIES_UNAVAILABLE",
                 message:
                     "One or more properties were not found or are not published.",
+                errors: missing.map((propertyId) => ({
+                    field: "propertyIds",
+                    propertyId,
+                    message: "Not found or not published.",
+                })),
             });
         }
 

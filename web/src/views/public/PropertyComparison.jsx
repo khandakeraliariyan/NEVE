@@ -1,6 +1,8 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { api } from "../../lib/api";
 import { date, label, money } from "../../lib/format";
 import { useApi } from "../../hooks/useApi";
@@ -18,10 +20,16 @@ function bestIndex(values, { highest = false } = {}) {
     return known.reduce((best, cur) => ((highest ? cur[0] > best[0] : cur[0] < best[0]) ? cur : best))[1];
 }
 
-function Row({ title, hint, cells, best, bestLabel, highlight }) {
+// A row whose cells all read the same tells the renter nothing new.
+function same(values) {
+    return values.length > 1 && new Set(values.map((v) => (v === null || v === undefined ? "—" : String(v)))).size === 1;
+}
+
+function Row({ title, hint, cells, best, bestLabel, highlight, values, onlyDifferences }) {
+    if (onlyDifferences && same(values ?? cells)) return null;
     return (
         <tr className={highlight ? "bg-sage/40" : ""}>
-            <th scope="row" className="w-56 px-4 py-3 text-left align-top font-normal">
+            <th scope="row" className="sticky left-0 z-10 w-56 bg-panel px-4 py-3 text-left align-top font-normal">
                 <p className="font-semibold">{title}</p>
                 {hint && <p className="text-xs text-muted">{hint}</p>}
             </th>
@@ -55,7 +63,51 @@ export default function PropertyComparison() {
     const enough = ids.length >= 2;
     const result = useApi(() => api.post("/properties/compare", { propertyIds: ids }, { auth: false }), [ids.join(",")], { enabled: enough });
     const items = enough ? result.data?.comparison ?? [] : [];
+    const [onlyDifferences, setOnlyDifferences] = useState(false);
+    const [dropped, setDropped] = useState(0);
+    const [copied, setCopied] = useState(false);
+    const params = useSearchParams();
 
+    // A shared link (?ids=a,b,c) replaces this device's selection.
+    const sharedIds = params.get("ids");
+    useEffect(() => {
+        if (!sharedIds) return;
+        const next = sharedIds.split(",").map((id) => id.trim()).filter((id) => /^[a-f0-9]{24}$/i.test(id));
+        if (next.length) compare.replace(next);
+        window.history.replaceState(null, "", window.location.pathname);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sharedIds]);
+
+    // A listing that was unpublished since it was picked is dropped, keeping the rest.
+    const missing = (result.error?.errors ?? []).map((e) => e.propertyId).filter(Boolean);
+    const missingKey = missing.join(",");
+    const [countedMissing, setCountedMissing] = useState("");
+    if (missingKey && missingKey !== countedMissing) {
+        setCountedMissing(missingKey);
+        setDropped((n) => n + missing.length);
+    }
+    useEffect(() => {
+        if (!missingKey) return;
+        missingKey.split(",").forEach((id) => compare.remove(id));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [missingKey]);
+
+    async function copyLink() {
+        const url = `${window.location.origin}/compare?ids=${ids.join(",")}`;
+        try {
+            if (navigator.share) await navigator.share({ title: "Neve comparison", url });
+            else {
+                await navigator.clipboard.writeText(url);
+                setCopied(true);
+                setTimeout(() => setCopied(false), 2000);
+            }
+        } catch {
+            // Share sheet closed, or clipboard refused.
+        }
+    }
+
+    const rentPerSqft = items.map((p) => (p.areaSqft ? Math.round(p.pricing.monthlyRent / p.areaSqft) : null));
+    const diff = { onlyDifferences };
     const monthlyTotals = items.map((p) => p.rentalCosts.monthly.estimatedTotal);
     const moveInTotals = items.map((p) => p.rentalCosts.moveIn.estimatedTotal);
     const maxMonthly = Math.max(...monthlyTotals.filter((v) => v !== null), 0);
@@ -69,7 +121,12 @@ export default function PropertyComparison() {
                     <h1 className="text-3xl md:text-4xl">Property comparison</h1>
                     <p className="mt-1 text-sm text-muted">Compare 2 to 4 published listings. Your selection is kept on this device.</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {enough && (
+                        <button type="button" onClick={copyLink} className="rounded-full border border-line px-4 py-2 text-sm hover:border-moss">
+                            {copied ? "✓ Link copied" : "Share comparison"}
+                        </button>
+                    )}
                     {ids.length < 4 && <ButtonLink to="/properties">+ Add a property</ButtonLink>}
                     {ids.length > 0 && (
                         <button type="button" onClick={compare.clear} className="px-3 text-sm text-muted underline">
@@ -84,11 +141,14 @@ export default function PropertyComparison() {
                     Tick “Compare” on at least two listings to see them side by side.
                 </Empty>
             )}
-            {enough && result.loading && <Loading text="Building comparison…" />}
-            {enough && <ErrorBox error={result.error} onRetry={result.reload} />}
-            {result.error?.status === 404 && (
-                <p className="mt-2 text-sm text-muted">One of your selected listings is no longer published. Clear the selection and choose again.</p>
+            {dropped > 0 && (
+                <p role="status" className="mb-4 rounded-xl bg-sage px-4 py-3 text-sm text-forest">
+                    {dropped === 1 ? "One listing you picked is" : `${dropped} listings you picked are`} no longer published, so{" "}
+                    {dropped === 1 ? "it was" : "they were"} removed from the comparison.
+                </p>
             )}
+            {enough && result.loading && <Loading text="Building comparison…" />}
+            {enough && !missing.length && <ErrorBox error={result.error} onRetry={result.reload} />}
 
             {items.length > 0 && (
                 <>
@@ -111,11 +171,19 @@ export default function PropertyComparison() {
                         </div>
                     </Card>
 
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-3 text-sm">
+                        <label className="flex items-center gap-2">
+                            <input type="checkbox" className="accent-forest" checked={onlyDifferences} onChange={(e) => setOnlyDifferences(e.target.checked)} />
+                            Only show differences
+                        </label>
+                        <span className="text-xs text-muted">Scroll sideways on small screens; the attribute names stay put.</span>
+                    </div>
+
                     <Card className="overflow-x-auto p-0">
                         <table className="w-full min-w-[720px] text-sm">
                             <thead>
                                 <tr>
-                                    <th className="w-56 px-4 py-4 text-left align-bottom">
+                                    <th className="sticky left-0 z-10 w-56 bg-panel px-4 py-4 text-left align-bottom">
                                         <p className="eyebrow">Attributes</p>
                                     </th>
                                     {items.map((p) => (
@@ -138,6 +206,14 @@ export default function PropertyComparison() {
                                                 {money(p.pricing.monthlyRent)}
                                                 <span className="text-xs font-normal text-muted">/mo</span>
                                             </p>
+                                            <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                                                <Link href={`/properties/${p.id}`} className="rounded-full bg-forest px-3 py-1.5 font-medium text-white">
+                                                    View listing
+                                                </Link>
+                                                <Link href={`/properties/${p.id}#contact`} className="rounded-full border border-line px-3 py-1.5 hover:border-moss">
+                                                    Request viewing
+                                                </Link>
+                                            </div>
                                         </th>
                                     ))}
                                 </tr>
@@ -145,13 +221,15 @@ export default function PropertyComparison() {
                             <tbody className="divide-y divide-line">
                                 <Group title="Costs" columns={items.length}>
                                     <Row
+                                        {...diff}
                                         title="Monthly rent"
                                         cells={items.map((p) => money(p.pricing.monthlyRent))}
                                         best={bestIndex(items.map((p) => p.pricing.monthlyRent))}
                                         bestLabel="Lowest rent"
                                     />
-                                    <Row title="Service charge" hint="Per month, from the listing" cells={items.map((p) => money(p.pricing.monthlyServiceCharge))} />
+                                    <Row {...diff} title="Service charge" hint="Per month, from the listing" cells={items.map((p) => money(p.pricing.monthlyServiceCharge))} />
                                     <Row
+                                        {...diff}
                                         title="Maintenance charge"
                                         hint="Per month, when charged separately"
                                         cells={items.map((p) => money(p.pricing.monthlyMaintenanceCharge, { unknown: "Not separate" }))}
@@ -159,6 +237,7 @@ export default function PropertyComparison() {
                                     <Row
                                         highlight
                                         title="Estimated monthly total"
+                                        values={monthlyTotals}
                                         hint="Rent plus recurring charges"
                                         cells={monthlyTotals.map((v, i) => <strong key={i} className="text-lg">{money(v)}</strong>)}
                                         best={bestIndex(monthlyTotals)}
@@ -167,32 +246,52 @@ export default function PropertyComparison() {
                                     <Row
                                         highlight
                                         title="Estimated move-in total"
+                                        values={moveInTotals}
                                         hint="First month, advance rent, deposit"
                                         cells={moveInTotals.map((v, i) => <strong key={i} className="text-lg">{money(v)}</strong>)}
                                         best={bestIndex(moveInTotals)}
                                         bestLabel="Lowest upfront"
                                     />
-                                    <Row title="Security deposit" cells={items.map((p) => money(p.rentalCosts.pricing.securityDeposit))} />
-                                    <Row title="Undisclosed costs" cells={items.map((p, i) => (p.rentalCosts.moveIn.complete ? "None" : <span key={i} className="text-amber-ink">{p.rentalCosts.moveIn.missingComponents.length + p.rentalCosts.unknownCosts.length} item(s)</span>))} />
+                                    <Row {...diff} title="Security deposit" cells={items.map((p) => money(p.rentalCosts.pricing.securityDeposit))} />
+                                    <Row
+                                        {...diff}
+                                        title="Undisclosed costs"
+                                        values={items.map((p) => (p.rentalCosts.moveIn.complete ? 0 : p.rentalCosts.moveIn.missingComponents.length + p.rentalCosts.unknownCosts.length))}
+                                        cells={items.map((p, i) => (p.rentalCosts.moveIn.complete ? "None" : <span key={i} className="text-amber-ink">{p.rentalCosts.moveIn.missingComponents.length + p.rentalCosts.unknownCosts.length} item(s)</span>))} />
                                 </Group>
                                 <Group title="Home" columns={items.length}>
-                                    <Row title="Type" cells={items.map((p) => label(p.propertyType))} />
-                                    <Row title="Bedrooms & bathrooms" cells={items.map((p) => `${p.bedrooms} bed · ${p.bathrooms} bath`)} />
+                                    <Row {...diff} title="Type" cells={items.map((p) => label(p.propertyType))} />
+                                    <Row {...diff} title="Bedrooms & bathrooms" cells={items.map((p) => `${p.bedrooms} bed · ${p.bathrooms} bath`)} />
                                     <Row
+                                        {...diff}
                                         title="Floor area"
                                         cells={items.map((p) => (p.areaSqft ? `${p.areaSqft} sq ft` : "—"))}
                                         best={bestIndex(items.map((p) => p.areaSqft ?? null), { highest: true })}
                                         bestLabel="Largest"
                                     />
-                                    <Row title="Floor" cells={items.map((p) => p.floor ?? "—")} />
-                                    <Row title="Furnishing" cells={items.map((p) => label(p.furnishing))} />
-                                    <Row title="Lease length" cells={items.map((p) => (p.leaseDurationMonths ? `${p.leaseDurationMonths} months` : "—"))} />
-                                    <Row title="Available from" cells={items.map((p) => date(p.availabilityDate))} />
+                                    <Row
+                                        {...diff}
+                                        title="Rent per sq ft"
+                                        hint="Monthly rent ÷ floor area"
+                                        cells={rentPerSqft.map((v) => (v === null ? "—" : `৳${v}`))}
+                                        values={rentPerSqft}
+                                        best={bestIndex(rentPerSqft)}
+                                        bestLabel="Best value"
+                                    />
+                                    <Row {...diff} title="Floor" cells={items.map((p) => (p.floor === 0 ? "Ground" : p.floor ?? "—"))} />
+                                    <Row {...diff} title="Furnishing" cells={items.map((p) => label(p.furnishing))} />
+                                    <Row {...diff} title="Lease length" cells={items.map((p) => (p.leaseDurationMonths ? `${p.leaseDurationMonths} months` : "—"))} />
+                                    <Row {...diff} title="Available from" cells={items.map((p) => date(p.availabilityDate))} />
                                 </Group>
                                 {amenities.length > 0 && (
                                     <Group title="Amenities" columns={items.length}>
                                         {amenities.map((amenity) => (
-                                            <Row key={amenity} title={amenity} cells={items.map((p, i) => (p.amenities.includes(amenity) ? <span key={i} className="text-forest">✓ Yes</span> : <span key={i} className="text-muted">—</span>))} />
+                                            <Row
+                                                key={amenity}
+                                                {...diff}
+                                                title={amenity}
+                                                values={items.map((p) => p.amenities.includes(amenity))}
+                                                cells={items.map((p, i) => (p.amenities.includes(amenity) ? <span key={i} className="text-forest">✓ Yes</span> : <span key={i} className="text-muted">—</span>))} />
                                         ))}
                                     </Group>
                                 )}
@@ -200,6 +299,7 @@ export default function PropertyComparison() {
                                     {CATEGORIES.map((category) => (
                                         <Row
                                             key={category}
+                                            {...diff}
                                             title={label(category)}
                                             cells={items.map((p) => (p.nearbyPlaces.cacheAvailable ? p.nearbyPlaces[category] : "Not loaded"))}
                                             best={bestIndex(items.map((p) => (p.nearbyPlaces.cacheAvailable ? p.nearbyPlaces[category] : null)), { highest: true })}
