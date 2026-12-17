@@ -147,12 +147,6 @@ const STEPS = [
     },
 ];
 
-const SOURCES = [
-    ["Premises Rent Control Act, 1991", "Legal Copilot"],
-    ["Transfer of Property Act, 1882 · Ch. V", "Leases"],
-    ["OpenStreetMap", "Neighborhood data"],
-];
-
 const IMG = (n) => `/images/landing/home-${n}.png`;
 
 // Full-bleed background photo with an optional dark gradient for legible text.
@@ -281,21 +275,6 @@ export default function Landing() {
                             Search →
                         </Button>
                     </form>
-                </div>
-            </section>
-
-            {/* Sources: what Neve's answers and data are built on */}
-            <section className="mx-auto max-w-7xl px-4 pt-10 md:px-8">
-                <div data-reveal="up" className="flex flex-col gap-4 border-b border-line pb-8 md:flex-row md:items-center md:justify-between">
-                    <p className="text-xs uppercase tracking-widest text-muted">Built on reviewed sources</p>
-                    <ul className="flex flex-wrap gap-x-10 gap-y-3">
-                        {SOURCES.map(([name, use]) => (
-                            <li key={name} className="leading-tight">
-                                <span className="block font-display text-base font-medium text-ink">{name}</span>
-                                <span className="text-xs text-muted">{use}</span>
-                            </li>
-                        ))}
-                    </ul>
                 </div>
             </section>
 
