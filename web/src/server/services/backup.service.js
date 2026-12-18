@@ -19,7 +19,8 @@ import { requireR2 } from "../config/r2.js";
 
 const { EJSON } = mongoose.mongo.BSON;
 const PREFIX = "backups/";
-const EXCLUDED_COLLECTIONS = new Set(["systemjoblocks"]);
+// Short-lived counters and locks: nothing to restore.
+const EXCLUDED_COLLECTIONS = new Set(["systemjoblocks", "ratelimitcounters"]);
 
 export function backupBucket() {
     const { client, bucket } = requireR2();

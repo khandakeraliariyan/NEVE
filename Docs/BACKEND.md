@@ -126,7 +126,7 @@ use Firebase sign-in, and renters and landlords can't use the admin portal.
 | `allowSuspendedRoles(...roles)` | `role.middleware.js` | As above, but suspended users get through (to appeal). |
 | `requirePermission(check, message)` | `role.middleware.js` | `403 PERMISSION_DISABLED` when an admin has switched a feature off in settings (for example Legal Copilot per role). |
 | `validateRequest(schema)` | `validateRequest.js` | Checks `{ body, params, query }` with Zod; result in `req.validated`, or `400` with field errors. |
-| `authLimiter` (20), `userLimiter` (20), `uploadLimiter` (120), `extractionLimiter` (10), `copilotLimiter` (40), `aiRankingLimiter` (10), `thumbnailLimiter` | `rateLimit.middleware.js` | Extra per-IP limits per 15 minutes for sensitive or costly endpoints. |
+| `authLimiter` (20), `userLimiter` (20), `uploadLimiter` (120), `extractionLimiter` (10), `copilotLimiter` (40), `aiRankingLimiter` (10), `thumbnailLimiter` | `rateLimit.middleware.js` | Extra per-IP limits per 15 minutes for sensitive or costly endpoints. All but `thumbnailLimiter` are created with `{ shared: true }` and count in MongoDB (`RateLimitCounter`, removed by a TTL index when the window ends), so every instance shares one budget; they count per instance while the database is unreachable. |
 | `urlencodedBody()` | `formBody.middleware.js` | Parses HTML form posts (one-click email unsubscribe). |
 
 ### Record-level access
