@@ -3,7 +3,15 @@ import test from "node:test";
 
 import { env } from "../src/server/config/env.js";
 import { route, setPreflight } from "../src/server/http/route.js";
-import { apiLimiter, uploadLimiter, userLimiter, UPLOAD_RATE_LIMIT } from "../src/server/middleware/rateLimit.middleware.js";
+import {
+    apiLimiter,
+    createLimiter,
+    mongoRateLimitStore,
+    uploadLimiter,
+    userLimiter,
+    UPLOAD_RATE_LIMIT,
+} from "../src/server/middleware/rateLimit.middleware.js";
+import RateLimitCounter from "../src/server/models/RateLimitCounter.js";
 
 const LISTING_MEDIA_FILES = 20 + 5 + 5;
 const REQUESTS_PER_FILE = 2;
@@ -86,4 +94,99 @@ test("browsing doesn't use the strict account limit; account changes still do", 
     for (let i = 0; i < 21; i += 1) statuses.push((await me(request("/api/v1/users/me", { method: "PATCH" }))).status);
     assert.deepEqual(statuses.slice(0, 20), Array(20).fill(200));
     assert.equal(statuses[20], 429);
+});
+
+test("shared limiters count across instances", async (t) => {
+    apiLimiter.reset();
+    setPreflight((req, res, next) => next());
+    t.after(() => setPreflight(null));
+
+    // One counter table stands in for MongoDB; two limiters stand in for two
+    // server instances, each with its own in-process store.
+    const counters = new Map();
+    const sharedStore = async ({ name, key, windowMs, now }) => {
+        const id = `${name}:${key}:${Math.floor(now / windowMs)}`;
+        counters.set(id, (counters.get(id) ?? 0) + 1);
+        return { hits: counters.get(id), resetAt: (Math.floor(now / windowMs) + 1) * windowMs };
+    };
+    const options = { shared: true, sharedStore, canShare: () => true };
+    const first = route("/api/v1/x", createLimiter("sharedTestA", 3, options), ok);
+    const second = route("/api/v1/x", createLimiter("sharedTestB", 3, options), ok);
+    // Same limiter name on both "instances".
+    const a = route("/api/v1/x", createLimiter("sharedTest", 3, options), ok);
+    const b = route("/api/v1/x", createLimiter("sharedTest", 3, options), ok);
+
+    const statuses = [];
+    for (const handler of [a, b, a, b]) statuses.push((await handler(request("/api/v1/x"))).status);
+    assert.deepEqual(statuses, [200, 200, 200, 429]);
+
+    // Different limiters keep separate budgets.
+    assert.equal((await first(request("/api/v1/x"))).status, 200);
+    assert.equal((await second(request("/api/v1/x"))).status, 200);
+});
+
+test("a shared limiter falls back to the in-process count when the database fails", async (t) => {
+    apiLimiter.reset();
+    setPreflight((req, res, next) => next());
+    t.after(() => setPreflight(null));
+    const errors = t.mock.method(console, "error", () => {});
+
+    const failing = async () => {
+        throw new Error("connection reset");
+    };
+    const limiter = createLimiter("sharedFallbackTest", 2, { shared: true, sharedStore: failing, canShare: () => true });
+    const handler = route("/api/v1/x", limiter, ok);
+
+    const statuses = [];
+    for (let i = 0; i < 3; i += 1) statuses.push((await handler(request("/api/v1/x"))).status);
+    assert.deepEqual(statuses, [200, 200, 429]);
+    assert.ok(errors.mock.callCount() >= 1);
+});
+
+test("a shared limiter counts in-process while the database isn't connected", async () => {
+    apiLimiter.reset();
+    let calls = 0;
+    const sharedStore = async () => {
+        calls += 1;
+        return { hits: 1, resetAt: Date.now() + 1000 };
+    };
+    const limiter = createLimiter("sharedOfflineTest", 1, { shared: true, sharedStore, canShare: () => false });
+    const handler = route("/api/v1/x", limiter, ok);
+    setPreflight((req, res, next) => next());
+    try {
+        assert.equal((await handler(request("/api/v1/x"))).status, 200);
+        assert.equal((await handler(request("/api/v1/x"))).status, 429);
+    } finally {
+        setPreflight(null);
+    }
+    assert.equal(calls, 0);
+});
+
+test("the MongoDB store counts in fixed windows and retries a duplicate first insert", async (t) => {
+    const calls = [];
+    let attempt = 0;
+    t.mock.method(RateLimitCounter, "findOneAndUpdate", async (filter, update, options) => {
+        calls.push({ filter, update, options });
+        attempt += 1;
+        if (attempt === 1) throw Object.assign(new Error("duplicate key"), { code: 11000 });
+        return { _id: filter._id, hits: 4 };
+    });
+
+    const windowMs = 60_000;
+    const now = 10 * windowMs + 1234;
+    const result = await mongoRateLimitStore({ name: "auth", key: "203.0.113.7", windowMs, now });
+
+    assert.deepEqual(result, { hits: 4, resetAt: 11 * windowMs });
+    assert.equal(calls.length, 2);
+    assert.equal(calls[0].filter._id, `auth:203.0.113.7:${10 * windowMs}`);
+    assert.deepEqual(calls[0].update.$inc, { hits: 1 });
+    assert.deepEqual(calls[0].update.$setOnInsert.expiresAt, new Date(11 * windowMs));
+    assert.equal(calls[0].options.upsert, true);
+});
+
+test("the MongoDB store passes on other errors", async (t) => {
+    t.mock.method(RateLimitCounter, "findOneAndUpdate", async () => {
+        throw new Error("not primary");
+    });
+    await assert.rejects(mongoRateLimitStore({ name: "auth", key: "x", windowMs: 1000, now: 0 }), /not primary/);
 });

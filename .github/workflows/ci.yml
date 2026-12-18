@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    # Placeholders so the configuration validates. Unit tests mock the
+    # database, storage and AI, and the eval check runs offline, so nothing
+    # here connects anywhere. The build itself needs no settings.
+    env:
+      CLIENT_URL: http://localhost:5173
+      MONGODB_URI: mongodb://127.0.0.1:27017/neve-ci
+      ADMIN_JWT_SECRET: ci-only-placeholder-secret-not-used-anywhere
+      FIREBASE_SERVICE_ACCOUNT_JSON: "{}"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - name: AI evaluation (offline check against eval/baseline.json)
+        run: npm run eval -- --check
+      - name: Production build
+        run: npm run build

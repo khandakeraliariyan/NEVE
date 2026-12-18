@@ -525,7 +525,7 @@ export const HEAD = handler;
 | `allowSuspendedRoles(...)` | `role.middleware.js` | Like `allowRoles`, but suspended accounts get through too, e.g. to appeal. |
 | `requirePermission(check, message)` | `role.middleware.js` | Refuses with `403 PERMISSION_DISABLED` when an admin has switched the feature off in platform settings. |
 | `validateRequest(schema)` | `validateRequest.js` | Checks `{ body, params, query }` against a Zod schema; puts the result in `req.validated`, or answers `400` with the field errors. |
-| `authLimiter`, `userLimiter`, `uploadLimiter`, `extractionLimiter`, `copilotLimiter`, `aiRankingLimiter` | `rateLimit.middleware.js` | Extra per-IP limits for sensitive or expensive endpoints, on top of the general limit. |
+| `authLimiter`, `userLimiter`, `uploadLimiter`, `extractionLimiter`, `copilotLimiter`, `aiRankingLimiter` | `rateLimit.middleware.js` | Extra per-IP limits for sensitive or expensive endpoints, on top of the general limit. They count in MongoDB (`RateLimitCounter`), so every server instance shares one budget; the general limit counts per instance. |
 | `urlencodedBody({ limitBytes })` | `formBody.middleware.js` | Parses HTML form posts (used by one-click email unsubscribe). |
 
 Inside a controller, `req` has `method`, `headers`, `params`, `query`, `body`, `ip`, `get(name)`, `user` and `neveUser`. `res` supports `status`, `json`, `send`, `set`, `type`, `redirect`, `cookie`, `clearCookie` and `end`, so a PDF can be sent with `res.set("Content-Type", "application/pdf"); res.end(buffer)`.
@@ -700,7 +700,7 @@ All demo names, places and amounts are invented. Don't seed a database that hold
 - Listing photos can only be attached to the listing they were uploaded for.
 
 **HTTP hardening**
-- API: the Helmet set of security headers (`web/src/server/http/route.js`), same-origin only (no CORS), a 1 MB JSON body limit, and per-IP rate limits. Clients never see internal error details.
+- API: the Helmet set of security headers (`web/src/server/http/route.js`), same-origin only (no CORS), a 1 MB JSON body limit, and per-IP rate limits. The limits on sign-in, account changes, uploads and AI calls are counted in MongoDB, so they hold across every serverless instance; if the database is unreachable they fall back to counting per instance. Clients never see internal error details.
 - Pages (`web/next.config.mjs`): anti-framing (CSP `frame-ancestors` and `X-Frame-Options`), `nosniff`, `Referrer-Policy`, a `Permissions-Policy`, and HSTS in production.
 
 **Dependencies**: `npm audit` reports 0 vulnerabilities. npm `overrides` pin patched transitive versions until upstream releases include them: `@grpc/grpc-js`, `glob` and `minimatch`. Remove them once `firebase` and `firebase-admin` ship fixed releases.
@@ -757,11 +757,13 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 456 unit tests; no database or network needed
+npm test                      # 468 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
 ```
+
+GitHub Actions (`.github/workflows/ci.yml`) runs lint, the unit tests, the offline evaluation check and the production build on every push to `main` and every pull request, with placeholder settings only.
 
 Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
