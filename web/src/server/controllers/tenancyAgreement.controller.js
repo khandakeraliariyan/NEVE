@@ -136,6 +136,19 @@ const saveAuditedChange = async (
     });
 };
 
+// Views, downloads and checks change nothing, so they go to the access log
+// only; the agreement's hash-linked history is kept for changes.
+const logAgreementAccess = (agreement, req, action) =>
+    recordSensitiveAccess({
+        actor: userId(req),
+        action,
+        resourceType: "agreement",
+        resourceId: agreement._id,
+        agreement: agreement._id,
+        outcome: "completed",
+        ipAddress: req.ip,
+    });
+
 const findUploadedEvidence = async (fileId, actorId) => {
     if (!validId(fileId)) {
         return null;
@@ -329,7 +342,7 @@ export async function getTenancyAgreement(req, res, next) {
             return;
         }
 
-        await saveAuditedChange(agreement, req, "agreement_viewed");
+        await logAgreementAccess(agreement, req, "agreement_viewed");
         await agreement.populate([
             { path: "property", select: "title address" },
             { path: "renter landlord", select: "displayName photoURL role" },
@@ -542,16 +555,9 @@ export async function addAgreementObligation(req, res, next) {
 
 export async function updateAgreementObligation(req, res, next) {
     try {
-        const agreement = await findAccessibleAgreement(
-            req.params.agreementId,
-            userId(req),
-            req.neveUser.role
-        );
+        const agreement = await getAccessibleAgreement(req, res);
         if (!agreement) {
-            return res.status(404).json({
-                success: false,
-                message: "Agreement not found.",
-            });
+            return;
         }
         if (!canManageAgreement(agreement, userId(req), req.neveUser.role)) {
             return res.status(403).json({
@@ -983,7 +989,7 @@ export async function getAgreementEvidenceGraph(req, res, next) {
             return;
         }
 
-        await saveAuditedChange(agreement, req, "evidence_graph_viewed");
+        await logAgreementAccess(agreement, req, "evidence_graph_viewed");
         const [recordLinks, conditionReports, maintenanceRequests, listing] = await Promise.all([
             TenancyRecordLink.find({ agreement: agreement._id }).sort({ createdAt: 1 }).lean(),
             ConditionReport.find({ agreement: agreement._id })
@@ -1233,7 +1239,7 @@ export async function getAgreementEvidenceReport(req, res, next) {
             return;
         }
 
-        await saveAuditedChange(
+        await logAgreementAccess(
             agreement,
             req,
             format === "pdf" ? "evidence_report_pdf_generated" : "evidence_report_generated"
@@ -1692,7 +1698,7 @@ export async function getAgreementIntegrity(req, res, next) {
             fileResults.push(result);
         }
 
-        await saveAuditedChange(agreement, req, "integrity_checked");
+        await logAgreementAccess(agreement, req, "integrity_checked");
         setPrivateResponse(res);
         return res.json({
             success: true,

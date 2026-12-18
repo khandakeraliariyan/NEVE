@@ -85,3 +85,37 @@ export function appendChainedAgreementEvent(agreement, event) {
     trail.push(entry);
     return entry;
 }
+
+// Events kept on an agreement; older ones are trimmed (see verifyHashChain).
+export const AGREEMENT_AUDIT_LIMIT = 100;
+
+// Appends one event to a stored agreement's history in a single atomic
+// update. The update only applies while the stored history still ends with
+// the hash the new event points to, so two requests saving at once can't both
+// chain onto the same event (which verifyHashChain would report as a break);
+// the one that loses reads the new head and tries again.
+export async function appendAgreementEventAtomically(Model, agreementId, event, { attempts = 8 } = {}) {
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+        const [head] = await Model.aggregate([
+            { $match: { _id: agreementId } },
+            { $project: { lastHash: { $ifNull: [{ $arrayElemAt: ["$auditTrail.hash", -1] }, null] } } },
+        ]);
+        if (!head) {
+            throw new Error("Agreement not found while recording its history.");
+        }
+        const prevHash = head.lastHash ?? null;
+        const entry = { ...event, createdAt: event.createdAt ?? new Date(), prevHash };
+        entry.hash = hashChainEvent(agreementEventFields(agreementId, entry), prevHash);
+        const result = await Model.updateOne(
+            {
+                _id: agreementId,
+                $expr: {
+                    $eq: [{ $ifNull: [{ $arrayElemAt: ["$auditTrail.hash", -1] }, null] }, prevHash],
+                },
+            },
+            { $push: { auditTrail: { $each: [entry], $slice: -AGREEMENT_AUDIT_LIMIT } } }
+        );
+        if (result.matchedCount === 1) return entry;
+    }
+    throw new Error("Couldn't record the agreement history: it kept changing. Please try again.");
+}
