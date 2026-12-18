@@ -6,10 +6,7 @@ import { hashListingPhoto } from "../services/duplicatePhoto.service.js";
 import UploadedFile from "../models/UploadedFile.js";
 import Property from "../models/Property.js";
 import { env } from "../config/env.js";
-import {
-    appendAuditEvent,
-    findAgreementForEvidenceFile,
-} from "../services/tenancyAgreement.service.js";
+import { findAgreementForEvidenceFile } from "../services/tenancyAgreement.service.js";
 
 import {
     validateUpload,
@@ -304,17 +301,8 @@ export const getFileAccessUrl = async (req, res) => {
             });
         }
 
-        if (agreement) {
-            appendAuditEvent(
-                agreement,
-                getUserId(req),
-                "evidence_file_access_requested",
-                "file",
-                file._id
-            );
-            await agreement.save();
-        }
-
+        // Opening a file changes nothing, so it is recorded in the access log
+        // below (with the agreement), not in the agreement's history.
         const url = await createDownloadUrl(file.storageKey);
 
         res.set("Cache-Control", "private, no-store");

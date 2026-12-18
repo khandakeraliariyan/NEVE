@@ -1,10 +1,14 @@
 import ConditionReport from "../models/ConditionReport.js";
 import EvidenceLink from "../models/EvidenceLink.js";
+import LegalSource from "../models/LegalSource.js";
+import ListingWarning from "../models/ListingWarning.js";
 import MaintenanceRequest from "../models/MaintenanceRequest.js";
 import Property from "../models/Property.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import TenancyCase from "../models/TenancyCase.js";
+import TenancyDocument from "../models/TenancyDocument.js";
 import TenancyEvidenceLink from "../models/TenancyEvidenceLink.js";
+import TenancyInvitation from "../models/TenancyInvitation.js";
 import UploadedFile from "../models/UploadedFile.js";
 import User from "../models/User.js";
 import VerificationRequest from "../models/VerificationRequest.js";
@@ -55,16 +59,24 @@ export async function clearClosedIdentityDetails(now = new Date(), Requests = Ve
     return result.modifiedCount ?? 0;
 }
 
+// Whether any record still points at a file. Both ways a file is deleted (the
+// retention purge and an approved deletion request) refuse while this is true,
+// so every field that stores an UploadedFile ID belongs here.
 export async function isFileReferenced(fileId) {
     const checks = await Promise.all([
         TenancyAgreement.exists({
             $or: [
                 { documentFile: fileId },
                 { "obligations.evidenceFile": fileId },
+                { "obligations.completions.evidenceFile": fileId },
                 { "payments.receiptFile": fileId },
                 { "extraction.sourceFile": fileId },
             ],
         }),
+        TenancyDocument.exists({ "versions.file": fileId }),
+        TenancyInvitation.exists({ documentFile: fileId, status: "pending" }),
+        ListingWarning.exists({ "appeal.evidenceFiles": fileId }),
+        LegalSource.exists({ documentFile: fileId }),
         TenancyEvidenceLink.exists({ uploadedFile: fileId }),
         EvidenceLink.exists({ uploadedFile: fileId }),
         ConditionReport.exists({ "entries.photos": fileId }),

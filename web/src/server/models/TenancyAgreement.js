@@ -1,4 +1,6 @@
 import mongoose from "mongoose";
+
+import { appendAgreementEventAtomically } from "../services/hashChain.service.js";
 import { defineModel } from "./defineModel.js";
 
 const rewriteSuggestionSchema = new mongoose.Schema(
@@ -464,5 +466,18 @@ const tenancyAgreementSchema = new mongoose.Schema(
 
 tenancyAgreementSchema.index({ renter: 1, createdAt: -1 });
 tenancyAgreementSchema.index({ landlord: 1, createdAt: -1 });
+
+// History events queued by appendAuditEvent (services/tenancyAgreement.service.js)
+// are written once the agreement itself has saved, each in its own atomic,
+// head-checked update. Writing them as part of the save would let two
+// concurrent saves chain onto the same event and break the history.
+tenancyAgreementSchema.post("save", async function writeQueuedAuditEvents() {
+    const pending = this.$locals.pendingAuditEvents;
+    if (!pending?.length) return;
+    this.$locals.pendingAuditEvents = [];
+    for (const event of pending) {
+        await appendAgreementEventAtomically(this.constructor, this._id, event);
+    }
+});
 
 export default defineModel("TenancyAgreement", tenancyAgreementSchema);

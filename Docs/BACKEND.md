@@ -213,6 +213,15 @@ Things worth knowing:
   and admin actions into a hash-chained admin log.
   `GET /tenancy/agreements/:id/integrity` and `GET /admin/audit-logs/integrity`
   verify them.
+  Record an agreement change with `appendAuditEvent(agreement, ...)` and then
+  `agreement.save()`: the model's post-save hook writes the event in one
+  atomic, head-checked update (`appendAgreementEventAtomically`), so two
+  requests saving at once can't chain onto the same event. Don't add views or
+  downloads to the trail; log them with `recordSensitiveAccess`.
+- **Deleting files.** `isFileReferenced` (`services/retentionPurge.service.js`)
+  is the one check both the retention purge and approved deletion requests use.
+  A new field that stores an `UploadedFile` ID must be added there, or files it
+  points at can be deleted.
 - **Encrypted fields.** Identity numbers and dates of birth are encrypted
   with `FIELD_ENCRYPTION_KEY` (`services/fieldEncryption.service.js`). Viewing
   them is logged in `SensitiveAccessLog`.

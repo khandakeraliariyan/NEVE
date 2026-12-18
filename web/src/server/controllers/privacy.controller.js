@@ -23,6 +23,7 @@ import UploadedFile from "../models/UploadedFile.js";
 import User from "../models/User.js";
 import ViewingRequest from "../models/ViewingRequest.js";
 import { deleteStoredObject } from "../services/fileUpload.service.js";
+import { isFileReferenced } from "../services/retentionPurge.service.js";
 import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
 import {
     DELETION_CONFIRMATION,
@@ -31,37 +32,6 @@ import {
 } from "../services/accountDeletion.service.js";
 
 const setPrivateResponse = (res) => res.set("Cache-Control", "private, no-store");
-
-async function fileHasReferences(fileId) {
-    const [agreement, evidenceLink, propertyEvidence, condition, maintenance, tenancyCase] =
-        await Promise.all([
-            TenancyAgreement.exists({
-                $or: [
-                    { documentFile: fileId },
-                    { "obligations.evidenceFile": fileId },
-                    { "payments.receiptFile": fileId },
-                ],
-            }),
-            TenancyEvidenceLink.exists({ uploadedFile: fileId }),
-            EvidenceLink.exists({ uploadedFile: fileId }),
-            ConditionReport.exists({ "entries.photos": fileId }),
-            MaintenanceRequest.exists({
-                $or: [
-                    { evidenceFiles: fileId },
-                    { "history.evidenceFiles": fileId },
-                ],
-            }),
-            TenancyCase.exists({ "evidence.file": fileId }),
-        ]);
-    return Boolean(
-        agreement ||
-        evidenceLink ||
-        propertyEvidence ||
-        condition ||
-        maintenance ||
-        tenancyCase
-    );
-}
 
 export async function exportMyData(req, res, next) {
     try {
@@ -507,7 +477,7 @@ export async function reviewDocumentDeletionRequest(req, res, next) {
                 message: "Document is not eligible for deletion.",
             });
         }
-        if (await fileHasReferences(file._id)) {
+        if (await isFileReferenced(file._id)) {
             file.status = "uploaded";
             await file.save();
             request.status = "pending";

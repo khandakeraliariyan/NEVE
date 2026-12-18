@@ -1,4 +1,4 @@
-import { appendChainedAgreementEvent } from "./hashChain.service.js";
+import { AGREEMENT_AUDIT_LIMIT, appendChainedAgreementEvent } from "./hashChain.service.js";
 import mongoose from "mongoose";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import ConditionReport from "../models/ConditionReport.js";
@@ -43,6 +43,13 @@ export async function findParticipantAgreement(agreementId, userId) {
     });
 }
 
+// Records a change in the agreement's hash-linked history. On a stored
+// agreement the event is queued and written when the agreement is next saved
+// (TenancyAgreement's post-save hook), in one atomic update that chains onto
+// whatever the stored history ends with, so concurrent saves can't fork the
+// chain. A plain object (as in tests) gets the event appended in memory.
+// Use it for changes only: views and downloads belong in the access log
+// (recordSensitiveAccess), or they would crowd real events out of the trail.
 export function appendAuditEvent(
     agreement,
     actor,
@@ -50,17 +57,24 @@ export function appendAuditEvent(
     targetType = "agreement",
     targetId = null
 ) {
-    appendChainedAgreementEvent(agreement, {
+    const event = {
         actor,
         action,
         targetType,
         targetId:
             targetId && mongoose.isValidObjectId(targetId) ? targetId : null,
         createdAt: new Date(),
-    });
+    };
 
-    if (agreement.auditTrail.length > 100) {
-        agreement.auditTrail.splice(0, agreement.auditTrail.length - 100);
+    if (agreement instanceof mongoose.Document) {
+        agreement.$locals.pendingAuditEvents ??= [];
+        agreement.$locals.pendingAuditEvents.push(event);
+        return;
+    }
+
+    appendChainedAgreementEvent(agreement, event);
+    if (agreement.auditTrail.length > AGREEMENT_AUDIT_LIMIT) {
+        agreement.auditTrail.splice(0, agreement.auditTrail.length - AGREEMENT_AUDIT_LIMIT);
     }
 }
 

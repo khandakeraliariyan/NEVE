@@ -555,7 +555,7 @@ Nested areas work the same way: `admin/system/` is its own route file, and Next.
 
 - Models are defined with `defineModel()` (`server/models/defineModel.js`), which registers each model once per process, as Next.js may load a file more than once. So after changing a schema, restart `npm run dev`.
 - One MongoDB connection is shared by every route and reused between requests (`server/config/database.js`).
-- Changes to agreements are appended to a hash-chained audit trail, and admin actions to a hash-chained admin audit log. `GET /tenancy/agreements/:id/integrity` and `GET /admin/audit-logs/integrity` verify them. Every target type the admin log records must be listed in `AdminAuditLog`; `test/auditTargets.test.js` checks this.
+- Changes to agreements are appended to a hash-chained audit trail (the latest 100 events), and admin actions to a hash-chained admin audit log. Each agreement event is written after the change saves, in one atomic update that only applies if the trail still ends where the event points, so simultaneous requests can't fork the chain. Views, downloads and integrity checks change nothing and go to the sensitive-access log instead. `GET /tenancy/agreements/:id/integrity` and `GET /admin/audit-logs/integrity` verify them. Every target type the admin log records must be listed in `AdminAuditLog`; `test/auditTargets.test.js` checks this.
 
 ### AI calls
 
@@ -757,7 +757,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 468 unit tests; no database or network needed
+npm test                      # 484 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first

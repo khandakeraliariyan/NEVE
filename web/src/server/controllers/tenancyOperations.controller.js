@@ -1,4 +1,3 @@
-import { appendChainedAgreementEvent } from "../services/hashChain.service.js";
 import mongoose from "mongoose";
 import ConditionReport from "../models/ConditionReport.js";
 import MaintenanceRequest from "../models/MaintenanceRequest.js";
@@ -11,6 +10,7 @@ import {
     validateMaintenanceAssignee,
 } from "../services/maintenanceRequest.service.js";
 import {
+    appendAuditEvent,
     canManageAgreement,
     findAccessibleAgreement,
     findParticipantAgreement,
@@ -94,19 +94,6 @@ async function getAgreement(
 
 function privateResponse(res) {
     return res.set("Cache-Control", "private, no-store");
-}
-
-function appendAgreementAudit(agreement, actor, action, targetType, targetId) {
-    appendChainedAgreementEvent(agreement, {
-        actor,
-        action,
-        targetType,
-        targetId: targetId && isValidId(targetId) ? targetId : null,
-        createdAt: new Date(),
-    });
-    if (agreement.auditTrail.length > 100) {
-        agreement.auditTrail.splice(0, agreement.auditTrail.length - 100);
-    }
 }
 
 async function logAgreementEvent(req, agreement, action, targetType, targetId) {
@@ -238,7 +225,7 @@ export async function createConditionReport(req, res, next) {
             stage,
             createdBy: actorId(req),
         });
-        appendAgreementAudit(
+        appendAuditEvent(
             agreement,
             actorId(req),
             `${stage}_condition_report_created`,
@@ -331,7 +318,7 @@ export async function addConditionEntry(req, res, next) {
             recordedAt: new Date(),
         });
         await report.save();
-        appendAgreementAudit(
+        appendAuditEvent(
             agreement,
             actorId(req),
             "condition_entry_added",
@@ -408,7 +395,7 @@ export async function correctConditionEntry(req, res, next) {
             supersedes: original._id,
         });
         await report.save();
-        appendAgreementAudit(
+        appendAuditEvent(
             agreement,
             actorId(req),
             "condition_entry_corrected",
@@ -479,7 +466,7 @@ export async function reviewConditionEntry(req, res, next) {
             createdAt: new Date(),
         });
         await report.save();
-        appendAgreementAudit(
+        appendAuditEvent(
             agreement,
             actorId(req),
             `condition_entry_${decision}`,
@@ -519,13 +506,6 @@ export async function getConditionComparison(req, res, next) {
         }).lean();
         const moveIn = reports.find((report) => report.stage === "move_in");
         const moveOut = reports.find((report) => report.stage === "move_out");
-        appendAgreementAudit(
-            agreement,
-            actorId(req),
-            "condition_report_comparison_viewed",
-            "agreement"
-        );
-        await agreement.save();
         await logAgreementEvent(
             req,
             agreement,
@@ -560,13 +540,6 @@ export async function listConditionReports(req, res, next) {
             )
             .sort({ stage: 1 })
             .lean();
-        appendAgreementAudit(
-            agreement,
-            actorId(req),
-            "condition_reports_viewed",
-            "agreement"
-        );
-        await agreement.save();
         await logAgreementEvent(
             req,
             agreement,
@@ -693,7 +666,7 @@ export async function createMaintenanceRequest(req, res, next) {
                 evidenceFiles,
             }],
         });
-        appendAgreementAudit(
+        appendAuditEvent(
             agreement,
             actorId(req),
             "maintenance_request_submitted",
@@ -934,7 +907,7 @@ export async function updateMaintenanceRequest(req, res, next) {
             createdAt: new Date(),
         });
         await request.save();
-        appendAgreementAudit(
+        appendAuditEvent(
             agreement,
             actorId(req),
             "maintenance_request_updated",
@@ -1016,7 +989,7 @@ export async function assignMaintenanceRequest(req, res, next) {
             createdAt: new Date(),
         });
         await request.save();
-        appendAgreementAudit(
+        appendAuditEvent(
             agreement,
             actorId(req),
             "maintenance_request_assigned",
