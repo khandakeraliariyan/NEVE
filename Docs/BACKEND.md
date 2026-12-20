@@ -214,9 +214,12 @@ Things worth knowing:
   `GET /tenancy/agreements/:id/integrity` and `GET /admin/audit-logs/integrity`
   verify them.
   Record an agreement change with `appendAuditEvent(agreement, ...)` and then
-  `agreement.save()`: the model's post-save hook writes the event in one
-  atomic, head-checked update (`appendAgreementEventAtomically`), so two
-  requests saving at once can't chain onto the same event. Don't add views or
+  `agreement.save()`: the event is stored by the same write as the change, in
+  `pendingAuditEvents`. The model's post-save hook then moves it onto the chain
+  in an atomic, head-checked update (`drainAgreementEvents`), so two requests
+  saving at once can't chain onto the same event. If that step fails, the event
+  stays pending until the agreement's next change or the
+  `notification_reminders` job. Don't add views or
   downloads to the trail; log them with `recordSensitiveAccess`.
 - **Deleting files.** `isFileReferenced` (`services/retentionPurge.service.js`)
   is the one check both the retention purge and approved deletion requests use.

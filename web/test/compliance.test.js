@@ -5,11 +5,13 @@ import mongoose from "mongoose";
 import {
     complianceSummary,
     completeObligation,
+    daysOverdue,
     guessCategory,
     nextDueDate,
     obligationState,
     validateObligationExtras,
 } from "../src/server/services/compliance.service.js";
+import { relativeDueDay } from "../src/lib/dueDate.js";
 import { sendOverdueObligationNotices } from "../src/server/services/notificationReminders.service.js";
 
 const now = new Date("2026-03-10T12:00:00Z");
@@ -29,6 +31,21 @@ test("states: overdue, due soon, upcoming, no date, done", () => {
     assert.equal(obligationState({ status: "open", dueAt: new Date("2026-04-15") }, now), "upcoming");
     assert.equal(obligationState({ status: "open", dueAt: null }, now), "no_date");
     assert.equal(obligationState({ status: "completed", dueAt: new Date("2026-03-01") }, now), "completed");
+});
+
+test("an obligation is overdue only once its due day has ended in Bangladesh", () => {
+    // A date picked in a form is stored as midnight UTC, 6 am in Dhaka.
+    const rent = { status: "open", dueAt: new Date("2026-12-20") };
+    const morning = new Date("2026-12-20T03:00:00Z"); // 9 am in Dhaka
+    const lastMinute = new Date("2026-12-20T17:59:00Z"); // 11:59 pm in Dhaka
+    const nextDay = new Date("2026-12-20T18:00:00Z"); // midnight in Dhaka
+    assert.equal(obligationState(rent, morning), "due_soon");
+    assert.equal(obligationState(rent, lastMinute), "due_soon");
+    assert.equal(daysOverdue(rent, lastMinute), 0);
+    assert.equal(obligationState(rent, nextDay), "overdue");
+    assert.equal(daysOverdue(rent, nextDay), 1);
+    assert.equal(relativeDueDay(rent.dueAt, morning), "today");
+    assert.equal(relativeDueDay(rent.dueAt, nextDay), "yesterday");
 });
 
 test("completing a recurring obligation records it and moves to the next date", () => {
@@ -107,4 +124,21 @@ test("overdue notices go to both parties once per due date", async () => {
     assert.equal(sent[0].type, "obligation_overdue");
     // A second run finds the claim already taken.
     assert.equal(await sendOverdueObligationNotices(now, { AgreementModel, createNotification }), 0);
+});
+
+test("no overdue notice is sent on the due day itself", async () => {
+    const agreement = { _id: id(), title: "Flat", renter: id(), landlord: id(), obligations: [{ _id: id(), description: "Rent", status: "open", dueAt: new Date("2026-03-10"), overdueNotifiedFor: null }] };
+    let query;
+    const AgreementModel = {
+        find: (filter) => {
+            query = filter;
+            return { select: () => ({ limit: () => ({ lean: async () => [agreement] }) }) };
+        },
+        updateOne: async () => ({ modifiedCount: 1 }),
+    };
+    const createNotification = async (n) => n;
+    assert.equal(await sendOverdueObligationNotices(now, { AgreementModel, createNotification }), 0);
+    assert.equal(query.obligations.$elemMatch.dueAt.$lt.toISOString(), "2026-03-09T18:00:00.000Z");
+    const nextDay = new Date("2026-03-10T18:00:00Z");
+    assert.equal(await sendOverdueObligationNotices(nextDay, { AgreementModel, createNotification }), 2);
 });

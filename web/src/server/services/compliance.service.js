@@ -2,6 +2,8 @@
 // summaries. Everything here is computed from what the parties recorded;
 // Neve doesn't verify that an obligation was really met.
 
+import { daysUntilDue } from "../../lib/dueDate.js";
+
 export const OBLIGATION_CATEGORIES = ["payment", "maintenance", "notice", "property", "other"];
 export const RECURRENCE_FREQUENCIES = ["none", "weekly", "monthly", "quarterly", "yearly"];
 export const DUE_SOON_DAYS = 7;
@@ -31,15 +33,15 @@ export function obligationState(obligation, now = new Date()) {
     if (obligation.status === "completed") return "completed";
     if (obligation.status === "disputed") return "disputed";
     if (!obligation.dueAt) return "no_date";
-    const due = new Date(obligation.dueAt).getTime();
-    if (due < now.getTime()) return "overdue";
-    if (due - now.getTime() <= DUE_SOON_DAYS * DAY) return "due_soon";
+    const days = daysUntilDue(obligation.dueAt, now);
+    if (days < 0) return "overdue";
+    if (days <= DUE_SOON_DAYS) return "due_soon";
     return "upcoming";
 }
 
 export function daysOverdue(obligation, now = new Date()) {
     if (obligationState(obligation, now) !== "overdue") return 0;
-    return Math.floor((now.getTime() - new Date(obligation.dueAt).getTime()) / DAY);
+    return -daysUntilDue(obligation.dueAt, now);
 }
 
 // Marks an obligation completed. A recurring one records the completion and

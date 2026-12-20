@@ -187,8 +187,9 @@ function Answer({ message, conversationId, agreementId, onAsk, onReported }) {
 }
 
 // compact: the floating chat panel (no card, no header; the panel has its own).
-// initialQuestion: asked as soon as an empty conversation has loaded.
-export function Conversation({ conversationId, onChanged = () => {}, compact = false, initialQuestion = null }) {
+// initialQuestion: asked as soon as an empty conversation has loaded. onInitialAsked
+// lets the parent forget it, or reopening the conversation would ask it again.
+export function Conversation({ conversationId, onChanged = () => {}, compact = false, initialQuestion = null, onInitialAsked = () => {} }) {
     const conversation = useApi(() => api.get(`/copilot/conversations/${conversationId}`), [conversationId]);
     const [question, setQuestion] = useState("");
     const [pending, setPending] = useState(null);
@@ -205,6 +206,7 @@ export function Conversation({ conversationId, onChanged = () => {}, compact = f
     useEffect(() => {
         if (!initialQuestion || askedInitial.current || !data || messages.length > 0) return;
         askedInitial.current = true;
+        onInitialAsked();
         ask(initialQuestion);
         // ask() only reads state set by this component; run once when the conversation arrives.
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -377,7 +379,7 @@ function NewConversation({ defaultAgreementId, onCreated }) {
 }
 
 // Lets people ask right away: starts a general conversation and asks the question in it.
-function QuickAsk({ onStarted }) {
+function QuickAsk({ agreementId, onStarted }) {
     const [question, setQuestion] = useState("");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
@@ -388,7 +390,7 @@ function QuickAsk({ onStarted }) {
         setBusy(true);
         setError(null);
         try {
-            const payload = await api.post("/copilot/conversations", {});
+            const payload = await api.post("/copilot/conversations", agreementId ? { agreementId } : {});
             onStarted(payload.data, value);
         } catch (err) {
             setError(err);
@@ -401,7 +403,9 @@ function QuickAsk({ onStarted }) {
             <div>
                 <h2 className="text-xl">Ask a question</h2>
                 <p className="mt-1 text-sm text-muted">
-                    In English or Bangla. For questions about a specific agreement, start the conversation from the panel instead, so its clauses are used too.
+                    {agreementId
+                        ? "In English or Bangla. Answers use the clauses of the agreement you came from."
+                        : "In English or Bangla. For questions about a specific agreement, start the conversation from the panel instead, so its clauses are used too."}
                 </p>
             </div>
             <form
@@ -521,10 +525,12 @@ export default function LegalCopilot() {
                                 conversationId={selected}
                                 onChanged={conversations.reload}
                                 initialQuestion={firstQuestion?.conversationId === selected ? firstQuestion.question : null}
+                                onInitialAsked={() => setFirstQuestion(null)}
                             />
                         </>
                     ) : (
                         <QuickAsk
+                            agreementId={agreementParam}
                             onStarted={(conversation, question) => {
                                 setFirstQuestion({ conversationId: conversation._id, question });
                                 conversations.reload();

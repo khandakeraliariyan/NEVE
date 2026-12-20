@@ -17,8 +17,12 @@ export function useApi(loader, deps = [], { enabled = true } = {}) {
     // Only the newest request may update state, so a slow earlier response can't overwrite a later one.
     const latest = useRef(0);
 
+    const loadingId = useRef(0);
+    const refreshes = useRef(0);
+
     const run = useCallback(async () => {
         const id = ++latest.current;
+        loadingId.current = id;
         setLoading(true);
         setError(null);
         try {
@@ -29,7 +33,27 @@ export function useApi(loader, deps = [], { enabled = true } = {}) {
             if (id === latest.current) setError(err);
             return null;
         } finally {
-            if (id === latest.current) setLoading(false);
+            if (id === latest.current) {
+                loadingId.current = 0;
+                setLoading(false);
+            }
+        }
+    }, []);
+
+    // A quiet background refresh: no loading state, and errors are ignored. The
+    // result is dropped if a load is running or started meanwhile, since that one
+    // has (or will have) newer data. Returns whether the data was updated.
+    const refresh = useCallback(async () => {
+        if (loadingId.current) return false;
+        const id = latest.current;
+        const refreshId = ++refreshes.current;
+        try {
+            const result = await loaderRef.current();
+            if (id !== latest.current || refreshId !== refreshes.current) return false;
+            setData(result);
+            return true;
+        } catch {
+            return false;
         }
     }, []);
 
@@ -45,5 +69,5 @@ export function useApi(loader, deps = [], { enabled = true } = {}) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [enabled, ...deps]);
 
-    return { data, setData, loading: enabled && loading, error, reload: run };
+    return { data, setData, loading: enabled && loading, error, reload: run, refresh };
 }

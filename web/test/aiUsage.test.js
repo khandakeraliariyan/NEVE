@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test, { afterEach, mock } from "node:test";
 
 import AIUsageEvent from "../src/server/models/AIUsageEvent.js";
+import AccountAppeal from "../src/server/models/AccountAppeal.js";
+import ReviewReport from "../src/server/models/ReviewReport.js";
 import User from "../src/server/models/User.js";
 import Property from "../src/server/models/Property.js";
 import PropertyReport from "../src/server/models/PropertyReport.js";
@@ -83,9 +85,13 @@ test("countsByKey fills missing keys with zero", () => {
 });
 
 test("admin overview reports users, tenancies, verification and AI summaries", async () => {
-    for (const Model of [Property, PropertyReport, ListingWarning, PropertyClaim, CommunicationReport]) {
+    for (const Model of [Property, PropertyReport, PropertyClaim, CommunicationReport]) {
         mock.method(Model, "countDocuments", async () => 1);
     }
+    // One pending appeal is on a warning that's no longer open.
+    mock.method(ListingWarning, "countDocuments", async (filter) => (filter["appeal.status"] === "pending" && !filter.status ? 4 : 0));
+    mock.method(ReviewReport, "countDocuments", async (filter) => (filter.status === "pending" ? 5 : 0));
+    mock.method(AccountAppeal, "countDocuments", async (filter) => (filter.status === "pending" ? 6 : 0));
     mock.method(User, "countDocuments", async () => 2);
     mock.method(User, "aggregate", async () => [{ _id: "renter", count: 5 }, { _id: "landlord", count: 3 }, { _id: "admin", count: 1 }]);
     mock.method(TenancyAgreement, "aggregate", async () => [{ _id: "shared", count: 4 }, { _id: "disputed", count: 1 }, { _id: "archived", count: 2 }]);
@@ -105,7 +111,15 @@ test("admin overview reports users, tenancies, verification and AI summaries", a
     assert.deepEqual(data.verification.decidedLast30Days, { approved: 6, rejected: 0 });
     assert.equal(data.aiEvaluation.latestByTask[0].task, "ocr");
     assert.equal(data.aiUsageLast30Days.calls, 0);
-    assert.equal(data.moderation.pendingReports, 1);
+    assert.deepEqual(data.moderation, {
+        pendingReports: 1,
+        openWarnings: 0,
+        unreviewedClaims: 1,
+        pendingCommunicationReports: 1,
+        pendingReviewReports: 5,
+        pendingWarningAppeals: 4,
+        pendingAccountAppeals: 6,
+    });
 });
 
 test("AI usage endpoint validates the window", async () => {

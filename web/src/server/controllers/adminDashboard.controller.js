@@ -4,6 +4,8 @@ import PropertyReport from "../models/PropertyReport.js";
 import ListingWarning from "../models/ListingWarning.js";
 import PropertyClaim from "../models/PropertyClaim.js";
 import CommunicationReport from "../models/CommunicationReport.js";
+import AccountAppeal from "../models/AccountAppeal.js";
+import ReviewReport from "../models/ReviewReport.js";
 import User from "../models/User.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import VerificationRequest from "../models/VerificationRequest.js";
@@ -43,6 +45,9 @@ export const getAdminOverview = async (req, res, next) => {
             openWarnings,
             unreviewedClaims,
             pendingCommunicationReports,
+            pendingReviewReports,
+            pendingWarningAppeals,
+            pendingAccountAppeals,
         ] = await Promise.all([
             Property.countDocuments(),
             Property.countDocuments({ status: "published" }),
@@ -54,6 +59,10 @@ export const getAdminOverview = async (req, res, next) => {
             CommunicationReport.countDocuments({
                 status: { $in: ["pending", "in_review"] },
             }),
+            ReviewReport.countDocuments({ status: "pending" }),
+            // Whatever the warning's own status: an appeal can outlive it.
+            ListingWarning.countDocuments({ "appeal.status": "pending" }),
+            AccountAppeal.countDocuments({ status: "pending" }),
         ]);
 
         const since = new Date(Date.now() - 30 * DAY_MS);
@@ -136,6 +145,9 @@ export const getAdminOverview = async (req, res, next) => {
                     openWarnings,
                     unreviewedClaims,
                     pendingCommunicationReports,
+                    pendingReviewReports,
+                    pendingWarningAppeals,
+                    pendingAccountAppeals,
                 },
             },
         });

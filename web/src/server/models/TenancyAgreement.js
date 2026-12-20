@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-import { appendAgreementEventAtomically } from "../services/hashChain.service.js";
+import { drainAgreementEvents } from "../services/hashChain.service.js";
 import { defineModel } from "./defineModel.js";
 
 const rewriteSuggestionSchema = new mongoose.Schema(
@@ -384,6 +384,16 @@ const auditEventSchema = new mongoose.Schema(
     { _id: false }
 );
 
+// A history event saved with the change it describes, waiting to be added to
+// the auditTrail hash chain.
+const pendingAuditEventSchema = new mongoose.Schema({
+    actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    action: { type: String, required: true, maxlength: 80 },
+    targetType: { type: String, default: "agreement", maxlength: 30 },
+    targetId: { type: mongoose.Schema.Types.ObjectId, default: null },
+    createdAt: { type: Date, default: Date.now },
+});
+
 const tenancyAgreementSchema = new mongoose.Schema(
     {
         property: {
@@ -457,6 +467,7 @@ const tenancyAgreementSchema = new mongoose.Schema(
         payments: { type: [paymentSchema], default: [] },
         sharedWith: { type: [sharedUserSchema], default: [] },
         auditTrail: { type: [auditEventSchema], default: [] },
+        pendingAuditEvents: { type: [pendingAuditEventSchema], default: [] },
         // Participants' decisions on automated evidence flags (conflicts and
         // missing records), matched to a flag by its key when it is recomputed.
         conflictReviews: { type: [conflictReviewSchema], default: [] },
@@ -467,16 +478,19 @@ const tenancyAgreementSchema = new mongoose.Schema(
 tenancyAgreementSchema.index({ renter: 1, createdAt: -1 });
 tenancyAgreementSchema.index({ landlord: 1, createdAt: -1 });
 
-// History events queued by appendAuditEvent (services/tenancyAgreement.service.js)
-// are written once the agreement itself has saved, each in its own atomic,
-// head-checked update. Writing them as part of the save would let two
-// concurrent saves chain onto the same event and break the history.
-tenancyAgreementSchema.post("save", async function writeQueuedAuditEvents() {
-    const pending = this.$locals.pendingAuditEvents;
-    if (!pending?.length) return;
-    this.$locals.pendingAuditEvents = [];
-    for (const event of pending) {
-        await appendAgreementEventAtomically(this.constructor, this._id, event);
+// appendAuditEvent (services/tenancyAgreement.service.js) adds history events
+// to pendingAuditEvents, so a change and its event are stored by the same
+// write. They join the hash chain here, in separate head-checked updates:
+// chaining them in the save itself would let two concurrent saves fork it.
+// The change is already stored, so a failure here doesn't fail the request
+// (the user would retry and, say, record a payment twice). The event stays
+// pending until the next change or the reminders job (finishAgreementHistory).
+tenancyAgreementSchema.post("save", async function chainPendingAuditEvents() {
+    if (!this.pendingAuditEvents?.length) return;
+    try {
+        await drainAgreementEvents(this.constructor, this._id);
+    } catch (error) {
+        console.error(`Agreement ${this._id} history is waiting to be recorded:`, error);
     }
 });
 

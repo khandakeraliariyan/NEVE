@@ -554,10 +554,12 @@ const ITEMS = { reports: ReportItem, warnings: WarningItem, claims: ClaimItem, m
 const PROP = { reports: "r", warnings: "w", claims: "c", messages: "r", reviews: "r" };
 
 export default function Moderation() {
-    // ?queue=warnings (etc.) opens that queue, e.g. from the admin home page.
-    const requested = useSearchParams().get("queue");
+    // ?queue=warnings (etc.) opens that queue, e.g. from the admin home page;
+    // &status=appeal:pending opens it on the appeals awaiting a decision.
+    const searchParams = useSearchParams();
+    const requested = searchParams.get("queue");
     const [tab, setTab] = useState(QUEUES[requested] ? requested : "reports");
-    const [status, setStatus] = useState("");
+    const [status, setStatus] = useState(requested === "warnings" && searchParams.get("status") === "appeal:pending" ? "appeal:pending" : "");
     const [page, setPage] = useState(1);
     const [message, setMessage] = useState(null);
     const queue = QUEUES[tab];

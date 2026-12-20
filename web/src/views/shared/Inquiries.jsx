@@ -22,8 +22,12 @@ const REPORT_REASONS = [
 
 const idOf = (value) => String(value?._id ?? value ?? "");
 
-// How often an open conversation checks for new messages while the tab is visible.
-const REFRESH_MS = 20000;
+// How often the page asks whether anything changed while the tab is visible. Each
+// check is one small request (30 per 15 minutes), because the API allows 100 per
+// 15 minutes in all; the list and messages are only fetched again after a change.
+const REFRESH_MS = 30000;
+// Returning to the tab checks at once, but no more often than this.
+const MIN_CHECK_GAP_MS = 10000;
 
 // Calls refresh every REFRESH_MS while the page is visible, and once on returning to it.
 function useLiveRefresh(refresh) {
@@ -32,8 +36,11 @@ function useLiveRefresh(refresh) {
         latest.current = refresh;
     });
     useEffect(() => {
+        let last = Date.now();
         const tick = () => {
-            if (document.visibilityState === "visible") latest.current();
+            if (document.visibilityState !== "visible" || Date.now() - last < MIN_CHECK_GAP_MS) return;
+            last = Date.now();
+            latest.current();
         };
         const timer = setInterval(tick, REFRESH_MS);
         document.addEventListener("visibilitychange", tick);
@@ -182,7 +189,7 @@ function ReportForm({ inquiryId, message, onClose }) {
     );
 }
 
-function Thread({ inquiry, isLandlord, me, onChanged }) {
+function Thread({ inquiry, isLandlord, me, onChanged, refreshRef }) {
     const thread = useApi(() => api.get(`/inquiries/${inquiry._id}/messages`, { page: 1, limit: 100 }), [inquiry._id]);
     const [draft, setDraft] = useState("");
     const [sending, setSending] = useState(false);
@@ -199,15 +206,14 @@ function Thread({ inquiry, isLandlord, me, onChanged }) {
         if (box) box.scrollTop = box.scrollHeight;
     }, [all.length]);
 
-    // New messages appear without reloading the page.
-    useLiveRefresh(async () => {
-        try {
-            const fresh = await api.get(`/inquiries/${inquiry._id}/messages`, { page: 1, limit: 100 });
-            thread.setData(fresh);
-        } catch {
-            // The next check will try again.
-        }
-    });
+    // Lets the page refresh this conversation when its check finds new messages.
+    const { refresh } = thread;
+    useEffect(() => {
+        refreshRef.current = refresh;
+        return () => {
+            refreshRef.current = null;
+        };
+    }, [refreshRef, refresh]);
 
     const closed = CLOSED_STATUSES.includes(inquiry.status);
     const other = isLandlord ? inquiry.renter : inquiry.landlord;
@@ -343,18 +349,29 @@ export default function Inquiries() {
     const countIn = (t) => inquiries.filter((i) => inTab(i, t)).length;
     const pendingCount = inquiries.filter((i) => i.status === "pending").length;
 
-    // New inquiries and status changes show up without reloading.
+    const selectedId = params.get("id");
+    const selected = inquiries.find((i) => i._id === selectedId) ?? null;
+
+    // New inquiries, status changes and messages show up without reloading. A
+    // version is only remembered once its data has been fetched, so a failed or
+    // dropped refresh is tried again at the next check.
+    const seen = useRef({ list: null, thread: null });
+    const refreshThread = useRef(null);
     useLiveRefresh(async () => {
         try {
-            const fresh = await (isLandlord ? loadAllLandlordInquiries() : api.get("/inquiries/mine"));
-            list.setData(fresh);
+            const inquiryId = selected?._id;
+            const { data: version } = await api.get("/inquiries/updates", inquiryId ? { inquiryId } : {});
+            if (version.inquiries !== seen.current.list && (await list.refresh())) {
+                seen.current.list = version.inquiries;
+            }
+            const threadVersion = `${inquiryId}:${version.messages}`;
+            if (version.messages && threadVersion !== seen.current.thread && (await refreshThread.current?.())) {
+                seen.current.thread = threadVersion;
+            }
         } catch {
             // The next check will try again.
         }
     });
-
-    const selectedId = params.get("id");
-    const selected = inquiries.find((i) => i._id === selectedId) ?? null;
 
     function select(id) {
         router.replace(id ? `${pathname}?id=${encodeURIComponent(id)}` : pathname, { scroll: false });
@@ -441,7 +458,7 @@ export default function Inquiries() {
                             <button type="button" className="mb-3 text-sm text-forest underline lg:hidden" onClick={() => select(null)}>
                                 ← All inquiries
                             </button>
-                            <Thread key={selected._id} inquiry={selected} isLandlord={isLandlord} me={me} onChanged={list.reload} />
+                            <Thread key={selected._id} inquiry={selected} isLandlord={isLandlord} me={me} onChanged={list.reload} refreshRef={refreshThread} />
                         </>
                     ) : selectedId && list.data ? (
                         <Card className="flex min-h-[20rem] flex-col items-center justify-center gap-2 text-sm text-muted">

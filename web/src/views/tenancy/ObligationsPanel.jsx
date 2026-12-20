@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { api, openPrivateFile, uploadFile } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
+import { daysUntilDue } from "../../lib/dueDate";
 import { date, dateTime, label, money } from "../../lib/format";
 import { Badge, Button, Card, Empty, ErrorBox, Field } from "../../components/ui";
 
@@ -23,9 +24,9 @@ export function obligationState(o, now = new Date()) {
     if (o.status === "completed") return "completed";
     if (o.status === "disputed") return "disputed";
     if (!o.dueAt) return "no_date";
-    const diff = new Date(o.dueAt).getTime() - now.getTime();
-    if (diff < 0) return "overdue";
-    if (diff <= 7 * 24 * 3600 * 1000) return "due_soon";
+    const days = daysUntilDue(o.dueAt, now);
+    if (days < 0) return "overdue";
+    if (days <= 7) return "due_soon";
     return "upcoming";
 }
 

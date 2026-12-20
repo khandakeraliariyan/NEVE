@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Inquiry from "../models/Inquiry.js";
+import InquiryMessage from "../models/InquiryMessage.js";
 import Property from "../models/Property.js";
 import { manageablePropertyFilter } from "../services/propertyAccess.service.js";
 import { findPubliclyAvailableProperty } from "../services/propertyAvailability.service.js";
@@ -96,6 +97,47 @@ export async function getMyInquiries(req, res, next) {
             count: inquiries.length,
             inquiries,
         });
+    } catch (error) {
+        next(error);
+    }
+}
+
+// GET /api/v1/inquiries/updates?inquiryId=
+// Two short version strings, for the inquiries the user can see and for the
+// messages of one of them. The page checks this often and only loads the list
+// or the conversation again when its version changed.
+export async function getInquiryUpdates(req, res, next) {
+    try {
+        const { inquiryId } = req.query;
+        if (inquiryId !== undefined && (typeof inquiryId !== "string" || !mongoose.isValidObjectId(inquiryId))) {
+            return res.status(400).json({ success: false, message: "Invalid inquiry ID" });
+        }
+
+        const userId = req.neveUser._id;
+        let filter = { renter: userId };
+        if (req.neveUser.role === "landlord") {
+            const propertyIds = await Property.find(manageablePropertyFilter(userId)).distinct("_id");
+            filter = { property: { $in: propertyIds } };
+        }
+
+        const version = async (Model, query, field) => {
+            const [count, newest] = await Promise.all([
+                Model.countDocuments(query),
+                Model.findOne(query).sort({ [field]: -1 }).select(field).lean(),
+            ]);
+            return `${count}:${newest?.[field]?.getTime() ?? 0}`;
+        };
+
+        // Messages are for the two participants only, as in getInquiryMessages.
+        const participant =
+            inquiryId &&
+            (await Inquiry.exists({ _id: inquiryId, $or: [{ renter: userId }, { landlord: userId }] }));
+        const [inquiries, messages] = await Promise.all([
+            version(Inquiry, filter, "updatedAt"),
+            participant ? version(InquiryMessage, { inquiry: inquiryId }, "createdAt") : null,
+        ]);
+
+        return res.status(200).json({ success: true, data: { inquiries, messages } });
     } catch (error) {
         next(error);
     }

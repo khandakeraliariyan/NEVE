@@ -9,11 +9,9 @@ import { useApi } from "../../hooks/useApi";
 import { useAuth } from "../../context/AuthContext";
 import { Button, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader, Pagination, Stat, StatusBadge } from "../../components/ui";
 import NewAgreementForm from "./NewAgreementForm";
-import { relativeDay } from "../../lib/viewingTime";
+import { daysUntilDue, relativeDueDay } from "../../lib/dueDate";
 
 const PAGE_SIZE = 10;
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 // What a new user does here, in order. Shown until they have an agreement.
 const GETTING_STARTED = [
     ["Create the agreement", "Start from your inquiry with the other party, so both of you are on it."],
@@ -25,9 +23,9 @@ const GETTING_STARTED = [
 // "Overdue", "Due soon" (within a week) or nothing, for an open obligation.
 function dueState(dueAt, now) {
     if (!dueAt) return null;
-    const ms = new Date(dueAt).getTime() - now;
-    if (ms < 0) return "overdue";
-    if (ms < 7 * DAY_MS) return "soon";
+    const days = daysUntilDue(dueAt, now);
+    if (days < 0) return "overdue";
+    if (days <= 7) return "soon";
     return null;
 }
 
@@ -183,7 +181,7 @@ export default function TenancyDashboard() {
                                         <p className="font-semibold">{o.description}</p>
                                         {state && (
                                             <p className={`text-xs font-semibold ${state === "overdue" ? "text-rose-ink" : "text-amber-ink"}`}>
-                                                {state === "overdue" ? `Overdue, was due ${relativeDay(o.dueAt, now)}` : `Due ${relativeDay(o.dueAt, now)}`}
+                                                {state === "overdue" ? `Overdue, was due ${relativeDueDay(o.dueAt, now)}` : `Due ${relativeDueDay(o.dueAt, now)}`}
                                             </p>
                                         )}
                                         <p className="text-xs text-muted">

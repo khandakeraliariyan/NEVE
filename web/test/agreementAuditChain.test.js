@@ -7,9 +7,10 @@ import TenancyAgreement from "../src/server/models/TenancyAgreement.js";
 import {
     AGREEMENT_AUDIT_LIMIT,
     agreementEventFields,
-    appendAgreementEventAtomically,
+    drainAgreementEvents,
     verifyHashChain,
 } from "../src/server/services/hashChain.service.js";
+import { finishAgreementHistory } from "../src/server/services/notificationReminders.service.js";
 import { appendAuditEvent } from "../src/server/services/tenancyAgreement.service.js";
 
 const agreementId = new mongoose.Types.ObjectId();
@@ -17,23 +18,28 @@ const actor = new mongoose.Types.ObjectId();
 const fieldsOf = (event) => agreementEventFields(agreementId, event);
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
+const waiting = (action) => ({ _id: new mongoose.Types.ObjectId(), actor, action, targetType: "agreement", targetId: null, createdAt: new Date() });
+
 // Stands in for the agreements collection: aggregate reads the history's last
-// hash and updateOne applies the head-checked $push, like MongoDB, with a
-// pause in each so concurrent appends interleave.
-function fakeAgreementModel(trail = []) {
+// hash and the oldest waiting event, and updateOne moves that event, like
+// MongoDB, with a pause in each so concurrent requests interleave.
+function fakeAgreementModel({ trail = [], pending = [] } = {}) {
     const lastHash = () => trail.at(-1)?.hash ?? null;
     return {
         trail,
+        pending,
         updates: 0,
         async aggregate() {
             await tick();
-            return [{ _id: agreementId, lastHash: lastHash() }];
+            return [{ _id: agreementId, lastHash: lastHash(), next: pending[0] }];
         },
         async updateOne(filter, update) {
             await tick();
             this.updates += 1;
-            const expected = filter.$expr.$eq[1];
-            if (lastHash() !== expected) return { matchedCount: 0 };
+            const index = pending.findIndex((event) => String(event._id) === String(filter["pendingAuditEvents._id"]));
+            if (index === -1 || lastHash() !== filter.$expr.$eq[1]) return { matchedCount: 0 };
+            assert.equal(String(update.$pull.pendingAuditEvents._id), String(pending[index]._id));
+            pending.splice(index, 1);
             const { $each, $slice } = update.$push.auditTrail;
             trail.push(...$each);
             const keep = -$slice;
@@ -43,58 +49,8 @@ function fakeAgreementModel(trail = []) {
     };
 }
 
-test("concurrent appends stay one valid chain", async () => {
-    const Model = fakeAgreementModel();
-    await Promise.all(
-        ["status_changed_to_disputed", "payment_recorded", "clause_added", "obligation_added"].map((action) =>
-            appendAgreementEventAtomically(Model, agreementId, { actor, action, targetType: "agreement", targetId: null })
-        )
-    );
-
-    assert.equal(Model.trail.length, 4);
-    assert.ok(Model.updates > 4, "some appends lost the race and retried");
-    const result = verifyHashChain(Model.trail, fieldsOf);
-    assert.equal(result.valid, true);
-    assert.equal(result.checked, 4);
-});
-
-test("an append chains onto legacy events that have no hash", async () => {
-    const Model = fakeAgreementModel([{ actor, action: "agreement_created", createdAt: new Date("2026-01-01") }]);
-    const entry = await appendAgreementEventAtomically(Model, agreementId, { actor, action: "clause_added" });
-    assert.equal(entry.prevHash, null);
-    assert.equal(verifyHashChain(Model.trail, fieldsOf).valid, true);
-});
-
-test("the history keeps the latest events and the update trims it", async () => {
-    const Model = fakeAgreementModel();
-    for (let index = 0; index < AGREEMENT_AUDIT_LIMIT + 3; index += 1) {
-        await appendAgreementEventAtomically(Model, agreementId, { actor, action: `event_${index}` });
-    }
-    assert.equal(Model.trail.length, AGREEMENT_AUDIT_LIMIT);
-    assert.equal(Model.trail.at(-1).action, `event_${AGREEMENT_AUDIT_LIMIT + 2}`);
-    const result = verifyHashChain(Model.trail, fieldsOf);
-    assert.equal(result.valid, true);
-    assert.equal(result.truncated, true);
-});
-
-test("an append gives up after repeated conflicts instead of forking the chain", async () => {
-    const Model = {
-        aggregate: async () => [{ lastHash: null }],
-        updateOne: async () => ({ matchedCount: 0 }),
-    };
-    await assert.rejects(
-        appendAgreementEventAtomically(Model, agreementId, { actor, action: "x" }, { attempts: 3 }),
-        /kept changing/
-    );
-});
-
-test("an append to a missing agreement fails", async () => {
-    const Model = { aggregate: async () => [], updateOne: async () => ({ matchedCount: 0 }) };
-    await assert.rejects(appendAgreementEventAtomically(Model, agreementId, { actor, action: "x" }), /not found/);
-});
-
-test("on a stored agreement, events are queued and written after the save", async (t) => {
-    const agreement = TenancyAgreement.hydrate({
+function storedAgreement() {
+    return TenancyAgreement.hydrate({
         _id: agreementId,
         property: new mongoose.Types.ObjectId(),
         inquiry: new mongoose.Types.ObjectId(),
@@ -105,31 +61,109 @@ test("on a stored agreement, events are queued and written after the save", asyn
         status: "shared",
         auditTrail: [],
     });
+}
+
+// Sends the document's own save to the fake collection, so its waiting events
+// are stored there, and returns the updates it made.
+function mockSave(t, Model) {
+    const saved = [];
+    t.mock.method(TenancyAgreement.collection, "updateOne", async (filter, update) => {
+        saved.push(update);
+        Model.pending.push(...(update.$push?.pendingAuditEvents?.$each ?? []));
+        return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
+    });
+    t.mock.method(TenancyAgreement, "aggregate", (...args) => Model.aggregate(...args));
+    t.mock.method(TenancyAgreement, "updateOne", (...args) => Model.updateOne(...args));
+    return saved;
+}
+
+test("concurrent requests record each event once, in one valid chain", async () => {
+    const actions = ["status_changed_to_disputed", "payment_recorded", "clause_added", "obligation_added"];
+    const Model = fakeAgreementModel({ pending: actions.map(waiting) });
+    const counts = await Promise.all(actions.map(() => drainAgreementEvents(Model, agreementId)));
+
+    assert.deepEqual(Model.trail.map((event) => event.action), actions);
+    assert.equal(counts.reduce((sum, n) => sum + n, 0), 4);
+    assert.equal(Model.pending.length, 0);
+    assert.ok(Model.updates > 4, "some requests lost the race and retried");
+    const result = verifyHashChain(Model.trail, fieldsOf);
+    assert.equal(result.valid, true);
+    assert.equal(result.checked, 4);
+});
+
+test("an event chains onto legacy events that have no hash", async () => {
+    const Model = fakeAgreementModel({
+        trail: [{ actor, action: "agreement_created", createdAt: new Date("2026-01-01") }],
+        pending: [waiting("clause_added")],
+    });
+    assert.equal(await drainAgreementEvents(Model, agreementId), 1);
+    assert.equal(Model.trail.at(-1).prevHash, null);
+    assert.equal(verifyHashChain(Model.trail, fieldsOf).valid, true);
+});
+
+test("the history keeps the latest events and the update trims it", async () => {
+    const Model = fakeAgreementModel({ pending: Array.from({ length: AGREEMENT_AUDIT_LIMIT + 3 }, (_, i) => waiting(`event_${i}`)) });
+    await drainAgreementEvents(Model, agreementId);
+    assert.equal(Model.trail.length, AGREEMENT_AUDIT_LIMIT);
+    assert.equal(Model.trail.at(-1).action, `event_${AGREEMENT_AUDIT_LIMIT + 2}`);
+    const result = verifyHashChain(Model.trail, fieldsOf);
+    assert.equal(result.valid, true);
+    assert.equal(result.truncated, true);
+});
+
+test("recording gives up after repeated conflicts instead of forking the chain", async () => {
+    const Model = {
+        aggregate: async () => [{ lastHash: null, next: waiting("x") }],
+        updateOne: async () => ({ matchedCount: 0 }),
+    };
+    await assert.rejects(drainAgreementEvents(Model, agreementId, { attempts: 3 }), /kept changing/);
+});
+
+test("recording history on a missing agreement fails", async () => {
+    const Model = { aggregate: async () => [], updateOne: async () => ({ matchedCount: 0 }) };
+    await assert.rejects(drainAgreementEvents(Model, agreementId), /not found/);
+});
+
+test("a change and its events are stored by the same write, then chained", async (t) => {
+    const agreement = storedAgreement();
+    const Model = fakeAgreementModel();
+    const saved = mockSave(t, Model);
 
     agreement.status = "disputed";
     appendAuditEvent(agreement, actor, "status_changed_to_disputed");
     appendAuditEvent(agreement, actor, "clause_added", "clause", new mongoose.Types.ObjectId());
-
-    // The save itself no longer carries the history.
-    assert.equal(agreement.auditTrail.length, 0);
     assert.equal(agreement.isModified("auditTrail"), false);
-    assert.equal(agreement.$locals.pendingAuditEvents.length, 2);
-
-    const Model = fakeAgreementModel();
-    t.mock.method(TenancyAgreement, "aggregate", (...args) => Model.aggregate(...args));
-    t.mock.method(TenancyAgreement, "updateOne", (...args) => Model.updateOne(...args));
-    const saved = [];
-    t.mock.method(TenancyAgreement.collection, "updateOne", async (filter, update) => {
-        saved.push(update);
-        return { acknowledged: true, matchedCount: 1, modifiedCount: 1 };
-    });
-
     await agreement.save();
 
     assert.equal(saved.length, 1);
     assert.equal(saved[0].$set.status, "disputed");
-    assert.equal(saved[0].$push, undefined);
+    assert.equal(saved[0].$push.pendingAuditEvents.$each.length, 2);
+    assert.equal(saved[0].$push.auditTrail, undefined);
     assert.deepEqual(Model.trail.map((event) => event.action), ["status_changed_to_disputed", "clause_added"]);
+    assert.equal(Model.pending.length, 0);
     assert.equal(verifyHashChain(Model.trail, fieldsOf).valid, true);
-    assert.deepEqual(agreement.$locals.pendingAuditEvents, []);
+});
+
+test("if chaining fails, the save still succeeds and the event is recorded later", async (t) => {
+    const agreement = storedAgreement();
+    const Model = fakeAgreementModel();
+    mockSave(t, Model);
+    t.mock.method(console, "error", () => {});
+    const chain = Model.updateOne;
+    Model.updateOne = async () => {
+        throw new Error("connection dropped");
+    };
+
+    agreement.status = "disputed";
+    appendAuditEvent(agreement, actor, "status_changed_to_disputed");
+    await agreement.save();
+    assert.equal(Model.trail.length, 0);
+    assert.deepEqual(Model.pending.map((event) => event.action), ["status_changed_to_disputed"]);
+
+    // The reminders job finds the waiting event and finishes the history.
+    Model.updateOne = chain;
+    Model.find = () => ({ select: () => ({ limit: () => ({ lean: async () => [{ _id: agreementId }] }) }) });
+    assert.equal(await finishAgreementHistory(new Date(), { AgreementModel: Model }), 1);
+    assert.deepEqual(Model.trail.map((event) => event.action), ["status_changed_to_disputed"]);
+    assert.equal(verifyHashChain(Model.trail, fieldsOf).valid, true);
 });

@@ -44,10 +44,9 @@ export async function findParticipantAgreement(agreementId, userId) {
 }
 
 // Records a change in the agreement's hash-linked history. On a stored
-// agreement the event is queued and written when the agreement is next saved
-// (TenancyAgreement's post-save hook), in one atomic update that chains onto
-// whatever the stored history ends with, so concurrent saves can't fork the
-// chain. A plain object (as in tests) gets the event appended in memory.
+// agreement the event is stored by the same save as the change, then chained
+// onto whatever the stored history ends with (TenancyAgreement's post-save
+// hook), so concurrent saves can't fork the chain. A plain object (as in tests) gets the event appended in memory.
 // Use it for changes only: views and downloads belong in the access log
 // (recordSensitiveAccess), or they would crowd real events out of the trail.
 export function appendAuditEvent(
@@ -67,8 +66,7 @@ export function appendAuditEvent(
     };
 
     if (agreement instanceof mongoose.Document) {
-        agreement.$locals.pendingAuditEvents ??= [];
-        agreement.$locals.pendingAuditEvents.push(event);
+        agreement.pendingAuditEvents.push(event);
         return;
     }
 

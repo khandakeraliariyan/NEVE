@@ -2,6 +2,8 @@ import Inquiry from "../models/Inquiry.js";
 import InquiryMessage from "../models/InquiryMessage.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import ViewingRequest from "../models/ViewingRequest.js";
+import { startOfDueDay } from "../../lib/dueDate.js";
+import { drainAgreementEvents } from "./hashChain.service.js";
 import { createNotification, previewText } from "./notification.service.js";
 import { formatDateTime } from "./notificationTemplates.js";
 import { getSettings } from "./platformSettings.service.js";
@@ -178,13 +180,14 @@ export async function sendObligationReminders(now = new Date(), deps = {}) {
     return sent;
 }
 
-// One notice to both parties when an open obligation passes its due date.
+// One notice to both parties once an open obligation's due day has ended.
 export async function sendOverdueObligationNotices(now = new Date(), deps = {}) {
     const AgreementModel = deps.AgreementModel ?? TenancyAgreement;
     const notify = deps.createNotification ?? createNotification;
+    const today = startOfDueDay(now);
     const agreements = await AgreementModel.find({
         status: { $ne: "archived" },
-        obligations: { $elemMatch: { status: "open", dueAt: { $lt: now } } },
+        obligations: { $elemMatch: { status: "open", dueAt: { $lt: today } } },
     })
         .select("title renter landlord obligations")
         .limit(500)
@@ -195,7 +198,7 @@ export async function sendOverdueObligationNotices(now = new Date(), deps = {}) 
         for (const obligation of agreement.obligations) {
             if (obligation.status !== "open" || !obligation.dueAt) continue;
             const due = new Date(obligation.dueAt);
-            if (due >= now || sameTime(obligation.overdueNotifiedFor, due)) continue;
+            if (due >= today || sameTime(obligation.overdueNotifiedFor, due)) continue;
             const claimed = await AgreementModel.updateOne(
                 { _id: agreement._id, obligations: { $elemMatch: { _id: obligation._id, dueAt: obligation.dueAt } } },
                 { $set: { "obligations.$.overdueNotifiedFor": obligation.dueAt } }
@@ -255,6 +258,26 @@ export async function sendLeaseEndingReminders(now = new Date(), deps = {}) {
     return sent;
 }
 
+// Adds agreement history events to the hash chain that couldn't be added right
+// after the change was saved (see TenancyAgreement's post-save hook).
+export async function finishAgreementHistory(now = new Date(), deps = {}) {
+    const AgreementModel = deps.AgreementModel ?? TenancyAgreement;
+    const waiting = await AgreementModel.find({ "pendingAuditEvents.0": { $exists: true } })
+        .select("_id")
+        .limit(500)
+        .lean();
+    let recorded = 0;
+    for (const { _id } of waiting) {
+        try {
+            recorded += await drainAgreementEvents(AgreementModel, _id);
+        } catch (error) {
+            // One agreement's failure mustn't hold up the others.
+            console.error(`Agreement ${_id} history error:`, error);
+        }
+    }
+    return recorded;
+}
+
 export async function runNotificationReminders({ now = new Date() } = {}, deps = {}) {
     const summary = {};
     for (const [name, run] of [
@@ -263,6 +286,7 @@ export async function runNotificationReminders({ now = new Date() } = {}, deps =
         ["obligationReminders", sendObligationReminders],
         ["overdueObligationNotices", sendOverdueObligationNotices],
         ["leaseEndingReminders", sendLeaseEndingReminders],
+        ["agreementHistory", finishAgreementHistory],
     ]) {
         try {
             summary[name] = await run(now, deps);

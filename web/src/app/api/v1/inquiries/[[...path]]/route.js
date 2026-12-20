@@ -3,6 +3,7 @@ import { Router } from "../../../../../server/http/router.js";
 
 import {
     createInquiry,
+    getInquiryUpdates,
     getMyInquiries,
     getLandlordInquiries,
     updateInquiry,
@@ -37,6 +38,14 @@ router.get(
     authenticateUser,
     allowRoles("renter"),
     getMyInquiries
+);
+
+// Renters and landlords: has anything changed since the last check?
+router.get(
+    "/updates",
+    authenticateUser,
+    allowRoles("renter", "landlord"),
+    getInquiryUpdates
 );
 
 router.get(

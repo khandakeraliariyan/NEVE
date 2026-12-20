@@ -82,7 +82,7 @@ test("opening an agreement is logged as access and leaves its history and docume
     assert.equal(res.statusCode, 200);
     assert.equal(save.mock.callCount(), 0);
     assert.equal(agreement.auditTrail.length, 0);
-    assert.equal(agreement.$locals.pendingAuditEvents, undefined);
+    assert.equal(agreement.pendingAuditEvents.length, 0);
     assert.deepEqual(logged.map((entry) => entry.action), ["agreement_viewed"]);
     assert.equal(String(logged[0].agreement), String(agreement._id));
 });

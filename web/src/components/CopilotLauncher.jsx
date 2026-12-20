@@ -163,7 +163,13 @@ export default function CopilotLauncher() {
                     </header>
                     <div className="flex-1 overflow-y-auto p-4">
                         {conversation.id ? (
-                            <Conversation key={conversation.id} conversationId={conversation.id} compact initialQuestion={conversation.firstQuestion} />
+                            <Conversation
+                                key={conversation.id}
+                                conversationId={conversation.id}
+                                compact
+                                initialQuestion={conversation.firstQuestion}
+                                onInitialAsked={() => setConversation((c) => ({ ...c, firstQuestion: null }))}
+                            />
                         ) : (
                             <StartPanel agreementId={agreementId} onStarted={started} />
                         )}

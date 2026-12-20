@@ -89,33 +89,53 @@ export function appendChainedAgreementEvent(agreement, event) {
 // Events kept on an agreement; older ones are trimmed (see verifyHashChain).
 export const AGREEMENT_AUDIT_LIMIT = 100;
 
-// Appends one event to a stored agreement's history in a single atomic
-// update. The update only applies while the stored history still ends with
-// the hash the new event points to, so two requests saving at once can't both
-// chain onto the same event (which verifyHashChain would report as a break);
-// the one that loses reads the new head and tries again.
-export async function appendAgreementEventAtomically(Model, agreementId, event, { attempts = 8 } = {}) {
-    for (let attempt = 0; attempt < attempts; attempt += 1) {
-        const [head] = await Model.aggregate([
+// Moves an agreement's waiting history events (pendingAuditEvents, saved along
+// with the change they describe) onto its hash chain, oldest first. Each move
+// is one atomic update that only applies while the event is still waiting and
+// the stored history still ends with the hash the event points to. So two
+// requests at once can't both chain onto the same event (which verifyHashChain
+// would report as a break) or record an event twice; the one that loses reads
+// again and retries. Returns how many events this call recorded.
+export async function drainAgreementEvents(Model, agreementId, { attempts = 8 } = {}) {
+    let recorded = 0;
+    let conflicts = 0;
+    while (conflicts < attempts) {
+        const [state] = await Model.aggregate([
             { $match: { _id: agreementId } },
-            { $project: { lastHash: { $ifNull: [{ $arrayElemAt: ["$auditTrail.hash", -1] }, null] } } },
+            {
+                $project: {
+                    lastHash: { $ifNull: [{ $arrayElemAt: ["$auditTrail.hash", -1] }, null] },
+                    next: { $arrayElemAt: ["$pendingAuditEvents", 0] },
+                },
+            },
         ]);
-        if (!head) {
+        if (!state) {
             throw new Error("Agreement not found while recording its history.");
         }
-        const prevHash = head.lastHash ?? null;
-        const entry = { ...event, createdAt: event.createdAt ?? new Date(), prevHash };
+        if (!state.next) return recorded;
+        const { _id: eventId, actor, action, targetType, targetId, createdAt } = state.next;
+        const prevHash = state.lastHash ?? null;
+        const entry = { actor, action, targetType, targetId, createdAt, prevHash };
         entry.hash = hashChainEvent(agreementEventFields(agreementId, entry), prevHash);
         const result = await Model.updateOne(
             {
                 _id: agreementId,
+                "pendingAuditEvents._id": eventId,
                 $expr: {
                     $eq: [{ $ifNull: [{ $arrayElemAt: ["$auditTrail.hash", -1] }, null] }, prevHash],
                 },
             },
-            { $push: { auditTrail: { $each: [entry], $slice: -AGREEMENT_AUDIT_LIMIT } } }
+            {
+                $push: { auditTrail: { $each: [entry], $slice: -AGREEMENT_AUDIT_LIMIT } },
+                $pull: { pendingAuditEvents: { _id: eventId } },
+            }
         );
-        if (result.matchedCount === 1) return entry;
+        if (result.matchedCount === 1) {
+            recorded += 1;
+            conflicts = 0;
+        } else {
+            conflicts += 1;
+        }
     }
-    throw new Error("Couldn't record the agreement history: it kept changing. Please try again.");
+    throw new Error("Couldn't record the agreement history: it kept changing.");
 }

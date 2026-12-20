@@ -70,6 +70,9 @@ export default function PlatformHealth() {
         [o?.moderation?.openWarnings, "listing warnings", "/admin/moderation?queue=warnings"],
         [o?.moderation?.unreviewedClaims, "unreviewed claims", "/admin/moderation?queue=claims"],
         [o?.moderation?.pendingCommunicationReports, "message reports", "/admin/moderation?queue=messages"],
+        [o?.moderation?.pendingReviewReports, "review reports", "/admin/moderation?queue=reviews"],
+        [o?.moderation?.pendingWarningAppeals, "listing warning appeals", "/admin/moderation?queue=warnings&status=appeal:pending"],
+        [o?.moderation?.pendingAccountAppeals, "account appeals", "/admin/appeals"],
     ].filter(([count]) => count > 0);
     const tiles = [
         ["Properties", o?.properties.total, `${o?.properties.published ?? "…"} published`],
