@@ -1,6 +1,6 @@
 # NEVE app
 
-The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`). Its core is legal intelligence for tenancies: agreement risk checks (ContractMind), Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel. The landing page and the renter and landlord menus lead with these. It also provides public property discovery, and authenticated workflows for its three roles: renters, landlords and administrators. Admins also approve legal sources (one admin drafts, another approves) and oversee the AI features. The API is responsible for authorization and business rules.
+The NEVE web application: one Next.js project (App Router, React) that serves both the pages and the REST API (`src/app/api`, code in `src/server`). Its core is legal intelligence for tenancies, built for the five JusticeSphere AI challenges: ContractMind (agreement risk checks), ComplianceOS (legal checks against the rent law, obligations and receipts), Legal Copilot, GovernanceIQ (controls over the AI, legal sources and data, for admins) and Risk Sentinel, on top of the evidence graph and contradiction detection. The landing page and the renter and landlord menus lead with these; the [root README](../README.md) maps each challenge to its feature. It also provides public property discovery, and authenticated workflows for its three roles: renters, landlords and administrators. Admins also approve legal sources (one admin drafts, another approves) and oversee the AI features. The API is responsible for authorization and business rules.
 
 More detail: [frontend guide](../Docs/FRONTEND.md), [backend guide](../Docs/BACKEND.md) and the [manual test plan](../Docs/TESTING.md).
 
@@ -71,8 +71,8 @@ npm run test:e2e
 
 - `src/app/` — App Router routes and layouts, grouped into public, auth, and workspace experiences; `src/app/api/` holds the API route files
 - `src/server/` — server-only code the API routes use
-- `src/views/` — page-level UI by area; the legal intelligence pages are in `views/tenancy/` (risk check, evidence graph, flag review, Risk Sentinel) and `views/legal/` (Legal Copilot, legal library, legal sources, AI oversight)
-- `src/views/public/Landing.jsx` — the home page, which leads with the legal intelligence features
+- `src/views/` — page-level UI by area; the legal intelligence pages are in `views/tenancy/` (risk check, legal checks, compliance, evidence graph, flag review, Risk Sentinel), `views/legal/` (Legal Copilot, legal library, legal sources, AI oversight) and `views/admin/GovernanceIQ.jsx`
+- `src/views/public/Landing.jsx` — the home page, which leads with the five challenges
 - `src/components/` — reusable UI components
 - `src/context/` and `src/hooks/` — shared state and hooks
 - `src/lib/` — API client (`api.js`), admin session (`adminSession.js`), Firebase, and utility modules
@@ -91,9 +91,9 @@ Routes live in `src/app/` in three route groups. The group name in parentheses d
 | `(workspace)`: renter | `/renter`, `/saved`, `/saved-searches`, `/recommendations`, `/inquiries`, `/viewings` |
 | `(workspace)`: landlord | `/listings`, `/listings/new`, `/listings/[id]/edit`, `/listings/[id]/media`, `/listings/[id]/claims`, `/listings/viewings`, `/listings/warnings` |
 | `(workspace)`: tenancy | `/agreements`, `/agreements/[agreementId]` with `/documents`, `/clauses`, `/risks`, `/evidence`, `/condition` (and `/condition/compare`), `/maintenance`, `/cases`; `/cases/[caseId]`; `/risk-sentinel` |
-| `(workspace)`: admin | `/admin` with `/users`, `/verifications`, `/moderation`, `/appeals`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-oversight`, `/ai-evaluations` |
+| `(workspace)`: admin | `/admin` with `/governance`, `/users`, `/verifications`, `/moderation`, `/appeals`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-oversight`, `/ai-evaluations` |
 
-Workspace navigation is role-aware (see `src/nav.js`). Renters and landlords see a **Legal intelligence** group (Risk Sentinel, Legal Copilot, Legal library) right after the dashboard, then **Tenancy** (Agreements & evidence, Obligations & deadlines, invitations). The public menu starts with **Legal AI**, which links to the home page's `#legal-ai` section. Admins sign in with a password through the admin portal rather than Firebase; admin accounts are created with `npm run create-admin`.
+Workspace navigation is role-aware (see `src/nav.js`). Renters and landlords see a **Legal intelligence** group (Risk Sentinel, Legal Copilot, Legal library) right after the dashboard, then **Tenancy** (Agreements & evidence, ComplianceOS, invitations). Admins see **GovernanceIQ** first under **System governance**. The public menu starts with **Legal AI**, which links to the home page's `#legal-ai` section. Admins sign in with a password through the admin portal rather than Firebase; admin accounts are created with `npm run create-admin`.
 
 ## Deploying on Vercel
 

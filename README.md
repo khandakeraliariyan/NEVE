@@ -385,7 +385,7 @@ Run each command from `web/`.
 | `npm run remove-legal-reviewers` | One-off migration for databases created before the legal reviewer role was removed: previews the changes, and with `-- --confirm` turns reviewer accounts into renter accounts and clears their leftover access. |
 | `npm run seed-listings` | Add 20 realistic, published Bangladeshi listings with photos (see [Preparing a demo](#preparing-a-demo)). `-- --dry-run` validates only; `-- --confirm --reset` replaces an earlier seed. |
 | `npm run seed-demo-data` | Prepare demo accounts: profiles, a landlord with listings, and a renter with saved homes, inquiries, viewings, notifications and a review. `-- --remove` deletes one renter's demo records. |
-| `npm run seed-demo` | Create the synthetic `[DEMO]` dispute scenario for two existing demo accounts. |
+| `npm run seed-demo` | Create the synthetic `[DEMO]` scenario for two existing demo accounts: an agreement that shows all five JusticeSphere challenges, and a disputed leak. `-- --dry-run` validates only. |
 
 Restoring a backup (needs R2):
 
@@ -768,7 +768,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 484 unit tests; no database or network needed
+npm test                      # 543 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -778,18 +778,19 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, the unit tests, the offli
 
 Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
-### Latest checks (13 December 2026)
+### Latest checks (23 December 2026)
 
-After the legal reviewer role was removed, with Claude as the only AI provider:
+After the five JusticeSphere challenges were completed (legal rule checks, ComplianceOS, ContractMind legal findings, Risk Sentinel legal items, GovernanceIQ, Legal Copilot on the legal checks):
 
 | Check | Result |
 |---|---|
-| Unit tests | 456 of 456 pass |
+| Unit tests | 543 of 543 pass |
+| Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 0.98 |
 | Lint | 0 errors |
 | Production build | succeeds |
-| API endpoints | 296, each under its own route file's prefix and declared once (`test/routes.test.js`) |
+| API endpoints | 302, each under its own route file's prefix and declared once (`test/routes.test.js`) |
 
-The full click-through of every feature for each role is written up as a checklist in [Docs/TESTING.md](Docs/TESTING.md). It has not yet been run end to end since the role change, and neither has the full live (model-backed) AI evaluation, which costs money. AI answers still need human review.
+The full click-through of every feature for each role is written up as a checklist in [Docs/TESTING.md](Docs/TESTING.md). It has not yet been run end to end since these changes, and neither has the full live (model-backed) AI evaluation, which costs money. AI answers still need human review.
 
 ## Troubleshooting
 
@@ -811,6 +812,7 @@ The full click-through of every feature for each role is written up as a checkli
 | Uploads or AI features are unavailable | The optional R2 settings or `ANTHROPIC_API_KEY`. |
 | AI features say they are busy (`503`) | Claude returned a rate limit (`429`) or overload (`529`). Wait a moment and try again; for sustained use, check your Anthropic account's rate limits. |
 | Legal Copilot finds no sources | The legal sources are imported but not approved yet. A second admin must approve them (see [Preparing a demo](#preparing-a-demo)). |
+| Legal checks name a section but show no text, and ContractMind's legal findings link to no section | The same: the checks and findings still appear, but they link only to approved sections. Approve the Premises Rent Control Act and the Transfer of Property Act sources. |
 | Emails aren't sent | For Resend or SendGrid, `EMAIL_PROVIDER`, `EMAIL_API_KEY` and `EMAIL_FROM` must all be set. For Gmail, set `EMAIL_PROVIDER=smtp`, `SMTP_USER` and `SMTP_PASSWORD`; "refused the login" in System jobs means the app password is wrong or 2-Step Verification is off. |
 | Nearby places or travel times fail | The public Overpass and OSRM services can be slow or rate-limited. List fallback servers in `OVERPASS_API_URL`, or point the routing URLs at your own instances. |
 

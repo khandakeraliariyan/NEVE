@@ -64,7 +64,7 @@ Folders in brackets, such as `(public)`, group pages without adding to the URL.
 
 | URL | View | What it shows |
 |---|---|---|
-| `/` | `public/Landing` | Home page with the Legal AI section |
+| `/` | `public/Landing` | Home page with the "Five challenges, one platform" section (`#legal-ai`) |
 | `/properties` | `public/PropertyDiscovery` | Search, filters, map search |
 | `/properties/[id]` | `public/property/PropertyDetails` | Listing details, inquiry, viewing request, reviews |
 | `/properties/[id]/true-cost` | `public/property/TrueCost` | Monthly, move-in and lease costs |
@@ -91,7 +91,31 @@ Folders in brackets, such as `(public)`, group pages without adding to the URL.
 | Landlord | `/dashboard`, `/listings`, `/listings/new`, `/listings/[id]/edit`, `/listings/[id]/media`, `/listings/[id]/claims`, `/listings/viewings`, `/listings/warnings` |
 | Renter and landlord | `/inquiries` (shared view), `/verification` (`ROLES.VERIFICATION`) |
 | Everyone signed in | `/notifications`, `/settings` |
-| Admin | `/admin` (platform health) and `/admin/users`, `/appeals`, `/verifications`, `/moderation`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/system`, `/system-errors`, `/settings`, `/ai-oversight`, `/ai-evaluations` (and `/ai-evaluations/[runId]`), `/ai-usage` |
+| Admin | `/admin` (platform health) and `/admin/governance` (GovernanceIQ), `/admin/users`, `/appeals`, `/verifications`, `/moderation`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/system`, `/system-errors`, `/settings`, `/ai-oversight`, `/ai-evaluations` (and `/ai-evaluations/[runId]`), `/ai-usage` |
+
+### The five challenges in the pages
+
+| Challenge | Page | View |
+|---|---|---|
+| ContractMind | `/agreements/[agreementId]/clauses` and `/risks` | `tenancy/ClausesAnnotations`, `tenancy/ContractRisks` |
+| ComplianceOS | `/compliance`, and the agreement's **Legal checks** tab (`/agreements/[agreementId]?tab=legal`) | `tenancy/ComplianceOverview`, `tenancy/LegalChecks` |
+| Legal Copilot | `/copilot`, and the floating panel | `legal/LegalCopilot`, `components/CopilotLauncher` |
+| GovernanceIQ | `/admin/governance` | `admin/GovernanceIQ` |
+| Risk Sentinel | `/risk-sentinel` | `tenancy/RiskSentinel` |
+
+They link to each other with URL parameters, so a finding always leads to its
+source:
+
+| Link | Opens |
+|---|---|
+| `/agreements/[agreementId]?tab=legal` | The agreement on its **Legal checks** tab (from Risk Sentinel and ContractMind). `AgreementDetails` reads `?tab=` once, on first render. |
+| `/agreements/[agreementId]/clauses#clause-<clauseId>` | The clauses page scrolled to that clause, to suggest fairer wording (from a ContractMind finding) |
+| `/copilot?agreementId=<id>&q=<question>` | Legal Copilot on that agreement with the question filled in but not sent, so nothing calls the AI until the person asks (from **Legal checks**; `copilotLink` in `LegalChecks.jsx`) |
+
+With an agreement attached, Legal Copilot's starter questions begin with
+questions about the agreement (`startersFor` in `LegalCopilot.jsx`). An answer
+given from the legal rule checks without AI is badged "From Neve's legal rule
+checks (AI unavailable)".
 
 ## Roles on the frontend
 
@@ -227,10 +251,10 @@ After a change, call `risk.reload()`. Pass `{ enabled: false }` to wait.
 | `renter/` | Dashboard, favourites, saved searches, preferences, recommendations, AI ranking, viewing requests |
 | `landlord/` | Dashboard, my properties, property form, media, claims, listing warnings, viewing management |
 | `shared/` | Inquiries (renter and landlord) |
-| `tenancy/` | Agreements and every agreement tab: clauses, AI panels, rewrites, risks, documents, condition, maintenance, evidence graph, integrity, cases and statements, compliance, Risk Sentinel, invitations |
+| `tenancy/` | Agreements and every agreement tab: clauses, AI panels, rewrites, risks, legal checks, documents, condition, maintenance, evidence graph, integrity, cases and statements, compliance, Risk Sentinel, invitations |
 | `legal/` | Legal Copilot, Legal library, Legal sources (admin), AI oversight (admin) |
 | `account/` | Settings panels, notifications, verification, appeals |
-| `admin/` | Platform health, users, appeals, verification queue, moderation, audit trail, security, data retention, system jobs and errors, notification deliveries, settings, AI usage, AI evaluations |
+| `admin/` | GovernanceIQ, platform health, users, appeals, verification queue, moderation, audit trail, security, data retention, system jobs and errors, notification deliveries, settings, AI usage, AI evaluations |
 
 ## Styling
 

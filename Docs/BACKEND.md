@@ -27,7 +27,7 @@ below are inside `web/src/` unless they start with `web/`.
 
 ```
 src/
-├── app/api/v1/<area>/[[...path]]/route.js   One route file per area (43)
+├── app/api/v1/<area>/[[...path]]/route.js   One route file per area (45)
 ├── app/api/[...path]/route.js               JSON 404 for unknown areas
 ├── instrumentation.js                       Starts the DB connection and jobs on a normal server
 └── server/
@@ -157,12 +157,53 @@ draft ──submit──▶ in_review ──approve──▶ approved ──reti
 
 The admin who created a source can't approve it, so approval always needs a
 second admin. Only approved versions are used by Legal Copilot, the legal
-library and contract-risk references; one approved version per source is
-enforced by a unique index.
+library, the legal rule checks and contract-risk references; one approved
+version per source is enforced by a unique index.
+
+### Legal rule checks (no AI)
+
+`services/legalRules.service.js` checks one agreement against six rules
+(`LEGAL_RULES`). They are plain functions, so the same records always give the
+same result, and they work without an AI key.
+
+| Rule | Law | Looks at |
+|---|---|---|
+| `advance_limit` | Premises Rent Control Act 1991, s.10(খ), s.23(গ) | `advanceRentBdt` and advance amounts in clauses, against `monthlyRentBdt` |
+| `premium_salami` | PRCA s.10(ক), s.23(খ) | Salami, premium or key money in clauses; a security deposit on top of rent |
+| `rent_receipts` | PRCA s.13 | Rent payments without a receipt; a clause refusing receipts |
+| `rent_increase` | PRCA s.7, s.15, s.16(2) | Clauses that let the rent rise, and whether at one party's discretion |
+| `eviction_protection` | PRCA s.18 | Clauses that let the landlord end the tenancy at will |
+| `notice_default` | Transfer of Property Act 1882, s.106 | Whether the agreement sets a notice period (if not, 15 days applies) |
+
+- **Result.** Each check returns `result` (`may_conflict`, `needs_review`,
+  `unknown`, `pass`), `severity`, a `summary` and `explanation`, a
+  `suggestedAction`, the `values` it used, the `clauseIds` and `paymentIds`
+  involved, and `references`. Results say "may conflict", never "illegal".
+- **Citations.** `resolveReferences` links each section to the approved
+  `LegalSource` version that holds it (`approved: true`, with its text).
+  A section with no approved version is still named, without text.
+- **Text.** Clauses are read in English and Bangla. Bangla is normalised to NFC
+  (ড় and য় have two spellings), Bangla digits become ASCII, and lakh-style
+  amounts ("1,00,000") are read. Negation near a keyword ("no salami will be
+  charged") turns a match off.
+- **Where the results go:**
+
+  | Feature | How |
+  |---|---|
+  | ComplianceOS | `GET /tenancy/agreements/:agreementId/legal-compliance` (one agreement, with section text); `GET /tenancy/compliance` adds `legal` (`legalComplianceOverview`) across the caller's agreements |
+  | ContractMind | `legalFindings` in `contractRisk.service.js` turns flagged checks into `legal_conflict` findings with `matchedBy: "rule"`. The AI review can't return that type (`AI_RISK_TYPES`). |
+  | Risk Sentinel | `legalSentinelItems` in `riskSentinel.service.js` runs the checks live. Reviews go through `PATCH /tenancy/agreements/:agreementId/evidence-flags` with the key `legal_rule\|<ruleId>` and are stored in `conflictReviews`. |
+  | Legal Copilot | `agreementLegalChecks` and `legalCheckSections` in `legalCopilot.service.js` add the checks and the sections they cite to each question about an agreement (see [AI calls](#ai-calls)). |
+
+- **Adding a rule:** write a check that returns the shape above, add it to
+  `LEGAL_RULES` with `law(...)` entries for sections that exist in
+  `web/legal-corpus/` (`test/legalRules.test.js` checks this), add English and
+  Bangla cases to `web/eval/datasets/legal_compliance.json`, and run
+  `npm run eval -- --check`.
 
 ## API areas
 
-296 endpoints in 43 route files (plus the catch-all 404). All paths are under `/api/v1`.
+302 endpoints in 45 route files (plus the catch-all 404). All paths are under `/api/v1`.
 
 | Area | Who | What it covers |
 |---|---|---|
@@ -180,13 +221,16 @@ enforced by a unique index.
 | `saved-properties`, `saved-searches`, `renter-preferences`, `recommendations`, `matching` | Renter | Saved homes and searches, preferences, matches and AI ranking |
 | `inquiries`, `viewings` | Renter, landlord | Inquiry threads; viewing requests, confirm, reschedule, complete |
 | `landlord/dashboard` | Landlord | Portfolio and performance |
-| `tenancy` (72 endpoints) | Renter, landlord | Agreements, invitations, clauses and AI extraction, obligations, payments, documents, condition reports, maintenance, evidence links and graph, integrity, evidence report, legal links and suggestions, clause rewrites, risk analysis, compliance, Risk Sentinel, dispute cases |
+| `geocode` | Renter, landlord | Address lookup for maps (60 requests per 15 minutes per IP) |
+| `tenancy` (73 endpoints) | Renter, landlord | Agreements, invitations, clauses and AI extraction, obligations, payments and receipts, documents, condition reports, maintenance, evidence links and graph, integrity, evidence report, legal links and suggestions, clause rewrites, risk analysis, compliance and legal checks, Risk Sentinel, dispute cases |
 | `copilot` | Renter, landlord (switchable per role) | Conversations, questions, exports, cited sections, reporting answers |
 | `legal-sources` | Public | Approved sources, jurisdictions, law search (Legal library) |
 | `admin` | Admin | Platform settings and email templates |
 | `admin/dashboard`, `admin/users`, `admin/verifications`, `admin/moderation`, `admin/privacy`, `admin/security`, `admin/system`, `admin/audit-logs` | Admin | Overview, users and staff, appeals, verification queue, moderation, privacy requests, incidents, jobs, errors, deliveries, audit log |
 | `admin/legal-sources` | Admin | Source workflow, flags, outdated citations |
+| `admin/trust-approval` | Admin | Public summaries of listing claims and warnings |
 | `admin/ai-oversight`, `admin/ai-evaluations` | Admin | Reported Copilot answers and quality; evaluation runs |
+| `admin/governance` | Admin | GovernanceIQ: `GET /admin/governance?days=30` (7 to 365) and `GET /admin/governance/report` (PDF) |
 | `cron/[task]` | Vercel Cron with `CRON_SECRET` | Runs the background jobs where there are no timers |
 
 To list every endpoint, see `test/routes.test.js`, which loads them all and
@@ -228,6 +272,15 @@ Things worth knowing:
 - **Encrypted fields.** Identity numbers and dates of birth are encrypted
   with `FIELD_ENCRYPTION_KEY` (`services/fieldEncryption.service.js`). Viewing
   them is logged in `SensitiveAccessLog`.
+- **Payment receipts.** A receipt can be attached to a payment once, with
+  `PATCH /tenancy/agreements/:agreementId/payments/:paymentId { receiptFileId }`
+  (`validatePaymentUpdate`). It is stored in `payments.receiptFile`, is never
+  replaced (`409`), and is recorded in the agreement's history as
+  `payment_receipt_added`.
+- **Values from the legal rules.** `ContractRiskAnalysis` findings of type
+  `legal_conflict` come only from the rules. Risk Sentinel reviews of legal
+  checks are `conflictReviews` with keys `legal_rule|<ruleId>`. Copilot answers
+  given from the checks without AI have `grounding: "rules"`.
 - **History kept from the removed reviewer role.** `TenancyCase.reviewEntries`,
   `sharedWith` fields, `ContractRiskAnalysis` reviewer notes and clause-rewrite
   `reviewerAssessments` remain readable; nothing writes them any more.
@@ -264,6 +317,32 @@ sends the request with `services/anthropicClient.service.js` (plain `fetch`).
 | Evidence link suggestions | `evidenceLinkSuggestion.service.js` |
 | Recommendation ranking | `aiRanking.service.js` |
 | Evaluation runs | `aiEvaluation.service.js`, `web/eval/` |
+
+Legal Copilot and the legal rules: when a conversation is linked to an
+agreement, every question carries the agreement's legal check results (values,
+clauses and sections, masked like the clauses), and the approved sections behind
+the flagged checks are added to the question's sections (up to four), so the
+model can cite them. Without an AI key, a question about whether the agreement
+is legal (`isLegalityQuestion`, English and Bangla) is answered from the checks
+alone (`legalCheckAnswer`, `grounding: "rules"`); other questions get keyword
+matches.
+
+## GovernanceIQ
+
+`services/governanceIQ.service.js` checks 14 controls over Neve's own AI, legal
+sources and data, for admins. `loadGovernanceInputs({ days })` reads the records;
+`buildGovernanceReport(inputs)` is a pure function, so every control is unit-tested.
+
+| Area | Controls (status: `pass`, `attention`, `fail` or `unknown`) |
+|---|---|
+| AI | Every governed evaluation task run in the last 30 days; no score dropped more than 2 points from the previous run; people respond to AI findings (attention if over half of at least 10 are dismissed); reported Copilot answers reviewed (fail after 7 days); AI calls succeed (attention if more than 10% of at least 20 fail) |
+| Legal sources | Approved sources in use; every approved version approved by a second admin; none waiting over 7 days for review; no citations to a replaced version |
+| Data | Admin audit trail and sensitive-access log hash chains verify (`verifyLogChain`); retention purge within 48 hours; backup within 8 days; no high or critical security incident open |
+
+Each control has its `evidence` in plain words and an `action`; failing and
+attention controls become `alerts`, failures first. The thresholds are constants
+at the top of the file. `renderGovernanceReportPdf` (`reportPdf.service.js`)
+turns the report into the PDF.
 
 ## Notifications
 
@@ -320,7 +399,7 @@ Run from `web/`.
 | `npm run create-admin -- --email … --name …` | Create an admin or reset their password (`--promote` turns a user into an admin) |
 | `npm run import-legal-sources -- --as admin@… [--submit] legal-corpus/*.json` | Import legal sources as drafts (or in review); another admin approves them |
 | `npm run remove-legal-reviewers [-- --confirm]` | One-off migration: turns old legal reviewer accounts into renters and clears their leftover access |
-| `npm run seed-listings`, `npm run seed-demo-data`, `npm run seed-demo` | Demo listings, demo activity, and the `[DEMO]` dispute scenario |
+| `npm run seed-listings`, `npm run seed-demo-data`, `npm run seed-demo` | Demo listings, demo activity, and the `[DEMO]` scenario (an agreement that shows all five JusticeSphere challenges, plus a disputed leak) |
 | `npm run backup`, `npm run restore-backup` | Back up to R2, list or restore backups |
 | `npm run eval` | AI evaluation (`--live` calls Claude, `--save` stores the run for the admin page) |
 
@@ -351,5 +430,10 @@ npm run eval -- --check
 
 Unit tests mock the database and storage. Useful ones: `routes.test.js`
 (every route under its prefix, no duplicates, total count),
-`auditTargets.test.js` (admin audit target types), and the access tests for
-agreements, cases and legal sources.
+`auditTargets.test.js` (admin audit target types), the access tests for
+agreements, cases and legal sources, `legalRules.test.js` (every rule, in
+English and Bangla), `governanceIQ.test.js` (every control) and
+`demoScenario.test.js` (what the demo walkthrough shows).
+
+`npm run eval -- --check` includes the `legal_compliance` dataset (24 English and
+Bangla agreement cases) against `web/eval/baseline.json`.

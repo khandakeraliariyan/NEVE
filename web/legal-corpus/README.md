@@ -37,8 +37,14 @@ npm run import-legal-sources -- --as admin@example.com --submit legal-corpus/*.j
 
 Then another admin opens each source, compares it with the official page,
 and approves it. That admin must not be the one the drafts were imported
-under (`--as`): NEVE refuses self-approval. Approval makes it available to Legal Copilot and to the legal
-references on contract-risk findings.
+under (`--as`): NEVE refuses self-approval. Approval makes it available to Legal Copilot, to the legal
+references on contract-risk findings, and to the legal rule checks (ComplianceOS).
+
+The legal rule checks (`web/src/server/services/legalRules.service.js`) cite
+sections 7, 10, 13, 15, 16, 18 and 23 of the Premises Rent Control Act and
+section 106 of the Transfer of Property Act by `sourceKey` and section number.
+Keep those keys and numbers when you load a new version; `test/legalRules.test.js`
+fails if a rule cites a section that isn't in this folder.
 
 ## Known limitations
 
