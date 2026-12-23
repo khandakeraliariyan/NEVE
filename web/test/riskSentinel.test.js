@@ -10,7 +10,17 @@ import TenancyAgreement from "../src/server/models/TenancyAgreement.js";
 import TenancyEvidenceLink from "../src/server/models/TenancyEvidenceLink.js";
 import TenancyRecordLink from "../src/server/models/TenancyRecordLink.js";
 import { reviewEvidenceFlag } from "../src/server/controllers/riskSentinel.controller.js";
-import { SENTINEL_DISCLAIMER, applyFlagReviews, buildSentinel, flagKey, recordFlagReview, validateFlagReview } from "../src/server/services/riskSentinel.service.js";
+import {
+    SENTINEL_DISCLAIMER,
+    applyFlagReviews,
+    buildSentinel,
+    flagKey,
+    legalFlagKey,
+    legalSentinelItems,
+    recordFlagReview,
+    validateFlagReview,
+    validateLegalFlagReview,
+} from "../src/server/services/riskSentinel.service.js";
 
 afterEach(() => mock.restoreAll());
 
@@ -167,4 +177,111 @@ test("a participant dismisses a listing conflict with a reason; the change is au
     assert.equal(agreement.auditTrail.at(-1).action, "evidence_flag_dismissed");
     assert.equal(agreement.save.mock.callCount(), 1);
     assert.equal(created[0].action, "evidence_flag_dismissed");
+});
+
+// --- Legal checks ------------------------------------------------------------------
+
+const clause = (category, text) => ({ _id: id(), category, text, heading: "", reviewStatus: "confirmed" });
+const legalAgreement = (extra = {}) => ({
+    _id: id(),
+    title: "Flat 6B",
+    monthlyRentBdt: 25000,
+    advanceRentBdt: 75000,
+    depositBdt: 0,
+    clauses: [
+        clause("rent", "Rent of Tk 25,000 is due by the 5th. The landlord may increase the rent at any time."),
+        clause("notice", "Either party gives two months' written notice."),
+    ],
+    payments: [],
+    conflictReviews: [],
+    ...extra,
+});
+
+test("legal checks needing attention become sentinel items, ranked above other items of the same priority", () => {
+    const agreement = legalAgreement();
+    const riskAnalysis = {
+        runAt: new Date(),
+        findings: [
+            { _id: id(), type: "missing_clause", severity: "high", status: "open", title: "No deposit clause", explanation: "E", method: "rule" },
+            // From an earlier risk check: the live legal check replaces it.
+            { _id: id(), type: "legal_conflict", severity: "high", status: "open", title: "May conflict with the law: Advance rent of one month at most", explanation: "E", method: "rule" },
+        ],
+    };
+    const { summary, items, categories } = buildSentinel([{ agreement, riskAnalysis, evidenceAnalysis: applyFlagReviews({ potentialConflicts: [], missingInformation: [] }, []) }]);
+    assert.equal(categories.legal_compliance, "May conflict with the law");
+    assert.equal(summary.byCategory.legal_compliance, 2);
+    assert.deepEqual(
+        items.map((item) => [item.source, item.type, item.priority]),
+        [
+            ["legal_rule", "advance_limit", "high"],
+            ["legal_rule", "rent_increase", "high"],
+            ["contract_risk", "missing_clause", "high"],
+        ]
+    );
+    const [advance] = items;
+    assert.equal(advance.key, legalFlagKey("advance_limit"));
+    assert.equal(advance.link, `/agreements/${agreement._id}?tab=legal`);
+    assert.deepEqual(advance.provisions, ["10(খ)", "23(গ)"]);
+    assert.match(advance.priorityReason, /^May conflict with the law\. Money paid up front/);
+    assert.match(items[1].priorityReason, /no limit; section 7/);
+});
+
+test("a reviewed legal check is closed with its reason", () => {
+    const reviewedAt = new Date("2026-03-01");
+    const agreement = legalAgreement({
+        conflictReviews: [{ key: legalFlagKey("advance_limit"), status: "dismissed", reason: "The Rent Controller approved it.", reviewedBy: id(), reviewedAt, history: [] }],
+    });
+    const items = legalSentinelItems(agreement);
+    const advance = items.find((item) => item.type === "advance_limit");
+    assert.equal(advance.status, "dismissed");
+    assert.equal(advance.reviewReason, "The Rent Controller approved it.");
+    assert.equal(advance.awaitingReview, false);
+    assert.equal(advance.updatedAt, reviewedAt);
+    assert.equal(items.find((item) => item.type === "rent_increase").status, "open");
+});
+
+test("a legal check review needs a reason and a rule that still needs attention", () => {
+    const agreement = legalAgreement();
+    const key = legalFlagKey("advance_limit");
+    assert.match(validateLegalFlagReview({ key, status: "dismissed" }, agreement).error, /reason/);
+    assert.deepEqual(validateLegalFlagReview({ key, status: "dismissed", reason: "Approved by the Controller." }, agreement), {
+        value: { key, status: "dismissed", reason: "Approved by the Controller.", flagType: "legal_rule:advance_limit" },
+    });
+    const fixed = legalAgreement({ advanceRentBdt: 25000 });
+    assert.equal(validateLegalFlagReview({ key, status: "resolved", reason: "Changed." }, fixed).status, 404);
+    assert.match(validateLegalFlagReview({ key, status: "closed", reason: "x" }, agreement).error, /status must be/);
+});
+
+test("a participant dismisses a legal check with a reason; it is audited as a legal check", async () => {
+    const actor = id();
+    const agreement = {
+        ...legalAgreement(),
+        obligations: [],
+        auditTrail: [],
+        toObject() {
+            return { ...this };
+        },
+        save: mock.fn(async () => {}),
+    };
+    mock.method(TenancyAgreement, "findOne", async () => agreement);
+    mock.method(SensitiveAccessLog, "findOne", () => ({ sort: () => ({ select: () => ({ lean: async () => null }) }) }));
+    mock.method(SensitiveAccessLog, "find", () => query([]));
+    const created = [];
+    mock.method(SensitiveAccessLog, "create", async (doc) => {
+        created.push(doc);
+        return doc;
+    });
+    const res = response();
+    await reviewEvidenceFlag(
+        { params: { agreementId: String(agreement._id) }, body: { key: legalFlagKey("advance_limit"), status: "dismissed", reason: "The Rent Controller approved a two-month advance." }, neveUser: { _id: actor } },
+        res,
+        (err) => {
+            throw err;
+        }
+    );
+    assert.equal(res.statusCode, 200);
+    assert.equal(agreement.conflictReviews[0].key, "legal_rule|advance_limit");
+    assert.equal(agreement.conflictReviews[0].flagType, "legal_rule:advance_limit");
+    assert.equal(agreement.auditTrail.at(-1).action, "legal_check_dismissed");
+    assert.equal(created[0].action, "legal_check_dismissed");
 });

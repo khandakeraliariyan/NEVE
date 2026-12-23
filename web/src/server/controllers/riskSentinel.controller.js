@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import ContractRiskAnalysis from "../models/ContractRiskAnalysis.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import { analyzeAgreements } from "../services/evidenceInputs.service.js";
-import { SENTINEL_DISCLAIMER, buildSentinel, recordFlagReview, validateFlagReview } from "../services/riskSentinel.service.js";
+import { SENTINEL_DISCLAIMER, buildSentinel, recordFlagReview, validateFlagReview, validateLegalFlagReview } from "../services/riskSentinel.service.js";
 import { appendAuditEvent, findParticipantAgreement } from "../services/tenancyAgreement.service.js";
 import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
 
@@ -49,7 +49,8 @@ export async function getRiskSentinel(req, res, next) {
 
 // PATCH /api/v1/tenancy/agreements/:agreementId/evidence-flags
 // { key, status: open|resolved|dismissed, reason } — a participant marks an
-// automated flag as resolved or not an issue, with a reason. Audited.
+// automated flag or a legal check (key "legal_rule|<rule>") as resolved or
+// not an issue, with a reason. Audited.
 export async function reviewEvidenceFlag(req, res, next) {
     try {
         if (!mongoose.isValidObjectId(req.params.agreementId)) {
@@ -58,16 +59,19 @@ export async function reviewEvidenceFlag(req, res, next) {
         const agreement = await findParticipantAgreement(req.params.agreementId, userId(req));
         if (!agreement) return res.status(404).json({ success: false, message: "Agreement not found." });
 
-        const analysis = (await analyzeAgreements([agreement.toObject()])).get(String(agreement._id));
-        const { value, error, status } = validateFlagReview(req.body, analysis);
+        const legal = typeof req.body?.key === "string" && req.body.key.startsWith("legal_rule|");
+        const { value, error, status } = legal
+            ? validateLegalFlagReview(req.body, agreement.toObject())
+            : validateFlagReview(req.body, (await analyzeAgreements([agreement.toObject()])).get(String(agreement._id)));
         if (error) return res.status(status ?? 400).json({ success: false, message: error });
 
         const review = recordFlagReview(agreement, value, userId(req));
-        appendAuditEvent(agreement, userId(req), `evidence_flag_${value.status}`, "evidence_flag", null);
+        const action = `${legal ? "legal_check" : "evidence_flag"}_${value.status}`;
+        appendAuditEvent(agreement, userId(req), action, "evidence_flag", null);
         await agreement.save();
         await recordSensitiveAccess({
             actor: userId(req),
-            action: `evidence_flag_${value.status}`,
+            action,
             resourceType: "agreement",
             resourceId: agreement._id,
             agreement: agreement._id,

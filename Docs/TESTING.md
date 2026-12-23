@@ -408,6 +408,10 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
       **Expect:** one prioritized list of open findings, conflicts and missing records across agreements, each linking to its source.
 - [ ] **5.10.2** Filter by Open, Awaiting review, and Resolved & dismissed.
       **Expect:** counts match.
+- [ ] **5.10.3** With an agreement asking for 3 months' rent as advance, open **Risk Sentinel**.
+      **Expect:** "May conflict with the law" items come first in their priority, with the **Legal rule** and **Rent law · s.10(খ)** badges and a "Why it's ranked here" line; each links to the agreement's Legal checks tab. A legal_conflict finding from an earlier risk check isn't listed twice.
+- [ ] **5.10.4** Mark that legal item **Not an issue** with a reason (for example "The Rent Controller approved the advance"), then change the advance to one month's rent on the agreement.
+      **Expect:** the item moves to Resolved & dismissed with the reason, and the agreement's Activity shows legal_check_dismissed. After the change the item no longer appears at all.
 
 ### 5.11 Dispute cases
 

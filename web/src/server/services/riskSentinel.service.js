@@ -1,12 +1,17 @@
+import { checkLegalCompliance } from "./legalRules.service.js";
+
 // Risk Sentinel: one place for the open items across a person's agreements:
-// contract-risk findings, conflicts between records, and missing records.
-// Everything here is computed from stored records and the existing checks.
+// terms that may conflict with the law, contract-risk findings, conflicts
+// between records, and missing records. Everything here is computed from
+// stored records and the existing checks; the legal checks run live, so an
+// item disappears as soon as the records no longer raise it.
 // An item is a prompt for review: it never says anyone is at fault, and a
 // priority is a reading of what is at stake, not a legal conclusion.
 
 export const CONFLICT_REVIEW_STATUSES = ["open", "resolved", "dismissed"];
 
 export const SENTINEL_CATEGORIES = {
+    legal_compliance: "May conflict with the law",
     contract: "Contract wording to check",
     listing_agreement: "Listing and agreement differ",
     financial: "Payment records differ",
@@ -57,6 +62,88 @@ export function validateFlagReview(body, analysis) {
     return { value: { key, status, reason, flagType: flag.type } };
 }
 
+// --- Legal checks ---------------------------------------------------------------
+
+// A legal check's review is stored with the evidence-flag reviews
+// (agreement.conflictReviews), under this key.
+export const legalFlagKey = (ruleId) => `legal_rule|${ruleId}`;
+
+// Why each legal check is ranked where it is: what is at stake, in a line.
+const LEGAL_STAKES = {
+    advance_limit: "Money paid up front above the one-month limit in section 10(খ).",
+    premium_salami: {
+        may_conflict: "A payment that section 10(ক) says can't be demanded on top of rent.",
+        needs_review: "A deposit on top of rent, which section 10(ক) lists among sums that can't be demanded.",
+    },
+    rent_receipts: {
+        may_conflict: "A clause refuses the rent receipts section 13 requires.",
+        needs_review: "Rent paid without the receipt section 13 requires; receipts are the main proof of payment in a dispute.",
+    },
+    rent_increase: {
+        high: "The rent can be raised with no limit; section 7 makes rent above the standard rent unrecoverable.",
+        medium: "A scheduled rent increase; check it stays within the standard rent (section 7).",
+    },
+    eviction_protection: "Housing security: the clause allows ending the tenancy at will, against the protection in section 18.",
+    notice_default: "No notice period is agreed, so the 15-day default in section 106 of the Transfer of Property Act applies.",
+};
+
+function legalStakes(check) {
+    const stakes = LEGAL_STAKES[check.ruleId];
+    if (typeof stakes === "string") return stakes;
+    return stakes?.[check.result] ?? stakes?.[check.severity] ?? "";
+}
+
+// The legal checks needing attention on one agreement, as sentinel items. A
+// participant's review (resolved or not an issue, with a reason) is matched
+// by key, as for evidence flags.
+export function legalSentinelItems(agreement) {
+    const ref = { agreementId: String(agreement._id), agreementTitle: agreement.title };
+    const reviews = new Map((agreement.conflictReviews ?? []).map((review) => [review.key, review]));
+    return checkLegalCompliance(agreement)
+        .checks.filter((check) => check.result === "may_conflict" || check.result === "needs_review")
+        .map((check) => {
+            const key = legalFlagKey(check.ruleId);
+            const review = reviews.get(key);
+            const status = review?.status ?? "open";
+            const priority = check.result === "may_conflict" ? "high" : check.severity;
+            return {
+                ...ref,
+                id: `legal:${ref.agreementId}:${check.ruleId}`,
+                key,
+                source: "legal_rule",
+                category: "legal_compliance",
+                type: check.ruleId,
+                result: check.result,
+                title: check.summary,
+                description: check.suggestedAction,
+                basis: `${check.title}: ${check.references.map((r) => `${r.act}, section ${r.provision}`).join("; ")}.`,
+                provisions: check.references.map((r) => r.provision),
+                priority,
+                priorityReason: `${check.result === "may_conflict" ? "May conflict with the law." : "The law applies and details need checking."} ${legalStakes(check)}`.trim(),
+                method: "rule",
+                status,
+                reviewReason: review?.reason ?? "",
+                awaitingReview: status === "open",
+                link: `/agreements/${ref.agreementId}?tab=legal`,
+                updatedAt: review?.reviewedAt ?? null,
+            };
+        });
+}
+
+// Checks a review of a legal check: the rule must still need attention on
+// the agreement's current records.
+export function validateLegalFlagReview(body, agreement) {
+    const key = typeof body?.key === "string" ? body.key : "";
+    const status = body?.status;
+    const reason = typeof body?.reason === "string" ? body.reason.trim() : "";
+    if (!CONFLICT_REVIEW_STATUSES.includes(status)) return { error: `status must be one of: ${CONFLICT_REVIEW_STATUSES.join(", ")}.` };
+    if (status !== "open" && !reason) return { error: "Explain why in reason, for example that the Rent Controller approved the advance or the clause was changed." };
+    if (reason.length > 1000) return { error: "reason must be at most 1000 characters." };
+    const item = legalSentinelItems(agreement).find((entry) => entry.key === key);
+    if (!item) return { error: "That legal check no longer needs attention for this agreement.", status: 404 };
+    return { value: { key, status, reason, flagType: `legal_rule:${item.type}` } };
+}
+
 // Records a review on the agreement, keeping earlier decisions in history.
 export function recordFlagReview(agreement, { key, status, reason, flagType }, actorId, now = new Date()) {
     agreement.conflictReviews ??= [];
@@ -94,7 +181,10 @@ export function buildSentinel(entries) {
     const items = [];
     for (const { agreement, riskAnalysis, evidenceAnalysis } of entries) {
         const ref = { agreementId: String(agreement._id), agreementTitle: agreement.title };
-        for (const finding of riskAnalysis?.findings ?? []) {
+        items.push(...legalSentinelItems(agreement));
+        // The legal checks above run on the current records, so a stored
+        // legal_conflict finding from an earlier risk check would repeat one.
+        for (const finding of (riskAnalysis?.findings ?? []).filter((f) => f.type !== "legal_conflict")) {
             const status = ["open", "acknowledged"].includes(finding.status) ? "open" : finding.status;
             const needsLegal = finding.legalReferences?.length > 0 && finding.severity === "high";
             items.push({
@@ -145,9 +235,13 @@ export function buildSentinel(entries) {
             }
         }
     }
+    // Highest priority first; within a priority, terms that may conflict with
+    // the law, then other legal checks, contract findings, conflicts between
+    // records and missing records; then items nobody has responded to yet.
     const open = items.filter((item) => item.status === "open");
     const rank = { high: 0, medium: 1, low: 2 };
-    open.sort((a, b) => rank[a.priority] - rank[b.priority]);
+    const sourceRank = (item) => (item.result === "may_conflict" ? 0 : { legal_rule: 1, contract_risk: 2, evidence_conflict: 3, missing_information: 4 }[item.source] ?? 5);
+    open.sort((a, b) => rank[a.priority] - rank[b.priority] || sourceRank(a) - sourceRank(b) || Number(b.awaitingReview) - Number(a.awaitingReview));
     return {
         summary: {
             agreements: entries.length,

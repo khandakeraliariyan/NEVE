@@ -10,10 +10,11 @@ import { Badge, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader, Stat } f
 import FlagReview from "./FlagReview";
 
 const PRIORITY_TONE = { high: "rose", medium: "amber", low: "gray" };
-const SOURCE_TEXT = { contract_risk: "Contract check", evidence_conflict: "Records differ", missing_information: "Missing record" };
+const SOURCE_TEXT = { legal_rule: "Legal rule", contract_risk: "Contract check", evidence_conflict: "Records differ", missing_information: "Missing record" };
 
-// Risk Sentinel: open findings, conflicts between records and missing
-// records across the user's agreements, each linked to its source.
+// Risk Sentinel: terms that may conflict with the law, open findings,
+// conflicts between records and missing records across the user's
+// agreements, ranked by what is at stake and each linked to its source.
 export default function RiskSentinel() {
     const { profile } = useAuth();
     const sentinel = useApi(() => api.get("/tenancy/risk-sentinel"), []);
@@ -36,7 +37,7 @@ export default function RiskSentinel() {
             <PageHeader
                 eyebrow="Risk Sentinel"
                 title="What needs checking"
-                description="Contract wording to check, records that disagree, and missing evidence across your agreements. Every item links back to the record it comes from."
+                description="Terms that may conflict with Bangladesh's rental law, contract wording to check, records that disagree, and missing evidence across your agreements, ranked by what is at stake. Every item links back to the record it comes from."
             />
 
             <div className="mb-6 grid gap-4 sm:grid-cols-4">
@@ -77,6 +78,7 @@ export default function RiskSentinel() {
                                         <Badge tone={PRIORITY_TONE[item.priority]}>{label(item.priority)} priority</Badge>
                                         <Badge tone="gray">{data.categories[item.category]}</Badge>
                                         <Badge tone={item.method === "ai" ? "amber" : "green"}>{item.method === "ai" ? "AI review" : SOURCE_TEXT[item.source]}</Badge>
+                                        {item.source === "legal_rule" && <Badge tone="dark">Rent law · s.{item.provisions.join(", s.")}</Badge>}
                                         {item.status !== "open" && <Badge tone="dark">{item.status === "dismissed" ? "Not an issue" : label(item.status)}</Badge>}
                                     </div>
                                     <p className="font-semibold">{item.title}</p>
@@ -93,7 +95,9 @@ export default function RiskSentinel() {
                                         </ul>
                                     )}
                                     {item.basis && <p className="mt-1 text-xs text-muted">Why it was flagged: {item.basis}</p>}
-                                    <p className="mt-1 text-xs text-muted">Priority: {item.priorityReason}</p>
+                                    <p className="mt-1 text-xs text-muted">
+                                        <span className="font-semibold">Why it&apos;s ranked here:</span> {label(item.priority)} priority. {item.priorityReason}
+                                    </p>
                                     <p className="mt-2 text-xs">
                                         <Link href={item.link} className="font-semibold text-forest hover:underline">
                                             {item.agreementTitle} → open the source
@@ -117,7 +121,7 @@ export default function RiskSentinel() {
                 <aside className="space-y-4">
                     <Disclaimer title="Prompts to check, not verdicts">{sentinel.data?.disclaimer}</Disclaimer>
                     <Card className="text-sm text-muted">
-                        Contract findings are reviewed on each agreement&apos;s risk page. Conflicts and missing records can be marked resolved or not an issue here, with a reason both parties can see.
+                        Contract findings are reviewed on each agreement&apos;s risk page. Legal checks, conflicts and missing records can be marked resolved or not an issue here, with a reason both parties can see. Legal checks run on the current records, so one disappears as soon as the records no longer raise it.
                     </Card>
                 </aside>
             </div>
