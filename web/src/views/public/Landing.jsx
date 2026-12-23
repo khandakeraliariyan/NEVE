@@ -36,7 +36,7 @@ const LEGAL_AI = [
     {
         tag: "Legal Copilot",
         title: "Ask the law, get citations",
-        text: "Ask about rent, advances, repairs or eviction in English or Bangla. Answers cite only legal sources Neve has reviewed and approved. Attach your agreement and ask whether it's legal: the answer starts from its legal checks.",
+        text: "Ask about rent, advances, repairs or eviction, and get answers in English that cite only legal sources Neve has reviewed and approved. Attach your agreement and ask whether it's legal: the answer starts from its legal checks.",
         note: "Legal information, not legal advice",
         to: "/copilot",
     },

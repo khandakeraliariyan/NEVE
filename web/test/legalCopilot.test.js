@@ -234,11 +234,11 @@ test("the model gets the checks with section and clause labels, masked", () => {
     const context = messages.at(-1).content;
     assert.match(context, /Neve's legal rule checks on this agreement \(fixed rules, not AI\):/);
     assert.match(context, /- May conflict with the law: Advance rent of one month at most\./);
-    assert.match(context, /section 10\(খ\) of the Premises Rent Control Act, 1991 \(sectionId L1\)/);
+    assert.match(context, /section 10\(b\) of the Premises Rent Control Act, 1991 \(sectionId L1\)/);
     assert.match(context, /section 18 of the Premises Rent Control Act, 1991 \(sectionId L2\)/);
     assert.match(context, /Clauses: clauseId C3\./);
     // Section 23 isn't among the approved sections here, so it gets no label.
-    assert.match(context, /section 23\(গ\) of the Premises Rent Control Act, 1991;|section 23\(গ\) of the Premises Rent Control Act, 1991\./);
+    assert.match(context, /section 23\(c\) of the Premises Rent Control Act, 1991;|section 23\(c\) of the Premises Rent Control Act, 1991\./);
     assert.match(context, /- Nothing found: A notice period for ending the tenancy\./);
     assert.doesNotMatch(context, /01712345678/);
     // The checks sit between the agreement and the sections.
@@ -277,7 +277,7 @@ test("without AI, a legality question is answered from the checks, citing their 
     const answer = legalCheckAnswer(checks, { sections, agreement: riskyAgreement, question: "Is my agreement legal?" });
     assert.equal(answer.grounding, "rules");
     assert.match(answer.content, /^AI answers aren't available right now, so this answer comes from Neve's legal rule checks/);
-    assert.match(answer.content, /May conflict with the law:\n• Advance rent of one month at most: The advance is 3 months' rent.*\(Premises Rent Control Act, 1991, section 10\(খ\)\)/);
+    assert.match(answer.content, /May conflict with the law:\n• Advance rent of one month at most: The advance is 3 months' rent.*\(Premises Rent Control Act, 1991, section 10\(b\)\)/);
     assert.match(answer.content, /• No eviction at will: /);
     assert.match(answer.content, /Can't be checked yet:\n• A signed receipt for every rent payment: No rent payments are recorded yet\./);
     assert.match(answer.content, /Nothing found: Rent increases within the standard rent; A notice period for ending the tenancy\./);
@@ -290,9 +290,10 @@ test("without AI, a legality question is answered from the checks, citing their 
     assert.deepEqual(answer.followUpQuestions, ["How much advance rent can a landlord ask for?", "What is salami, and can a landlord ask for it?", "When can a landlord make a tenant leave?"]);
     assert.equal(answer.suggestProfessional, true);
 
+    // Neve answers in English, also when the question is in Bangla.
     const bangla = legalCheckAnswer(checks, { sections, agreement: riskyAgreement, question: "আমার চুক্তি কি আইন মেনে চলে?" });
-    assert.match(bangla.content, /^AI উত্তর এখন পাওয়া যাচ্ছে না/);
-    assert.equal(bangla.followUpQuestions[0], "বাড়িওয়ালা কত মাসের অগ্রিম ভাড়া নিতে পারেন?");
+    assert.match(bangla.content, /^AI answers aren't available right now/);
+    assert.equal(bangla.followUpQuestions[0], "How much advance rent can a landlord ask for?");
 });
 
 test("without AI, an agreement with nothing flagged says so and cites nothing from the checks", () => {

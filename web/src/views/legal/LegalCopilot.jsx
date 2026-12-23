@@ -21,15 +21,12 @@ export const STARTERS = [
     "Can a landlord ask for salami on top of rent?",
     "What notice is needed before ending a tenancy?",
     "Does my landlord have to give me a rent receipt?",
-    "বাড়িওয়ালা কত মাসের অগ্রিম ভাড়া নিতে পারেন?",
-    "বাড়িওয়ালা কি সালামি নিতে পারেন?",
 ];
 
 // With an agreement attached, questions about it come first: the answer
 // starts from its legal rule checks.
 export const AGREEMENT_STARTERS = [
     "Is my agreement legal under the rent law?",
-    "আমার চুক্তি কি ভাড়া আইন মেনে চলে?",
     "Who is responsible for repairs under my agreement?",
     "What does 'security deposit' mean in my agreement?",
 ];
@@ -417,8 +414,8 @@ function QuickAsk({ agreementId, initialQuestion, onStarted }) {
                 <h2 className="text-xl">Ask a question</h2>
                 <p className="mt-1 text-sm text-muted">
                     {agreementId
-                        ? "In English or Bangla. Answers use the clauses of the agreement you came from."
-                        : "In English or Bangla. For questions about a specific agreement, start the conversation from the panel instead, so its clauses are used too."}
+                        ? "Answers are in English and use the clauses of the agreement you came from."
+                        : "Answers are in English. For questions about a specific agreement, start the conversation from the panel instead, so its clauses are used too."}
                 </p>
             </div>
             <form

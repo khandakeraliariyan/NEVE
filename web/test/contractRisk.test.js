@@ -191,7 +191,7 @@ test("legal rules become legal_conflict findings that cite only approved section
     assert.equal(advance.severity, "high");
     assert.equal(advance.title, "May conflict with the law: Advance rent of one month at most");
     assert.match(advance.explanation, /3 months' rent/);
-    assert.match(advance.basis, /Legal rule check \(no AI\) against Premises Rent Control Act, 1991, section 10\(খ\)/);
+    assert.match(advance.basis, /Legal rule check \(no AI\) against Premises Rent Control Act, 1991, section 10\(b\)/);
     assert.match(advance.basis, /Advance recorded: ৳75,000/);
     assert.equal(advance.questionsToAsk.length, 2);
     // Section 23 isn't in the approved source pack, so only section 10 is linked.

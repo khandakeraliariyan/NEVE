@@ -63,7 +63,7 @@ test("every rule cites a section that exists in the legal corpus", async () => {
     }
 });
 
-// --- Advance rent: section 10(খ) ---------------------------------------------
+// --- Advance rent: section 10(b) ---------------------------------------------
 
 test("advance: more than one month's rent recorded may conflict, with the excess and section 23", () => {
     const agreement = clearAgreement();
@@ -72,8 +72,8 @@ test("advance: more than one month's rent recorded may conflict, with the excess
     assert.equal(result.result, "may_conflict");
     assert.equal(result.severity, "high");
     assert.match(result.summary, /3 months' rent/);
-    assert.match(result.explanation, /10\(খ\)/);
-    assert.match(result.explanation, /23\(গ\)/);
+    assert.match(result.explanation, /10\(b\)/);
+    assert.match(result.explanation, /23\(c\)/);
     assert.match(result.explanation, /৳50,000/);
     assert.ok(result.values.some((v) => v.label === "Advance recorded" && v.value === "৳75,000"));
 });
@@ -141,7 +141,7 @@ test("advance: without the rent or any advance it can't be checked", () => {
     assert.equal(check(empty, "advance_limit").summary, "No advance amount is recorded.");
 });
 
-// --- Salami and premiums: section 10(ক) ---------------------------------------
+// --- Salami and premiums: section 10(a) ---------------------------------------
 
 test("salami: asking for salami or a premium may conflict, even when the sentence says it isn't refundable", () => {
     for (const text of [
@@ -153,8 +153,8 @@ test("salami: asking for salami or a premium may conflict, even when the sentenc
         agreement.clauses.push(clause("other", text));
         const result = check(agreement, "premium_salami");
         assert.equal(result.result, "may_conflict", text);
-        assert.match(result.explanation, /10\(ক\)/);
-        assert.match(result.explanation, /23\(খ\)/);
+        assert.match(result.explanation, /10\(a\)/);
+        assert.match(result.explanation, /23\(b\)/);
     }
 });
 
@@ -171,7 +171,7 @@ test("salami: a separate security deposit needs review", () => {
     agreement.depositBdt = 50000;
     const result = check(agreement, "premium_salami");
     assert.equal(result.result, "needs_review");
-    assert.match(result.explanation, /10\(খ\)/);
+    assert.match(result.explanation, /10\(b\)/);
 
     const bangla = clearAgreement();
     bangla.clauses.push(clause("deposit", "জামানত হিসেবে ৪০,০০০ টাকা জমা থাকিবে।"));
@@ -300,7 +300,7 @@ test("citations link to the approved source version, and name unapproved ones", 
     assert.equal(found.approved, true);
     assert.equal(found.sectionId, String(sectionId));
     assert.equal(found.version, 2);
-    assert.equal(found.provision, "10(খ)");
+    assert.equal(found.provision, "10(b)");
     assert.equal(missingSection.approved, false);
     assert.equal(missingSection.sectionNumber, "23");
 
@@ -348,8 +348,8 @@ test("the overview totals every agreement and lists what needs attention, most s
         [["Flat 4C", "advance_limit", "may_conflict"], ["Flat 4C", "rent_increase", "needs_review"]]
     );
     assert.deepEqual(items[0].provisions, [
-        { act: "Premises Rent Control Act, 1991", provision: "10(খ)" },
-        { act: "Premises Rent Control Act, 1991", provision: "23(গ)" },
+        { act: "Premises Rent Control Act, 1991", provision: "10(b)" },
+        { act: "Premises Rent Control Act, 1991", provision: "23(c)" },
     ]);
     assert.deepEqual(legalComplianceOverview([]), { totals: { may_conflict: 0, needs_review: 0, unknown: 0, pass: 0 }, agreements: [], items: [] });
 });

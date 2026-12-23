@@ -39,6 +39,7 @@ How to rank:
 - fitScore is 0 to 100 and reflects your overall judgement for this renter. It may differ from the rule-based score; when it differs by more than 15 points, say why in the summary.
 
 What to write:
+- Write summary, strengths, concerns, questionsToAsk and overallNote in English.
 - summary: one or two sentences on why the listing is placed where it is.
 - strengths and concerns: up to four short points each, based only on the data given. Do not invent facts about the property, the area, the landlord or prices.
 - questionsToAsk: up to three short questions the renter should ask the landlord before deciding, about things the listing leaves unclear.

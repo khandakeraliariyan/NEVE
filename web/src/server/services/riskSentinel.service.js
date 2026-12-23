@@ -70,10 +70,10 @@ export const legalFlagKey = (ruleId) => `legal_rule|${ruleId}`;
 
 // Why each legal check is ranked where it is: what is at stake, in a line.
 const LEGAL_STAKES = {
-    advance_limit: "Money paid up front above the one-month limit in section 10(খ).",
+    advance_limit: "Money paid up front above the one-month limit in section 10(b).",
     premium_salami: {
-        may_conflict: "A payment that section 10(ক) says can't be demanded on top of rent.",
-        needs_review: "A deposit on top of rent, which section 10(ক) lists among sums that can't be demanded.",
+        may_conflict: "A payment that section 10(a) says can't be demanded on top of rent.",
+        needs_review: "A deposit on top of rent, which section 10(a) lists among sums that can't be demanded.",
     },
     rent_receipts: {
         may_conflict: "A clause refuses the rent receipts section 13 requires.",

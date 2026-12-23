@@ -39,7 +39,7 @@ You get:
 - The conversation so far and a new question.
 
 How to answer:
-- Answer in the language of the new question: Bangla questions in Bangla, English questions in English. Write terms, followUpQuestions and any explanation in that language too; quote a section's own words in its original language if that helps.
+- Always answer in English, even when the question is in Bangla. Write terms and followUpQuestions in English too. Some sections are written in Bangla: explain what they say in English instead of quoting the Bangla words.
 - Answer the question directly first, in short paragraphs a non-lawyer can follow. Explain legal terms you use.
 - Every statement about what the law says must be backed by a provided section. List those sections in citedSectionIds. Never cite, quote or name a law or section that wasn't provided, and never invent one.
 - When you explain what the agreement says, list the clauses you relied on in citedClauseIds.
@@ -240,22 +240,19 @@ export function isLegalityQuestion(question = "") {
     return LEGALITY_QUESTION.test(String(question).normalize("NFC"));
 }
 
-const isBangla = (text) => /[\u0980-\u09FF]/.test(text);
-
 const CHECK_FOLLOW_UPS = {
-    advance_limit: ["How much advance rent can a landlord ask for?", "বাড়িওয়ালা কত মাসের অগ্রিম ভাড়া নিতে পারেন?"],
-    premium_salami: ["What is salami, and can a landlord ask for it?", "সালামি কী, আর বাড়িওয়ালা কি তা চাইতে পারেন?"],
-    rent_receipts: ["Does my landlord have to give me a rent receipt?", "বাড়িওয়ালা কি ভাড়ার রসিদ দিতে বাধ্য?"],
-    rent_increase: ["How often can rent be increased?", "বাড়িওয়ালা কতবার ভাড়া বাড়াতে পারেন?"],
-    eviction_protection: ["When can a landlord make a tenant leave?", "কোন কারণে বাড়িওয়ালা ভাড়াটিয়াকে উচ্ছেদ করতে পারেন?"],
-    notice_default: ["What notice is needed before ending a tenancy?", "ভাড়া ছাড়ার আগে কত দিনের নোটিশ দিতে হয়?"],
+    advance_limit: "How much advance rent can a landlord ask for?",
+    premium_salami: "What is salami, and can a landlord ask for it?",
+    rent_receipts: "Does my landlord have to give me a rent receipt?",
+    rent_increase: "How often can rent be increased?",
+    eviction_protection: "When can a landlord make a tenant leave?",
+    notice_default: "What notice is needed before ending a tenancy?",
 };
 
 // Without an AI model: answers a question about the agreement's legality from
 // the legal rule checks, citing their sections and clauses, and lists any
 // other sections that matched the question's words.
 export function legalCheckAnswer(checks, { sections = [], agreement = null, question = "" } = {}) {
-    const bangla = isBangla(question);
     const bySectionId = new Map(sections.map((s) => [String(s.sectionId), s]));
     const clausesById = new Map(activeAgreementClauses(agreement).map((c) => [String(c._id), c]));
     const flagged = checks.filter((c) => FLAGGED.has(c.result));
@@ -286,9 +283,7 @@ export function legalCheckAnswer(checks, { sections = [], agreement = null, ques
             })
             .join("\n");
     const parts = [
-        bangla
-            ? "AI উত্তর এখন পাওয়া যাচ্ছে না। নিচে এই চুক্তির ওপর Neve-র আইনি নিয়ম যাচাইয়ের ফল দেওয়া হলো। এগুলো নির্দিষ্ট নিয়ম, AI নয়। বিস্তারিত ইংরেজিতে:"
-            : "AI answers aren't available right now, so this answer comes from Neve's legal rule checks on this agreement. They are fixed rules, not AI.",
+        "AI answers aren't available right now, so this answer comes from Neve's legal rule checks on this agreement. They are fixed rules, not AI.",
     ];
     if (flagged.length) {
         if (group("may_conflict").length) parts.push(`May conflict with the law:\n${list(group("may_conflict"))}`);
@@ -309,7 +304,7 @@ export function legalCheckAnswer(checks, { sections = [], agreement = null, ques
     parts.push(
         "\"May conflict\" means a term may go against the cited section, not that a court would find it illegal. A check that found nothing doesn't mean the whole agreement is lawful. Open the Legal checks tab of the agreement for the details."
     );
-    const followUps = flagged.map((c) => CHECK_FOLLOW_UPS[c.ruleId]?.[bangla ? 1 : 0]).filter(Boolean);
+    const followUps = flagged.map((c) => CHECK_FOLLOW_UPS[c.ruleId]).filter(Boolean);
     return {
         content: parts.join("\n\n"),
         citations: [...cited.values(), ...others].map(citationFor),

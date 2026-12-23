@@ -41,11 +41,11 @@ Propose how the file relates to those records:
 Rules:
 - Use only record IDs from the list. Never invent IDs.
 - Propose a link only when the file itself gives a reason. Leave unrelated records out; an empty list is a valid answer.
-- In explanation, say what in the file led to the link, in one or two plain sentences.
+- In explanation, say what in the file led to the link, in one or two plain English sentences.
 - sourceQuote is a short verbatim quote of the text in the file the link rests on, or null if there is no readable text.
 - confidence is from 0 to 1.
 - Describe what the documents show. Never decide who is right, who is liable, or whether anyone broke the agreement.
-- fileSummary briefly describes what the file is. limitations notes anything unreadable or uncertain, or null.`;
+- fileSummary briefly describes what the file is, in English. limitations notes anything unreadable or uncertain, or null.`;
 
 let defaultClient = null;
 const getDefaultClient = () => {

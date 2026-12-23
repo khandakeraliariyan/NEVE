@@ -221,7 +221,7 @@ test("legal checks needing attention become sentinel items, ranked above other i
     const [advance] = items;
     assert.equal(advance.key, legalFlagKey("advance_limit"));
     assert.equal(advance.link, `/agreements/${agreement._id}?tab=legal`);
-    assert.deepEqual(advance.provisions, ["10(খ)", "23(গ)"]);
+    assert.deepEqual(advance.provisions, ["10(b)", "23(c)"]);
     assert.match(advance.priorityReason, /^May conflict with the law\. Money paid up front/);
     assert.match(items[1].priorityReason, /no limit; section 7/);
 });
