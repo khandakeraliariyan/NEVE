@@ -26,6 +26,12 @@ const nextConfig = {
     agentRules: false,
     // A stray package-lock.json higher up the disk confuses root detection; pin it here.
     turbopack: { root: path.dirname(fileURLToPath(import.meta.url)) },
+    experimental: {
+        // The dev cache saved in .next/dev goes stale between runs on Windows: every
+        // page then gets an HMR "restart" for its runtime chunk and reloads itself
+        // about once a second ("HMR hash mismatch"). Start each dev run fresh.
+        turbopackFileSystemCacheForDev: false,
+    },
     // The API (src/app/api, code in src/server) loads these from node_modules
     // at run time instead of bundling them: native binaries, worker scripts
     // and files they read from their own package folder.

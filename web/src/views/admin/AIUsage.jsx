@@ -50,16 +50,33 @@ function BreakdownTable({ rows, keyName, keyLabel }) {
     );
 }
 
-function DailyBars({ days }) {
-    if (!days.length) return <p className="text-sm text-muted">No calls in this period.</p>;
+// The API lists only days that had calls (UTC dates). Add the empty days from
+// `since` to today, so each bar is one day wide and quiet days show as gaps.
+function everyDay(byDay, since) {
+    const known = new Map(byDay.map((day) => [day.date, day]));
+    const days = [];
+    const cursor = new Date(since);
+    cursor.setUTCHours(0, 0, 0, 0);
+    for (let i = 0; i < 400 && cursor <= new Date(); i += 1) {
+        const date = cursor.toISOString().slice(0, 10);
+        days.push(known.get(date) ?? { date, calls: 0, estimatedCostUsd: 0 });
+        cursor.setUTCDate(cursor.getUTCDate() + 1);
+    }
+    return days.length ? days : byDay;
+}
+
+function DailyBars({ days: byDay, since }) {
+    if (!byDay.length) return <p className="text-sm text-muted">No calls in this period.</p>;
+    const days = since ? everyDay(byDay, since) : byDay;
     const max = Math.max(...days.map((day) => day.estimatedCostUsd ?? 0), 0.0001);
     return (
         <div className="flex h-40 items-end gap-1" role="img" aria-label="Estimated AI cost per day">
             {days.map((day) => (
-                <div key={day.date} className="group relative flex flex-1 flex-col items-center justify-end">
+                // h-full: the bar's percentage height needs a parent with a height.
+                <div key={day.date} className="group relative flex h-full flex-1 flex-col items-center justify-end">
                     <div
                         className="w-full rounded-t bg-forest/70 transition group-hover:bg-forest"
-                        style={{ height: `${Math.max(2, ((day.estimatedCostUsd ?? 0) / max) * 100)}%` }}
+                        style={{ height: day.calls ? `${Math.max(2, ((day.estimatedCostUsd ?? 0) / max) * 100)}%` : 0 }}
                     />
                     <span className="pointer-events-none absolute -top-12 z-10 hidden whitespace-nowrap rounded-lg bg-ink px-2 py-1 text-xs text-white group-hover:block">
                         {day.date}: {count(day.calls)} calls · {usd(day.estimatedCostUsd)}
@@ -116,7 +133,7 @@ export default function AIUsage() {
                         <>
                             <Card className="mb-6">
                                 <h2 className="mb-4 text-xl">Estimated cost per day</h2>
-                                <DailyBars days={data.byDay} />
+                                <DailyBars days={data.byDay} since={data.since} />
                             </Card>
                             <Card className="mb-6">
                                 <h2 className="mb-3 text-xl">By feature</h2>
