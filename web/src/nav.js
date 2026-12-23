@@ -89,6 +89,7 @@ const ADMIN_NAV = [
     {
         title: "System governance",
         items: [
+            { to: "/admin/governance", label: "GovernanceIQ" },
             { to: "/admin", label: "Platform health", end: true },
             { to: "/admin/audit-logs", label: "Audit trail" },
             { to: "/admin/security", label: "Security & incidents" },

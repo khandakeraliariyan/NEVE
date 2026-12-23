@@ -191,7 +191,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **4.1.2** Try the normal `/sign-in` with the admin email.
       **Expect:** a message that admins must use the admin portal.
 - [ ] **4.1.3** Check the sidebar.
-      **Expect:** Trust & safety (Moderation, Verification queue) · People & content (Users, Account appeals, Legal sources) · System governance (Platform health, Audit trail, Security & incidents, Data retention, System jobs & delivery, System errors, Platform settings, **AI oversight**, AI evaluations, AI usage & cost).
+      **Expect:** Trust & safety (Moderation, Verification queue) · People & content (Users, Account appeals, Legal sources) · System governance (**GovernanceIQ**, Platform health, Audit trail, Security & incidents, Data retention, System jobs & delivery, System errors, Platform settings, **AI oversight**, AI evaluations, AI usage & cost).
 - [ ] **4.1.4** Confirm there is no "Legal reviewers" item, and that `/admin/reviewers`, `/legal-review` and `/cases` show "not found".
 
 ### 4.2 Platform health
@@ -265,6 +265,16 @@ Two admins are needed because an admin can't approve a legal source they created
 
 ### 4.7 Governance and system
 
+- [ ] **4.7.0** **GovernanceIQ**.
+      **Expect:** 14 controls in three groups (AI, legal sources, data and security), each marked Pass, Needs attention, Fails or Not enough records, with the records behind it in plain words and an **Open the records** link. Failing controls are listed first under **Alerts**, each with what to do.
+- [ ] **4.7.0a** **GovernanceIQ** after 4.6.3 (`npm run eval -- --save`).
+      **Expect:** the scores table shows the run for each task, with the previous run beside it. A task whose score fell more than 2 points from its previous run is marked **Dropped**, and the regression control fails.
+- [ ] **4.7.0b** **GovernanceIQ** after 4.5 (two-person approval).
+      **Expect:** "Every approved source was checked by a second admin" passes. The legal-source counts match **Legal sources**.
+- [ ] **4.7.0c** **GovernanceIQ** after 4.6.1 (a reported answer left unreviewed).
+      **Expect:** "Reported Copilot answers are reviewed" needs attention until it is marked reviewed.
+- [ ] **4.7.0d** **GovernanceIQ**: switch between 7, 30 and 90 days, then **Download PDF report**.
+      **Expect:** the counts change with the window. The PDF lists every control with its status and evidence, and the alerts.
 - [ ] **4.7.1** **Audit trail**.
       **Expect:** your admin actions are listed, and the hash-chain check reports intact.
 - [ ] **4.7.2** **Security & incidents**: **Record incident**, update it, and close it.

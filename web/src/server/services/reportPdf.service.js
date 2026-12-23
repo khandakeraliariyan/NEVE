@@ -527,3 +527,57 @@ export function renderCaseReportPdf(report) {
 
     return writer.close();
 }
+
+const CONTROL_TEXT = { pass: "Pass", attention: "Needs attention", fail: "Fails", unknown: "Not enough records" };
+const CONTROL_TONE = { pass: COLORS.accent, attention: COLORS.accent, fail: COLORS.rose, unknown: COLORS.muted };
+
+// The GovernanceIQ report (governanceIQ.service.js) as a PDF an admin can
+// share with a reviewer, funder or regulator.
+export function renderGovernanceReportPdf(report) {
+    const writer = new PdfWriter({
+        title: "Neve governance report",
+        footer: `Neve GovernanceIQ report · generated ${day(report.generatedAt)}`,
+    });
+    const { summary } = report;
+    writer.text("NEVE", { size: 11, bold: true, color: COLORS.accent, after: 2 });
+    writer.text("GovernanceIQ report", { size: 20, bold: true, after: 2 });
+    writer.text("How Neve's AI, legal sources and data are governed", { size: 12, color: COLORS.muted, after: 10 });
+    writer.keyValues([
+        ["Generated", `${when(report.generatedAt)} (${env.NOTIFICATION_TIME_ZONE})`],
+        ["Period", `The last ${report.days} days, where a control looks at a period`],
+        ["Controls", `${summary.pass} of ${summary.total} pass · ${summary.attention} need attention · ${summary.fail} fail · ${summary.unknown} without enough records`],
+        ...Object.entries(report.areas).map(([area, name]) => [name, `${summary.byArea[area].pass} of ${summary.byArea[area].total} pass`]),
+    ]);
+    writer.text(report.disclaimer, { size: 9, color: COLORS.muted, after: 6 });
+
+    writer.heading("Alerts");
+    if (!report.alerts.length) writer.text("No control needs attention.", { color: COLORS.muted });
+    for (const alert of report.alerts) {
+        writer.entry(`${alert.severity === "high" ? "High" : "Medium"} · ${report.areas[alert.area]}`, [alert.message, alert.action ? `What to do: ${alert.action}` : null], {
+            tone: alert.severity === "high" ? COLORS.rose : COLORS.accent,
+        });
+    }
+
+    for (const [area, name] of Object.entries(report.areas)) {
+        writer.heading(name);
+        for (const c of report.controls.filter((item) => item.area === area)) {
+            writer.entry(`${CONTROL_TEXT[c.status]} · ${c.title}`, [c.evidence, c.action && c.status !== "pass" ? `What to do: ${c.action}` : null], { tone: CONTROL_TONE[c.status] });
+        }
+    }
+
+    writer.heading("AI evaluation scores");
+    for (const t of report.details.evaluations) {
+        const latest = t.latest?.score === null || t.latest?.score === undefined ? "not evaluated" : `${Math.round(t.latest.score * 100)}% ${t.metric === "recall" ? "recall" : "F1"} on ${day(t.latest.createdAt)}`;
+        const previous = t.previous?.score === null || t.previous?.score === undefined ? "" : `; previous ${Math.round(t.previous.score * 100)}%`;
+        writer.keyValues([[t.name, `${latest}${previous}${t.regressed ? " (dropped)" : ""}`]]);
+    }
+
+    writer.heading("People's responses to findings");
+    const methodName = { ai: "AI review", rule: "Rule checks", legal: "Legal rules" };
+    for (const r of report.details.decisions) {
+        writer.keyValues([[methodName[r.method], `${r.open} open · ${r.accepted} accepted · ${r.dismissed} dismissed${r.dismissedRate === null ? "" : ` (${Math.round(r.dismissedRate * 100)}% dismissed)`}`]]);
+    }
+
+    writer.text("Controls are computed from Neve's records when the report is generated. Hash-chain checks cover entries written since chaining was added.", { size: 8.8, color: COLORS.muted });
+    return writer.close();
+}
