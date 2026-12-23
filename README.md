@@ -652,6 +652,7 @@ The demo uses one synthetic dispute and the real legal corpus. Run these from `w
    ```bash
    npm run seed-listings -- --dry-run
    npm run seed-listings -- --confirm
+   npm run seed-listings -- --confirm --no-photos   # without R2: the listings show a placeholder picture
    ```
 
 3. **Demo accounts.** Sign up a renter and a landlord in the app, since they use Firebase sign-in and the script can't create them. Then give them activity, with a landlord who owns six of the listings and a renter with saved homes, inquiries, viewings, a saved search and notifications (use `--keep-profile` to leave a real account's name and details alone):

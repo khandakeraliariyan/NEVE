@@ -7,6 +7,7 @@
 //   npm run seed-listings -- --dry-run     (validates everything, writes nothing)
 //   npm run seed-listings -- --confirm     (needs MongoDB and R2)
 //   npm run seed-listings -- --confirm --reset   (removes an earlier seed first)
+//   npm run seed-listings -- --confirm --no-photos   (no R2: listings show a placeholder picture)
 //
 // Everything this script creates belongs to four landlords whose Firebase UID
 // starts with "seed-landlord-", so --reset can remove exactly those records.
@@ -23,7 +24,7 @@ import User from "../src/server/models/User.js";
 const UID_PREFIX = "seed-landlord-";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PHOTO_DIR = path.join(here, "../public/images/landing");
-const PHOTOS = ["home-1.png", "home-4.png", "home-5.png", "home-7.png", "home-8.png"];
+const PHOTOS = ["home-1.webp", "home-4.webp", "home-5.webp", "home-7.webp", "home-8.webp"];
 
 const LANDLORDS = [
     { name: "Mahbubul Alam", bio: "Owns several flats in Dhanmondi and Mohammadpur. Replies within a day.", hours: "9am to 8pm, Saturday to Thursday" },
@@ -187,11 +188,14 @@ async function main() {
     }
 
     const { connectDatabase } = await import("../src/server/config/database.js");
-    const { requireR2 } = await import("../src/server/config/r2.js");
+    const { isR2Configured, requireR2 } = await import("../src/server/config/r2.js");
     const { PutObjectCommand } = await import("@aws-sdk/client-s3");
     const { deleteStoredObject } = await import("../src/server/services/fileUpload.service.js");
     await connectDatabase();
-    const { client, bucket } = requireR2();
+    const photos = !flag("no-photos");
+    if (!photos) console.log("--no-photos: saving the listings without photos, so they show a placeholder picture.");
+    if (photos && !isR2Configured) throw new Error("File storage (R2) is not configured. Set the R2_* variables, or add --no-photos to save the listings without photos.");
+    const { client, bucket } = photos ? requireR2() : {};
 
     const existing = await User.find({ firebaseUid: new RegExp(`^${UID_PREFIX}`) }).select("_id");
     if (existing.length && !flag("reset")) {
@@ -224,7 +228,7 @@ async function main() {
         const landlord = landlords[item.l];
         const property = buildProperty(item, landlord._id, index, []);
         const imageIds = [];
-        for (const slot of [0, 1]) {
+        for (const slot of photos ? [0, 1] : []) {
             const { buffer, name } = await buildPhoto(index, slot);
             const storageKey = `seed/${property._id}/${crypto.randomUUID()}.webp`;
             await client.send(new PutObjectCommand({ Bucket: bucket, Key: storageKey, Body: buffer, ContentType: "image/webp" }));
@@ -244,7 +248,7 @@ async function main() {
         }
         property.images = imageIds;
         await property.save();
-        console.log(`${String(index + 1).padStart(2)}. ${item.title} (${item.city}) saved with ${imageIds.length} photos.`);
+        console.log(`${String(index + 1).padStart(2)}. ${item.title} (${item.city}) saved${photos ? ` with ${imageIds.length} photos` : ""}.`);
     }
     console.log(`Done: ${LISTINGS.length} published listings.`);
 }
