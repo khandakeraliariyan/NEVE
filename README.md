@@ -799,6 +799,7 @@ The full click-through of every feature for each role is written up as a checkli
 |---|---|
 | Nearby places, travel times or neighbourhood insights say OpenStreetMap is unavailable | The public Overpass servers are down or overloaded. Try later, or list more servers in `OVERPASS_API_URL` (comma-separated) or point it at your own instance. |
 | A change to a Mongoose model (`src/server/models`) doesn't take effect in `npm run dev` | Models are registered once per server process; restart `npm run dev`. |
+| In `npm run dev` every page reloads itself about once a second, and the terminal prints `✓ Compiled in …` after each load | The dev build in `web/.next/dev` is out of date, so the browser keeps getting "HMR hash mismatch". Stop `npm run dev`, delete `web/.next/dev` and start again; it is rebuilt on the next start. |
 | `npm run dev` stops with "OS file watch limit reached" (or `ENOSPC`) | Your system's file-watcher limit is used up, often by the editor watching `node_modules`. Exclude `node_modules` and `.next` from the editor's file watcher (in VS Code, `files.watcherExclude`), or raise `fs.inotify.max_user_watches`. |
 | VS Code's Source Control lists thousands of `.next` or `node_modules` files | Those are generated files. Check that they sit inside `web/` (where `.gitignore` covers them), delete any copy at the repository root, and reload the window. |
 | API requests fail and the log says "Environment configuration is invalid" | The logged field list; `ADMIN_JWT_SECRET` must be at least 32 characters, and `CLIENT_URL` must be a full URL. |
