@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { env } from "../config/env.js";
 import { ExtractionError } from "./agreementExtraction.service.js";
+import { checkLegalCompliance } from "./legalRules.service.js";
 import { searchSections } from "./legalSource.service.js";
 import { maskPersonalIdentifiers } from "./piiMasking.service.js";
 import { AIServiceError, createAIClient, stripLabelRefs } from "./aiClient.service.js";
@@ -10,7 +11,10 @@ import { AIServiceError, createAIClient, stripLabelRefs } from "./aiClient.servi
 // using only legal-source sections Neve reviewed and approved and the
 // agreement's own clauses. Every legal point must cite a provided section;
 // citations to anything that wasn't provided are dropped. It explains, it
-// doesn't advise.
+// doesn't advise. With an agreement attached it also gets the results of
+// Neve's legal rule checks on it (legalRules.service.js), so "Is my agreement
+// legal?" is answered from those checks and the sections they cite; without
+// an AI model, such questions are answered from the checks alone.
 
 export const SECTIONS_PER_QUESTION = 8;
 const HISTORY_MESSAGES = 12;
@@ -31,6 +35,7 @@ const SYSTEM_PROMPT = `You are Neve's Legal Copilot. You help renters and landlo
 You get:
 - Approved legal-source sections, each with a sectionId. Neve reviewed and approved them. They are the only law you may rely on.
 - Sometimes, one rental agreement: its key terms and its clauses, each with a clauseId.
+- With an agreement, the results of Neve's legal rule checks on it. These are fixed rules, not AI: each says whether the agreement may conflict with a provided section, needs review, can't be checked, or passed.
 - The conversation so far and a new question.
 
 How to answer:
@@ -38,6 +43,7 @@ How to answer:
 - Answer the question directly first, in short paragraphs a non-lawyer can follow. Explain legal terms you use.
 - Every statement about what the law says must be backed by a provided section. List those sections in citedSectionIds. Never cite, quote or name a law or section that wasn't provided, and never invent one.
 - When you explain what the agreement says, list the clauses you relied on in citedClauseIds.
+- When the question is whether the agreement, or a term in it, is legal, allowed or fair under the law, start from the legal rule checks: name each check that may conflict or needs review, explain it in plain words with the amounts and clauses involved, and cite its sections and clauses. Then say which checks passed. Say a term "may conflict with" a section, never that it "is illegal". A passed check means the rule found nothing, not that the whole agreement is lawful. Mention a check that may conflict when it bears on another question too.
 - In the answer text, refer to law by its title and section number (for example "section 10 of the Premises Rent Control Act") and to the agreement by clause heading. Never write a sectionId or clauseId in the answer; those IDs belong only in the cited lists.
 - coverage: "sourced" when the provided sections back every legal point; "partial" when some points go beyond them (say which, in the answer); "not_covered" when no provided section addresses the question (say so plainly and explain only what the agreement itself says, if anything).
 - terms: legal or contract terms from your answer worth defining, with a one-sentence meaning. Up to five.
@@ -129,22 +135,212 @@ export function describeSections(sections) {
         .join("\n\n");
 }
 
-export function buildMessages({ question, history = [], sections, agreement }) {
+// --- Legal rule checks ------------------------------------------------------------
+
+const FLAGGED = new Set(["may_conflict", "needs_review"]);
+const CHECK_RESULT_TEXT = {
+    may_conflict: "May conflict with the law",
+    needs_review: "Needs review",
+    unknown: "Can't be checked yet",
+    pass: "Nothing found",
+};
+const MAX_CHECK_SECTIONS = 4;
+
+// Runs the legal rules on the agreement. sources are the approved legal
+// sources, used to link each check to the section text.
+export function agreementLegalChecks(agreement, sources = []) {
+    if (!agreement) return [];
+    const plain = typeof agreement.toObject === "function" ? agreement.toObject() : agreement;
+    return checkLegalCompliance(plain, { sources }).checks;
+}
+
+// The approved sections cited by checks that may conflict or need review, in
+// the shape searchSections returns, so the model can cite them.
+export function legalCheckSections(checks = [], sources = []) {
+    const bySourceKey = new Map(sources.map((source) => [source.sourceKey, source]));
+    const picked = new Map();
+    for (const check of checks.filter((c) => FLAGGED.has(c.result))) {
+        for (const ref of check.references ?? []) {
+            if (!ref.approved || picked.has(ref.sectionId)) continue;
+            const source = bySourceKey.get(ref.sourceKey);
+            picked.set(ref.sectionId, {
+                legalSourceId: ref.legalSource,
+                sourceKey: ref.sourceKey,
+                version: ref.version,
+                title: ref.title,
+                citation: source?.citation,
+                jurisdiction: source?.jurisdiction,
+                sourceUrl: source?.sourceUrl,
+                reviewedAt: source?.reviewedAt,
+                sectionId: ref.sectionId,
+                sectionNumber: ref.sectionNumber,
+                heading: ref.heading,
+                text: ref.text,
+            });
+        }
+    }
+    return [...picked.values()].slice(0, MAX_CHECK_SECTIONS);
+}
+
+// The question's own sections first, then the checks' sections not already there.
+export function withCheckSections(sections, checkSections = []) {
+    const seen = new Set(sections.map((s) => String(s.sectionId)));
+    return [...sections, ...checkSections.filter((s) => !seen.has(String(s.sectionId)))];
+}
+
+// The checks as the model sees them: results, the sections they cite (by the
+// labels the sections were given) and the clauses involved.
+export function describeLegalChecks(checks = [], { sections = [], agreement = null } = {}) {
+    if (!checks.length) return "";
+    const sectionLabels = new Map(sections.map((s, index) => [String(s.sectionId), sectionLabel(index)]));
+    const clauseLabels = new Map(activeAgreementClauses(agreement).map((c, index) => [String(c._id), clauseLabel(index)]));
+    const lines = checks.map((check) => {
+        const law = (check.references ?? [])
+            .map((ref) => {
+                const label = ref.approved ? sectionLabels.get(String(ref.sectionId)) : null;
+                return `section ${ref.provision} of the ${ref.act}${label ? ` (sectionId ${label})` : ""}`;
+            })
+            .join("; ");
+        const clauses = check.clauseIds.map((id) => clauseLabels.get(String(id))).filter(Boolean);
+        const values = (check.values ?? []).map((v) => `${v.label}: ${v.value}`).join("; ");
+        return [
+            `- ${CHECK_RESULT_TEXT[check.result]}: ${check.title}. ${check.summary}`,
+            values ? `  Values: ${values}.` : "",
+            FLAGGED.has(check.result) && check.explanation ? `  Why: ${check.explanation}` : "",
+            `  Law: ${law}.`,
+            clauses.length ? `  Clauses: clauseId ${clauses.join(", ")}.` : "",
+        ]
+            .filter(Boolean)
+            .join("\n");
+    });
+    // Values and explanations quote clause text, so they are masked like the clauses.
+    return maskPersonalIdentifiers(`Neve's legal rule checks on this agreement (fixed rules, not AI):\n${lines.join("\n")}`).text;
+}
+
+const LEGALITY_QUESTION = new RegExp(
+    [
+        "\\b(?:il)?legal(?:ly)?\\b",
+        "\\b(?:un)?lawful\\b",
+        "\\b(?:allowed|permitted|permissible|enforceable|valid)\\b",
+        "\\bcompl(?:y|ies|iance|iant)\\b",
+        "\\b(?:against|break(?:s|ing)?|follow(?:s|ing)?) the (?:rent )?law\\b",
+        "\\bcan (?:my|the|a|our) (?:landlord|owner|house ?owner)\\b",
+        "আইন",
+        "বৈধ",
+        "বেআইনি",
+        "অনুমতি",
+        "(?:বাড়িওয়ালা|মালিক).*পারে",
+    ].join("|").normalize("NFC"),
+    "i"
+);
+
+// Whether a question asks if the agreement, or something in it, is legal or
+// allowed. In Bangla too.
+export function isLegalityQuestion(question = "") {
+    return LEGALITY_QUESTION.test(String(question).normalize("NFC"));
+}
+
+const isBangla = (text) => /[\u0980-\u09FF]/.test(text);
+
+const CHECK_FOLLOW_UPS = {
+    advance_limit: ["How much advance rent can a landlord ask for?", "বাড়িওয়ালা কত মাসের অগ্রিম ভাড়া নিতে পারেন?"],
+    premium_salami: ["What is salami, and can a landlord ask for it?", "সালামি কী, আর বাড়িওয়ালা কি তা চাইতে পারেন?"],
+    rent_receipts: ["Does my landlord have to give me a rent receipt?", "বাড়িওয়ালা কি ভাড়ার রসিদ দিতে বাধ্য?"],
+    rent_increase: ["How often can rent be increased?", "বাড়িওয়ালা কতবার ভাড়া বাড়াতে পারেন?"],
+    eviction_protection: ["When can a landlord make a tenant leave?", "কোন কারণে বাড়িওয়ালা ভাড়াটিয়াকে উচ্ছেদ করতে পারেন?"],
+    notice_default: ["What notice is needed before ending a tenancy?", "ভাড়া ছাড়ার আগে কত দিনের নোটিশ দিতে হয়?"],
+};
+
+// Without an AI model: answers a question about the agreement's legality from
+// the legal rule checks, citing their sections and clauses, and lists any
+// other sections that matched the question's words.
+export function legalCheckAnswer(checks, { sections = [], agreement = null, question = "" } = {}) {
+    const bangla = isBangla(question);
+    const bySectionId = new Map(sections.map((s) => [String(s.sectionId), s]));
+    const clausesById = new Map(activeAgreementClauses(agreement).map((c) => [String(c._id), c]));
+    const flagged = checks.filter((c) => FLAGGED.has(c.result));
+    const cited = new Map();
+    const clauseRefs = new Map();
+    const lawText = (check) =>
+        (check.references ?? [])
+            .filter((ref) => ref.approved)
+            .map((ref) => `${ref.title}, section ${ref.provision}`)
+            .filter((text, index, all) => all.indexOf(text) === index)
+            .join("; ");
+    for (const check of flagged) {
+        for (const ref of check.references ?? []) {
+            const section = ref.approved && bySectionId.get(String(ref.sectionId));
+            if (section) cited.set(String(section.sectionId), section);
+        }
+        for (const id of check.clauseIds ?? []) {
+            const clause = clausesById.get(String(id));
+            if (clause) clauseRefs.set(String(clause._id), { clauseId: clause._id, heading: clause.heading ?? "", category: clause.category ?? "" });
+        }
+    }
+    const group = (result) => checks.filter((c) => c.result === result);
+    const list = (items) =>
+        items
+            .map((c) => {
+                const law = lawText(c);
+                return `• ${c.title}: ${c.summary}${law ? ` (${law})` : ""}`;
+            })
+            .join("\n");
+    const parts = [
+        bangla
+            ? "AI উত্তর এখন পাওয়া যাচ্ছে না। নিচে এই চুক্তির ওপর Neve-র আইনি নিয়ম যাচাইয়ের ফল দেওয়া হলো। এগুলো নির্দিষ্ট নিয়ম, AI নয়। বিস্তারিত ইংরেজিতে:"
+            : "AI answers aren't available right now, so this answer comes from Neve's legal rule checks on this agreement. They are fixed rules, not AI.",
+    ];
+    if (flagged.length) {
+        if (group("may_conflict").length) parts.push(`May conflict with the law:\n${list(group("may_conflict"))}`);
+        if (group("needs_review").length) parts.push(`Needs review:\n${list(group("needs_review"))}`);
+    } else {
+        parts.push("No check found a term that may conflict with the approved rental law.");
+    }
+    if (group("unknown").length) parts.push(`Can't be checked yet:\n${list(group("unknown"))}`);
+    if (group("pass").length) parts.push(`Nothing found: ${group("pass").map((c) => c.title).join("; ")}.`);
+    const others = sections.filter((s) => !cited.has(String(s.sectionId))).slice(0, 3);
+    if (others.length) {
+        parts.push(
+            `Other approved sections that matched the words in your question:\n${others
+                .map((s) => `• ${s.title}, section ${s.sectionNumber}${s.heading ? ` (${s.heading})` : ""}`)
+                .join("\n")}`
+        );
+    }
+    parts.push(
+        "\"May conflict\" means a term may go against the cited section, not that a court would find it illegal. A check that found nothing doesn't mean the whole agreement is lawful. Open the Legal checks tab of the agreement for the details."
+    );
+    const followUps = flagged.map((c) => CHECK_FOLLOW_UPS[c.ruleId]?.[bangla ? 1 : 0]).filter(Boolean);
+    return {
+        content: parts.join("\n\n"),
+        citations: [...cited.values(), ...others].map(citationFor),
+        clauseRefs: [...clauseRefs.values()],
+        terms: [],
+        followUpQuestions: [...new Set(followUps)].slice(0, 3),
+        grounding: "rules",
+        suggestProfessional: flagged.some((c) => c.result === "may_conflict" && c.severity === "high"),
+    };
+}
+
+export function buildMessages({ question, history = [], sections, agreement, legalChecks = [] }) {
     const earlier = history.slice(-HISTORY_MESSAGES).map((message) => ({
         role: message.role,
         content: message.content,
     }));
     // The API needs the conversation to start with a user turn and alternate.
     while (earlier.length && earlier[0].role !== "user") earlier.shift();
+    const checks = agreement ? describeLegalChecks(legalChecks, { sections, agreement }) : "";
     const context = [
         agreement ? `Agreement context:\n${describeAgreement(agreement)}` : "No agreement is attached to this conversation.",
+        checks,
         `Approved legal-source sections for this question:\n${describeSections(sections)}`,
         `Question: ${maskPersonalIdentifiers(question).text}`,
-    ].join("\n\n");
+    ]
+        .filter(Boolean)
+        .join("\n\n");
     return [...earlier, { role: "user", content: context }];
 }
 
-export async function requestCopilotAnswer({ question, history, sections, agreement, client = getDefaultClient(), model = env.AGREEMENT_EXTRACTION_MODEL }) {
+export async function requestCopilotAnswer({ question, history, sections, agreement, legalChecks = [], client = getDefaultClient(), model = env.AGREEMENT_EXTRACTION_MODEL }) {
     const startedAt = Date.now();
     let response;
     try {
@@ -155,7 +351,7 @@ export async function requestCopilotAnswer({ question, history, sections, agreem
             schema: CopilotAnswerSchema,
             schemaName: "copilot_answer",
             system: SYSTEM_PROMPT,
-            messages: buildMessages({ question, history, sections, agreement }),
+            messages: buildMessages({ question, history, sections, agreement, legalChecks }),
         });
     } catch (error) {
         if (!(error instanceof AIServiceError)) throw error;
@@ -267,6 +463,7 @@ const GROUNDING_TEXT = {
     partial: "Partly backed by approved legal sources",
     not_covered: "Not covered by approved legal sources",
     keyword: "Keyword matches only (AI unavailable)",
+    rules: "From Neve's legal rule checks (AI unavailable)",
 };
 
 // A plain-text summary and transcript for download.

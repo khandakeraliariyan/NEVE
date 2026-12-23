@@ -14,7 +14,7 @@ const VERDICT_TEXT = {
     applicability_issue: "Law doesn't apply here",
     outdated_source: "Relies on an outdated source",
 };
-const GROUNDING_TEXT = { sourced: "Backed by sources", partial: "Partly backed", not_covered: "Not covered", keyword: "Keyword only" };
+const GROUNDING_TEXT = { sourced: "Backed by sources", partial: "Partly backed", not_covered: "Not covered", keyword: "Keyword only", rules: "Legal rule checks" };
 
 function ReportedAnswer({ item, onReviewed }) {
     const [verdict, setVerdict] = useState("accurate");

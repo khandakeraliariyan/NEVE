@@ -335,6 +335,15 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
       **Expect:** a chat panel opens. On an agreement page it is linked to that agreement. It is hidden on `/copilot`.
 - [ ] **5.2.6** Export a conversation.
       **Expect:** a file downloads.
+- [ ] **5.2.7** On the agreement from 5.5.5, open **Legal checks** → **Ask Legal Copilot**.
+      **Expect:** Legal Copilot opens with "Is my agreement legal under the rent law?" in the box, not yet sent, and the agreement starters first ("Is my agreement legal under the rent law?", "আমার চুক্তি কি ভাড়া আইন মেনে চলে?"). Send it.
+      **Expect:** the answer names the advance and salami checks as possibly conflicting with sections 10(খ) and 10(ক), cites those sections and the clauses, and doesn't call anything "illegal".
+- [ ] **5.2.8** Ask the same question in Bangla.
+      **Expect:** the answer is in Bangla and uses the same checks.
+- [ ] **5.2.9** Without `ANTHROPIC_API_KEY` set, ask "Is my agreement legal?" in a conversation linked to that agreement.
+      **Expect:** an answer badged **From Neve's legal rule checks (AI unavailable)** that lists the checks by result, cites their sections and clauses, and suggests follow-up questions. A question that isn't about legality ("Who pays for repairs?") still gets keyword matches only.
+- [ ] **5.2.10** On a check that may conflict, open **Details** → **Ask Legal Copilot about this**.
+      **Expect:** the question in the box quotes the check's title and summary.
 
 ### 5.3 Clauses (ContractMind)
 

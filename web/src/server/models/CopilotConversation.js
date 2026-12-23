@@ -53,9 +53,10 @@ const messageSchema = new mongoose.Schema(
         // partial: some points could not be backed by an approved section.
         // not_covered: no approved section covers the question.
         // keyword: the AI model is unavailable; matching sections are listed.
+        // rules: the AI model is unavailable; the agreement's legal rule checks answer.
         grounding: {
             type: String,
-            enum: ["sourced", "partial", "not_covered", "keyword", null],
+            enum: ["sourced", "partial", "not_covered", "keyword", "rules", null],
             default: null,
         },
         suggestProfessional: { type: Boolean, default: false },

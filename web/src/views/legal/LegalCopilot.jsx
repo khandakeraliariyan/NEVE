@@ -13,15 +13,28 @@ const GROUNDING = {
     partial: { tone: "amber", text: "Partly backed by approved sources" },
     not_covered: { tone: "rose", text: "Not covered by approved sources" },
     keyword: { tone: "gray", text: "Keyword matches only (AI unavailable)" },
+    rules: { tone: "dark", text: "From Neve's legal rule checks (AI unavailable)" },
 };
 
 export const STARTERS = [
-    "How much advance rent or deposit can a landlord ask for?",
+    "Can my landlord ask for 3 months' advance rent?",
+    "Can a landlord ask for salami on top of rent?",
     "What notice is needed before ending a tenancy?",
-    "What does 'security deposit' mean in my agreement?",
-    "Who is responsible for repairs under my agreement?",
+    "Does my landlord have to give me a rent receipt?",
     "বাড়িওয়ালা কত মাসের অগ্রিম ভাড়া নিতে পারেন?",
+    "বাড়িওয়ালা কি সালামি নিতে পারেন?",
 ];
+
+// With an agreement attached, questions about it come first: the answer
+// starts from its legal rule checks.
+export const AGREEMENT_STARTERS = [
+    "Is my agreement legal under the rent law?",
+    "আমার চুক্তি কি ভাড়া আইন মেনে চলে?",
+    "Who is responsible for repairs under my agreement?",
+    "What does 'security deposit' mean in my agreement?",
+];
+
+export const startersFor = (agreementId) => (agreementId ? [...AGREEMENT_STARTERS, ...STARTERS.slice(0, 3)] : STARTERS);
 
 // Opens a cited section's full text, so people can read the source itself.
 function CitedSection({ citation }) {
@@ -279,7 +292,7 @@ export function Conversation({ conversationId, onChanged = () => {}, compact = f
                     <div className="space-y-3">
                         <p className="text-sm text-muted">Ask about your agreement, your obligations, or a legal term. Try one of these:</p>
                         <div className="flex flex-wrap gap-2">
-                            {STARTERS.map((q) => (
+                            {startersFor(agreementId).map((q) => (
                                 <button key={q} type="button" className="rounded-full bg-sage px-3 py-1 text-xs text-forest hover:bg-sage-strong" onClick={() => ask(q)}>
                                     {q}
                                 </button>
@@ -379,8 +392,8 @@ function NewConversation({ defaultAgreementId, onCreated }) {
 }
 
 // Lets people ask right away: starts a general conversation and asks the question in it.
-function QuickAsk({ agreementId, onStarted }) {
-    const [question, setQuestion] = useState("");
+function QuickAsk({ agreementId, initialQuestion, onStarted }) {
+    const [question, setQuestion] = useState(initialQuestion ?? "");
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
 
@@ -434,7 +447,7 @@ function QuickAsk({ agreementId, onStarted }) {
                 </Button>
             </form>
             <div className="flex flex-wrap gap-2">
-                {STARTERS.map((q) => (
+                {startersFor(agreementId).map((q) => (
                     <button key={q} type="button" disabled={busy} className="rounded-full bg-sage px-3 py-1 text-xs text-forest hover:bg-sage-strong" onClick={() => start(q)}>
                         {q}
                     </button>
@@ -452,6 +465,8 @@ export default function LegalCopilot() {
     const router = useRouter();
     const selected = params.get("conversation");
     const agreementParam = params.get("agreementId");
+    // A question to start from, put in the box but not sent, e.g. from a legal check.
+    const questionParam = params.get("q")?.slice(0, 2000) ?? null;
     const conversations = useApi(() => api.get("/copilot/conversations"), []);
     const list = conversations.data?.data ?? [];
     const [deleting, setDeleting] = useState(null);
@@ -530,7 +545,9 @@ export default function LegalCopilot() {
                         </>
                     ) : (
                         <QuickAsk
+                            key={`${agreementParam ?? "none"}|${questionParam ?? ""}`}
                             agreementId={agreementParam}
+                            initialQuestion={questionParam}
                             onStarted={(conversation, question) => {
                                 setFirstQuestion({ conversationId: conversation._id, question });
                                 conversations.reload();

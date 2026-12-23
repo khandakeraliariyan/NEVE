@@ -4,13 +4,18 @@ import CopilotConversation, { MAX_MESSAGES } from "../models/CopilotConversation
 import LegalSource from "../models/LegalSource.js";
 import { ExtractionError, isExtractionConfigured } from "../services/agreementExtraction.service.js";
 import {
+    agreementLegalChecks,
     exportConversation,
+    isLegalityQuestion,
     keywordAnswer,
+    legalCheckAnswer,
+    legalCheckSections,
     normalizeAnswer,
     requestCopilotAnswer,
     retrieveSections,
     titleFromQuestion,
     validateQuestion,
+    withCheckSections,
 } from "../services/legalCopilot.service.js";
 import { findAccessibleAgreement } from "../services/tenancyAgreement.service.js";
 import { notifyCopilotAnswerReported } from "../services/notificationEvents.service.js";
@@ -144,17 +149,22 @@ export async function askQuestion(req, res, next) {
             .select("sourceKey version title citation jurisdiction sourceUrl reviewedAt sections")
             .lean();
         const history = conversation.messages.map((m) => ({ role: m.role, content: m.content }));
-        const sections = retrieveSections(sources, question, history);
+        // With an agreement, its legal rule checks and the sections they cite
+        // go along, so questions about its legality start from them.
+        const legalChecks = agreementLegalChecks(agreement, sources);
+        const sections = withCheckSections(retrieveSections(sources, question, history), legalCheckSections(legalChecks, sources));
 
         let answer;
         let meta = { model: null, usage: { inputTokens: null, outputTokens: null }, latencyMs: null };
         if (isExtractionConfigured()) {
-            const result = await requestCopilotAnswer({ question, history, sections, agreement });
+            const result = await requestCopilotAnswer({ question, history, sections, agreement, legalChecks });
             answer = normalizeAnswer(result.result, { sections, agreement });
             meta = { model: result.model, usage: result.usage, latencyMs: result.latencyMs };
             if (!answer.content) {
                 return res.status(502).json({ success: false, message: "Legal Copilot couldn't answer. Please try again later." });
             }
+        } else if (agreement && isLegalityQuestion(question)) {
+            answer = legalCheckAnswer(legalChecks, { sections, agreement, question });
         } else {
             answer = keywordAnswer(sections);
         }
@@ -312,6 +322,7 @@ export async function copilotQualitySummary(req, res, next) {
                     partial: { $sum: { $cond: [{ $eq: ["$messages.grounding", "partial"] }, 1, 0] } },
                     notCovered: { $sum: { $cond: [{ $eq: ["$messages.grounding", "not_covered"] }, 1, 0] } },
                     keyword: { $sum: { $cond: [{ $eq: ["$messages.grounding", "keyword"] }, 1, 0] } },
+                    rules: { $sum: { $cond: [{ $eq: ["$messages.grounding", "rules"] }, 1, 0] } },
                     reported: { $sum: { $cond: [{ $ne: ["$messages.report.reportedAt", null] }, 1, 0] } },
                     reviewed: { $sum: { $cond: [{ $ne: ["$messages.report.reviewedAt", null] }, 1, 0] } },
                     withCitations: { $sum: { $cond: [{ $gt: [{ $size: { $ifNull: ["$messages.citations", []] } }, 0] }, 1, 0] } },
@@ -326,7 +337,7 @@ export async function copilotQualitySummary(req, res, next) {
             { $match: { "messages.report.reviewedAt": { $gte: since } } },
             { $group: { _id: "$messages.report.verdict", count: { $sum: 1 } } },
         ]);
-        const base = rows[0] ?? { answers: 0, sourced: 0, partial: 0, notCovered: 0, keyword: 0, reported: 0, reviewed: 0, withCitations: 0, avgLatencyMs: null, inputTokens: 0, outputTokens: 0 };
+        const base = rows[0] ?? { answers: 0, sourced: 0, partial: 0, notCovered: 0, keyword: 0, rules: 0, reported: 0, reviewed: 0, withCitations: 0, avgLatencyMs: null, inputTokens: 0, outputTokens: 0 };
         delete base._id;
         noStore(res);
         return res.json({

@@ -1,8 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { date, label, money } from "../../lib/format";
-import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Loading } from "../../components/ui";
+import { Badge, Button, ButtonLink, Card, Disclaimer, Empty, ErrorBox, Loading } from "../../components/ui";
+
+// Opens Legal Copilot on this agreement with a question filled in, not sent.
+export const copilotLink = (agreementId, question) => `/copilot?agreementId=${agreementId}&q=${encodeURIComponent(question)}`;
 
 export const RESULT_BADGE = {
     may_conflict: { tone: "rose", text: "May conflict with the law" },
@@ -53,7 +57,7 @@ function Reference({ reference }) {
     );
 }
 
-function CheckItem({ check, clauseName, paymentsById, defaultOpen, onShowPayments }) {
+function CheckItem({ agreementId, check, clauseName, paymentsById, defaultOpen, onShowPayments }) {
     const [open, setOpen] = useState(defaultOpen);
     const badge = RESULT_BADGE[check.result];
     const payments = check.paymentIds.map((id) => paymentsById.get(id)).filter(Boolean);
@@ -119,6 +123,14 @@ function CheckItem({ check, clauseName, paymentsById, defaultOpen, onShowPayment
                         <div className="rounded-xl bg-sage p-3">
                             <p className="eyebrow mb-1">What you can do</p>
                             <p>{check.suggestedAction}</p>
+                            {(check.result === "may_conflict" || check.result === "needs_review") && (
+                                <Link
+                                    className="mt-2 inline-block text-xs text-forest underline"
+                                    href={copilotLink(agreementId, `My agreement's legal check "${check.title}" says: ${check.summary} What does the law say, and what are my options?`)}
+                                >
+                                    Ask Legal Copilot about this
+                                </Link>
+                            )}
                         </div>
                     )}
                     <div>
@@ -166,9 +178,14 @@ export default function LegalChecks({ agreement, legal, onShowPayments }) {
                             the same result.
                         </p>
                     </div>
-                    <Button variant="outline" disabled={legal.loading} onClick={legal.reload}>
-                        Check again
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                        <ButtonLink variant="secondary" to={copilotLink(agreement._id, "Is my agreement legal under the rent law?")}>
+                            Ask Legal Copilot
+                        </ButtonLink>
+                        <Button variant="outline" disabled={legal.loading} onClick={legal.reload}>
+                            Check again
+                        </Button>
+                    </div>
                 </div>
             </Card>
             {data.checks.length === 0 ? (
@@ -178,7 +195,7 @@ export default function LegalChecks({ agreement, legal, onShowPayments }) {
             ) : (
                 <ul className="space-y-3">
                     {data.checks.map((check, i) => (
-                        <CheckItem key={check.ruleId} check={check} clauseName={clauseName} paymentsById={paymentsById} defaultOpen={i === firstAttention} onShowPayments={onShowPayments} />
+                        <CheckItem key={check.ruleId} agreementId={agreement._id} check={check} clauseName={clauseName} paymentsById={paymentsById} defaultOpen={i === firstAttention} onShowPayments={onShowPayments} />
                     ))}
                 </ul>
             )}

@@ -7,7 +7,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { ROLES } from "../lib/roles";
 import { Button, ErrorBox } from "./ui";
-import { Conversation, STARTERS } from "../views/legal/LegalCopilot";
+import { Conversation, startersFor } from "../views/legal/LegalCopilot";
 
 // The agreement a page is about, from /agreements/<id>/...
 const AGREEMENT_PATH = /^\/agreements\/([a-f0-9]{24})(?:\/|$)/i;
@@ -58,7 +58,7 @@ function StartPanel({ agreementId, onStarted }) {
                     : "Ask about Bangladesh rental law or a legal term. Answers cite the approved legal sources."}
             </p>
             <div className="flex flex-wrap gap-2">
-                {STARTERS.map((q) => (
+                {startersFor(agreementId).map((q) => (
                     <button key={q} type="button" disabled={busy} className="rounded-full bg-sage px-3 py-1 text-left text-xs text-forest hover:bg-sage-strong" onClick={() => start(q)}>
                         {q}
                     </button>
