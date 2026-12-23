@@ -1,0 +1,556 @@
+// Legal compliance checks (ComplianceOS): compares an agreement's recorded
+// terms, clauses and payments with specific rules of Bangladesh's rental law,
+// and shows for each rule the section it rests on and the values it used.
+//
+// The checks are deterministic: no AI model is involved, so they run with or
+// without an API key and give the same answer every time. A result is a
+// prompt to check, never a ruling that a term is unlawful: the Premises Rent
+// Control Act applies only where it is in force (section 1(2)), the Rent
+// Controller can approve exceptions, and wording can be read more than one way.
+
+export const PRCA = "bd-premises-rent-control-act-1991";
+export const TPA = "bd-transfer-of-property-act-1882-ch5";
+
+const ACT_NAMES = {
+    [PRCA]: "Premises Rent Control Act, 1991",
+    [TPA]: "Transfer of Property Act, 1882",
+};
+
+// may_conflict: the recorded terms appear to go against the rule.
+// needs_review: the rule is relevant and a person should check the details.
+// unknown: Neve doesn't have the records to check the rule.
+// pass: the recorded terms are consistent with the rule.
+export const COMPLIANCE_RESULTS = ["may_conflict", "needs_review", "unknown", "pass"];
+const RESULT_RANK = Object.fromEntries(COMPLIANCE_RESULTS.map((result, i) => [result, i]));
+const SEVERITY_RANK = { high: 0, medium: 1, low: 2 };
+
+export const COMPLIANCE_DISCLAIMER =
+    "These checks compare the recorded agreement with specific sections of Bangladesh's rental law. They are prompts to check, not legal advice or a ruling that a term is unlawful. The Premises Rent Control Act, 1991 applies where the Government has brought it into force (section 1(2)), and the Rent Controller can approve some exceptions. Ask a lawyer or a legal aid office before acting on a result.";
+
+const law = (sourceKey, sectionNumber, provision, says) => ({ sourceKey, act: ACT_NAMES[sourceKey], sectionNumber, provision, says });
+
+// --- Reading text ------------------------------------------------------------
+
+// Bangla letters such as ড় and য় have two Unicode spellings. Text and
+// patterns are both put in NFC form so either spelling matches.
+const nfc = (value) => String(value ?? "").normalize("NFC");
+const re = (source, flags = "iu") => new RegExp(nfc(source), flags);
+
+const asciiDigits = (value) => nfc(value).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6));
+
+const NUMBER_WORDS = {
+    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+    [nfc("এক")]: 1, [nfc("দুই")]: 2, [nfc("তিন")]: 3, [nfc("চার")]: 4, [nfc("পাঁচ")]: 5, [nfc("ছয়")]: 6, [nfc("ছয়")]: 6,
+    [nfc("সাত")]: 7, [nfc("আট")]: 8, [nfc("নয়")]: 9, [nfc("দশ")]: 10, [nfc("এগারো")]: 11, [nfc("বারো")]: 12,
+};
+const COUNT_WORD = Object.keys(NUMBER_WORDS).sort((a, b) => b.length - a.length).join("|");
+// "3", "three", "3 (three)", "three (3)", "তিন", "৩" (Bangla digits are converted first).
+const COUNT = `(?<![\\p{L}\\p{M}\\p{N}])(\\d{1,2}|${COUNT_WORD})(?:\\s*\\(\\s*(?:\\d{1,2}|${COUNT_WORD})\\s*\\))?`;
+const toCount = (word) => (/^\d+$/.test(word) ? Number(word) : NUMBER_WORDS[nfc(word).toLowerCase()] ?? null);
+
+const ADVANCE_WORD = "advance|অগ্রিম|অগ্রীম|এডভান্স|অ্যাডভান্স";
+const MONTHS_THEN_ADVANCE = re(
+    `${COUNT}\\s*(?:months?['’]?s?|মাসের|মাস)\\s*(?:of\\s+)?(?:the\\s+)?(?:monthly\\s+)?(?:rent|rents|ভাড়া|ভাড়ার)?\\s*(?:সমপরিমাণ\\s*)?(?:টাকা\\s*)?(?:as|in|for)?\\s*(?:an?\\s+)?(?:${ADVANCE_WORD})`,
+    "giu"
+);
+const ADVANCE_THEN_MONTHS = re(
+    `(?:${ADVANCE_WORD})[^.\\n।]{0,30}?(?:of|equal to|equivalent to|for|amounting to|হিসেবে|হিসাবে|বাবদ)\\s+${COUNT}\\s*(?:months?|মাসের|মাস)`,
+    "giu"
+);
+const AMOUNT = "(?:৳|tk\\.?|taka|bdt|টাকা)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)";
+const ADVANCE_THEN_AMOUNT = re(`(?:${ADVANCE_WORD})([^\\n।]{0,40})`, "giu");
+const AMOUNT_THEN_ADVANCE = re(
+    `(?:৳|tk\\.?|taka|bdt)?\\s*(\\d[\\d,]{2,}(?:\\.\\d+)?)\\s*(?:/-)?\\s*(?:taka|tk|টাকা)?\\s*(?:as|in|হিসেবে|হিসাবে|বাবদ)?\\s*(?:an?\\s+)?(?:${ADVANCE_WORD})`,
+    "giu"
+);
+const NUMBER_IN = re(AMOUNT, "giu");
+// Where an amount stops being about the advance: "advance of one month and a
+// salami of Tk 50,000" gives the salami amount, not the advance.
+const OTHER_SUM = re("\\b(?:and|plus|with|while|besides)\\b|salami|premium|deposit|security|service charge|এবং|সালামী|সালামি|জামানত|প্রিমিয়াম|সার্ভিস চার্জ");
+
+const amountsIn = (text) =>
+    [...asciiDigits(text).matchAll(NUMBER_IN)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => Number.isFinite(n) && n >= 500);
+
+// Negation next to a keyword: "no salami", "no salami, premium or key money",
+// "সালামী নেওয়া হবে না". Only the words just before the keyword (up to a
+// semicolon) and just after it (up to a comma or semicolon) count, so "a
+// salami of Tk 1,00,000, which is not refundable" still asks for salami.
+const NEGATION_BEFORE = re("\\b(?:no|not|never|nor|without|neither|cannot)\\b|n't\\b");
+const NEGATION_AFTER = re(
+    "^\\s*(?:\\S+\\s+){0,4}?(?:is|are|shall|will|may|must|can|should)\\s+not\\b|^\\s*(?:\\S+\\s+){0,3}?(?:prohibited|forbidden|not\\s+(?:be\\s+)?(?:charged|payable|paid|taken|required|demanded|allowed))\\b|হবে না|হইবে না|যাবে না|যাইবে না|লাগবে না|লাগিবে না|পারবেন না|পারিবেন না|নিষিদ্ধ|নাই|নেই|ছাড়া|ব্যতীত"
+);
+const CLAUSE_BREAK = /;|,\s/u;
+function negatedAt(sentence, index, length) {
+    const before = sentence.slice(Math.max(0, index - 40), index).split(";").pop();
+    const after = sentence.slice(index + length, index + length + 40).split(CLAUSE_BREAK)[0];
+    return NEGATION_BEFORE.test(before) || NEGATION_AFTER.test(after);
+}
+// Sentences, without splitting after abbreviations such as "Tk." or "No.".
+const sentencesOf = (text) =>
+    nfc(text)
+        .split(/(?<=[.!?।])(?<!\b(?:[Tt]k|[Nn]o|[Rr]s|[Mm]rs?|[Dd]r|[Ss]ec|[Cc]l)\.)\s+|\n+/u)
+        .filter((s) => s.trim());
+const globalOf = (pattern) => new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
+// Sentences where the pattern appears at least once without a negation next to it.
+const affirmed = (text, pattern) =>
+    sentencesOf(text).filter((sentence) => [...sentence.matchAll(globalOf(pattern))].some((m) => !negatedAt(sentence, m.index, m[0].length)));
+const firstMatch = (text, pattern) => (nfc(text).match(pattern)?.[0] ?? "").trim();
+
+const taka = (value) => `৳${Number(value).toLocaleString("en-US")}`;
+const months = (value) => {
+    const rounded = Math.round(value * 10) / 10;
+    return `${rounded} month${rounded === 1 ? "" : "s"}`;
+};
+const monthsRent = (value) => {
+    const rounded = Math.round(value * 10) / 10;
+    return rounded === 1 ? "1 month's rent" : `${rounded} months' rent`;
+};
+
+export function activeClauses(agreement) {
+    return (agreement?.clauses ?? []).filter((c) => (c.reviewStatus ?? "confirmed") !== "rejected" && c.text);
+}
+
+const known = (value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
+
+// --- The rules ----------------------------------------------------------------
+
+// How much advance the agreement asks for, from each place it can be recorded.
+export function advanceTerms(agreement) {
+    const rent = known(agreement.monthlyRentBdt) && Number(agreement.monthlyRentBdt) > 0 ? Number(agreement.monthlyRentBdt) : null;
+    const clauseMonths = [];
+    const clauseAmounts = [];
+    for (const clause of activeClauses(agreement)) {
+        const text = asciiDigits(clause.text);
+        for (const pattern of [MONTHS_THEN_ADVANCE, ADVANCE_THEN_MONTHS]) {
+            for (const match of text.matchAll(pattern)) {
+                const count = toCount(match[1]);
+                if (count) clauseMonths.push({ months: count, clauseId: clause._id, quote: match[0].trim() });
+            }
+        }
+        for (const match of text.matchAll(ADVANCE_THEN_AMOUNT)) {
+            const amount = amountsIn(match[1].split(/\.\s+(?=[A-Z\u0980-\u09FF])/u)[0].split(OTHER_SUM)[0])[0];
+            if (amount) clauseAmounts.push({ amount, clauseId: clause._id, quote: `${match[0].trim()}` });
+        }
+        for (const match of text.matchAll(AMOUNT_THEN_ADVANCE)) {
+            const amount = Number(match[1].replace(/,/g, ""));
+            if (amount >= 500) clauseAmounts.push({ amount, clauseId: clause._id, quote: match[0].trim() });
+        }
+    }
+    const advancePayments = (agreement.payments ?? []).filter((p) => p.paymentType === "advance" && p.status !== "disputed");
+    return {
+        rent,
+        recorded: known(agreement.advanceRentBdt) ? Number(agreement.advanceRentBdt) : null,
+        paid: advancePayments.length ? advancePayments.reduce((sum, p) => sum + Number(p.amountBdt || 0), 0) : null,
+        paymentIds: advancePayments.map((p) => p._id),
+        clauseMonths,
+        clauseAmounts,
+    };
+}
+
+function checkAdvanceLimit(agreement) {
+    const terms = advanceTerms(agreement);
+    const { rent } = terms;
+    const readings = [];
+    if (terms.recorded !== null && terms.recorded > 0 && rent) readings.push({ from: "recorded on the agreement", months: terms.recorded / rent, amount: terms.recorded });
+    if (terms.paid !== null && rent) readings.push({ from: "paid as advance in the payment records", months: terms.paid / rent, amount: terms.paid, paymentIds: terms.paymentIds });
+    for (const c of terms.clauseMonths) readings.push({ from: "written in a clause", months: c.months, clauseId: c.clauseId, quote: c.quote });
+    if (rent) for (const c of terms.clauseAmounts) readings.push({ from: "written in a clause", months: c.amount / rent, amount: c.amount, clauseId: c.clauseId, quote: c.quote });
+
+    const values = [
+        { label: "Monthly rent", value: rent ? taka(rent) : "not recorded" },
+        { label: "Advance recorded", value: terms.recorded === null ? "not recorded" : taka(terms.recorded) },
+    ];
+    if (terms.paid !== null) values.push({ label: "Advance paid", value: taka(terms.paid) });
+    for (const quote of new Set([...terms.clauseMonths, ...terms.clauseAmounts].map((c) => c.quote))) values.push({ label: "In a clause", value: `"${quote}"` });
+
+    const over = readings.filter((r) => r.months > 1 + 1e-9);
+    const clauseIds = [...new Set(over.map((r) => r.clauseId).filter(Boolean).map(String))];
+    const paymentIds = over.flatMap((r) => r.paymentIds ?? []);
+    if (over.length) {
+        const worst = over.reduce((a, b) => (b.months > a.months ? b : a));
+        const excess = rent && worst.amount ? worst.amount - rent : null;
+        return {
+            result: "may_conflict",
+            severity: "high",
+            summary: `The advance is ${monthsRent(worst.months)}, more than the one month section 10(খ) allows without the Rent Controller's approval.`,
+            explanation: `Section 10(খ) of the Premises Rent Control Act says a landlord may not demand or take more than one month's rent as advance without the Rent Controller's prior approval. Here the advance ${worst.from} comes to ${months(worst.months)}${worst.amount ? ` (${taka(worst.amount)})` : ""}. Section 23(গ) makes taking more than one month's advance without the Controller's written consent punishable by a fine of up to twice the excess for a first offence${excess ? ` (the excess here is ${taka(excess)})` : ""}.`,
+            suggestedAction: "Ask whether the Rent Controller approved the larger advance. If not, the parties can agree to limit the advance to one month's rent, or treat the extra as rent paid ahead, and record the change in writing.",
+            values,
+            clauseIds,
+            paymentIds,
+        };
+    }
+    if (readings.length || terms.recorded === 0) {
+        return {
+            result: "pass",
+            severity: "high",
+            summary: terms.recorded === 0 && !readings.length ? "No advance is taken." : "The advance is no more than one month's rent.",
+            explanation: "Section 10(খ) allows up to one month's rent as advance without the Rent Controller's approval. The recorded advance is within that limit.",
+            suggestedAction: "",
+            values,
+            clauseIds: [],
+            paymentIds: [],
+        };
+    }
+    const amountWithoutRent = !rent && (terms.recorded || terms.paid || terms.clauseAmounts.length);
+    return {
+        result: "unknown",
+        severity: "high",
+        summary: amountWithoutRent ? "The monthly rent isn't recorded, so the advance can't be compared with it." : "No advance amount is recorded.",
+        explanation: "Section 10(খ) limits advance rent to one month's rent unless the Rent Controller approves more. Neve needs the monthly rent and the advance to check this.",
+        suggestedAction: amountWithoutRent ? "Record the monthly rent on the agreement." : "If an advance was paid, record its amount on the agreement or as a payment, so it can be checked.",
+        values,
+        clauseIds: [],
+        paymentIds: [],
+    };
+}
+
+const SALAMI = re("salami|selami|premium|key money|pagri|সালামী|সালামি|সেলামী|সেলামি|প্রিমিয়াম|পাগড়ি|পাগড়ী");
+const SECURITY_DEPOSIT = re("security deposit|security money|security amount|জামানত|সিকিউরিটি");
+
+function checkPremiumSalami(agreement) {
+    const clauses = activeClauses(agreement);
+    const salami = clauses.flatMap((c) => affirmed(c.text, SALAMI).map((sentence) => ({ clauseId: c._id, quote: firstMatch(sentence, SALAMI), sentence })));
+    const deposit = known(agreement.depositBdt) && Number(agreement.depositBdt) > 0 ? Number(agreement.depositBdt) : null;
+    const depositClauses = clauses.filter((c) => affirmed(c.text, SECURITY_DEPOSIT).length);
+    if (!clauses.length && deposit === null) return noClauses("salami, premiums and deposits");
+    const values = [{ label: "Deposit recorded", value: deposit === null ? "none recorded" : taka(deposit) }];
+    for (const s of salami) values.push({ label: "In a clause", value: `"${s.sentence.trim().slice(0, 200)}"` });
+
+    if (salami.length) {
+        return {
+            result: "may_conflict",
+            severity: "high",
+            summary: `A clause asks for ${salami[0].quote.toLowerCase().includes("premium") ? "a premium" : "salami"}, money section 10(ক) says can't be demanded on top of rent.`,
+            explanation: "Section 10(ক) of the Premises Rent Control Act says no one may demand or take any premium, salami, security deposit or similar money in addition to rent for letting, renewing or extending a tenancy. Section 23(খ) makes demanding it punishable by a fine of up to 2,000 Taka for a first offence.",
+            suggestedAction: "Ask what the payment is for. If it is a charge for granting the tenancy, the parties can remove it from the agreement and record any refund.",
+            values,
+            clauseIds: [...new Set(salami.map((s) => String(s.clauseId)))],
+            paymentIds: [],
+        };
+    }
+    if (deposit !== null || depositClauses.length) {
+        return {
+            result: "needs_review",
+            severity: "medium",
+            summary: "A security deposit is taken on top of rent. Section 10(ক) lists security deposits among the sums that can't be demanded in addition to rent.",
+            explanation: "Section 10(ক) says no one may demand or take any premium, salami, security deposit (জামানত) or similar money in addition to rent for letting, renewing or extending a tenancy. If this deposit is really advance rent, the one-month limit in section 10(খ) applies instead. Whether the deposit is allowed depends on what it is for and how it is returned.",
+            suggestedAction: "Agree in writing what the deposit is for, whether it counts as advance rent, and when it is returned in full.",
+            values,
+            clauseIds: depositClauses.map((c) => String(c._id)),
+            paymentIds: [],
+        };
+    }
+    return {
+        result: "pass",
+        severity: "high",
+        summary: "No salami, premium or separate security deposit is recorded.",
+        explanation: "Section 10(ক) prohibits premiums, salami and similar sums on top of rent. None is recorded or written in the clauses.",
+        suggestedAction: "",
+        values,
+        clauseIds: [],
+        paymentIds: [],
+    };
+}
+
+const NO_RECEIPT = re(
+    "\\b(?:no|not)\\s+(?:rent\\s+)?receipts?\\s+(?:will|shall|is|are)\\s+(?:be\\s+)?(?:given|issued|provided)|\\breceipts?\\s+(?:will|shall)\\s+not\\s+be\\s+(?:given|issued|provided)|\\bwithout\\s+(?:any\\s+)?(?:rent\\s+)?receipts?\\s+(?:being\\s+)?(?:given|issued)|রশিদ\\s*(?:দেওয়া|দেয়া|প্রদান করা)\\s*(?:হবে|হইবে)\\s*না"
+);
+
+function checkRentReceipts(agreement) {
+    const rentPayments = (agreement.payments ?? []).filter((p) => p.paymentType === "rent");
+    const missing = rentPayments.filter((p) => !p.receiptFile);
+    const refusal = activeClauses(agreement).filter((c) => NO_RECEIPT.test(nfc(c.text)));
+    const values = [
+        { label: "Rent payments recorded", value: String(rentPayments.length) },
+        { label: "With a receipt attached", value: String(rentPayments.length - missing.length) },
+    ];
+    const says = "Section 13 of the Premises Rent Control Act says the landlord must give the tenant a signed receipt, in the prescribed form, as soon as rent is paid, and keep the counterfoil.";
+    if (refusal.length) {
+        return {
+            result: "may_conflict",
+            severity: "high",
+            summary: "A clause says rent receipts won't be given, which goes against section 13.",
+            explanation: `${says} A clause in this agreement says receipts won't be given.`,
+            suggestedAction: "Remove the clause, and ask for a signed receipt for every rent payment.",
+            values,
+            clauseIds: refusal.map((c) => String(c._id)),
+            paymentIds: missing.map((p) => p._id),
+        };
+    }
+    if (!rentPayments.length) {
+        return {
+            result: "unknown",
+            severity: "medium",
+            summary: "No rent payments are recorded yet.",
+            explanation: `${says} Record rent payments with their receipts so this can be checked.`,
+            suggestedAction: "Record each rent payment and attach its receipt.",
+            values,
+            clauseIds: [],
+            paymentIds: [],
+        };
+    }
+    if (missing.length) {
+        return {
+            result: "needs_review",
+            severity: "medium",
+            summary: `${missing.length} of ${rentPayments.length} rent payment${rentPayments.length === 1 ? " has" : "s have"} no receipt attached.`,
+            explanation: `${says} ${missing.length} of the ${rentPayments.length} rent payments recorded in Neve have no receipt attached. A bank or bKash reference proves a payment was made, but it isn't the receipt section 13 describes.`,
+            suggestedAction: "Ask the landlord for a signed receipt for each of these payments, and attach it to the payment record.",
+            values,
+            clauseIds: [],
+            paymentIds: missing.map((p) => p._id),
+        };
+    }
+    return {
+        result: "pass",
+        severity: "medium",
+        summary: "Every recorded rent payment has a receipt attached.",
+        explanation: says,
+        suggestedAction: "",
+        values,
+        clauseIds: [],
+        paymentIds: [],
+    };
+}
+
+const INCREASE = re("increase|increment|raise|enhance|revise|revision|escalat|বৃদ্ধি|বাড়ানো|বাড়াবে|বাড়ানো|বাড়িবে|বাড়ানো হবে");
+const RENT_WORD = re("rent|ভাড়া");
+const DISCRETION = re(
+    "discretion|at any time|any time|whenever|as (?:the )?(?:landlord|owner) (?:thinks|deems|decides|wishes|sees fit)|without (?:any )?(?:prior )?notice|যেকোনো সময়|যে কোন সময়|যে কোনো সময়|যখন খুশি|ইচ্ছামত|ইচ্ছামতো|ইচ্ছা অনুযায়ী|প্রয়োজনমত|প্রয়োজনমতো"
+);
+
+function checkRentIncrease(agreement) {
+    const clauses = activeClauses(agreement);
+    if (!clauses.length) return noClauses("rent increases");
+    const increases = clauses.flatMap((c) =>
+        affirmed(c.text, INCREASE)
+            .filter((sentence) => c.category === "rent" || RENT_WORD.test(sentence))
+            .map((sentence) => ({ clauseId: c._id, sentence, discretionary: DISCRETION.test(sentence) }))
+    );
+    const values = increases.map((i) => ({ label: "In a clause", value: `"${i.sentence.trim().slice(0, 200)}"` }));
+    const says =
+        "Section 7 of the Premises Rent Control Act says rent raised above the standard rent can't be recovered, whatever the agreement says. The Rent Controller fixes the standard rent on application by either party (section 15) and can re-fix it every two years (section 16(2)). Where no standard rent has been fixed, the rent the parties agreed is the allowable rent.";
+    if (!increases.length) {
+        return {
+            result: "pass",
+            severity: "medium",
+            summary: "No clause allows the rent to be raised.",
+            explanation: says,
+            suggestedAction: "",
+            values,
+            clauseIds: [],
+            paymentIds: [],
+        };
+    }
+    const discretionary = increases.filter((i) => i.discretionary);
+    return {
+        result: "needs_review",
+        severity: discretionary.length ? "high" : "medium",
+        summary: discretionary.length
+            ? "A clause lets the rent be raised at the landlord's discretion, with no limit on when or by how much."
+            : "A clause allows the rent to be raised. Increases are limited by the standard rent.",
+        explanation: `${says} ${discretionary.length ? "A clause here lets the rent be raised at any time or at one party's discretion, which gives the tenant no certainty about future rent." : "Check that a scheduled increase keeps the rent within the standard rent, if one has been fixed for the property."}`,
+        suggestedAction: "Agree in writing how much the rent can rise, how often, and with how much notice. Either party can ask the Rent Controller to fix the standard rent.",
+        values,
+        clauseIds: [...new Set((discretionary.length ? discretionary : increases).map((i) => String(i.clauseId)))],
+        paymentIds: [],
+    };
+}
+
+const EVICT = re(
+    "evict|vacate|leave the (?:premises|flat|house|property|apartment)|quit|terminate|end the (?:tenancy|agreement|lease)|cancel the (?:tenancy|agreement|lease)|উচ্ছেদ|ছেড়ে দিতে|ছাড়িয়া দিতে|ছেড়ে দিবে|ছেড়ে দেবে|খালি করে|খালি করিয়া|খালি করতে|বাতিল"
+);
+const AT_WILL = re(
+    "at any time|any time|without (?:any )?(?:prior )?notice|without (?:giving )?(?:any )?(?:reason|cause)|(?:sole|absolute) discretion|whenever|on demand|immediately (?:upon|on) (?:request|demand)|যেকোনো সময়|যে কোন সময়|যে কোনো সময়|নোটিশ ছাড়া|নোটিশ ছাড়াই|বিনা নোটিশে|কারণ ছাড়া|কারণ ছাড়াই|কোন কারণ দর্শানো ছাড়া|ইচ্ছামত|ইচ্ছামতো|চাহিবামাত্র|চাওয়া মাত্র|চাওয়ামাত্র"
+);
+const WITHOUT_NOTICE = re("without (?:any )?(?:prior )?notice|নোটিশ ছাড়া|বিনা নোটিশে");
+const LANDLORD = re("landlord|owner|lessor|বাড়িওয়ালা|বাড়ীওয়ালা|বাড়ি-মালিক|বাড়ী-মালিক|বাড়িওয়ালী|মালিক");
+const TENANT_MUST_LEAVE = re("(?:tenant|lessee) (?:shall|must|will) (?:vacate|leave|quit)|ভাড়াটিয়া[^।]{0,40}(?:ছেড়ে দিতে বাধ্য|খালি করে দিবে|খালি করে দিতে বাধ্য)");
+
+function checkEvictionProtection(agreement) {
+    const clauses = activeClauses(agreement);
+    if (!clauses.length) return noClauses("ending the tenancy");
+    const atWill = clauses.flatMap((c) =>
+        sentencesOf(c.text)
+            .filter((s) => EVICT.test(s) && AT_WILL.test(s) && (LANDLORD.test(s) || TENANT_MUST_LEAVE.test(s)))
+            .filter((s) => WITHOUT_NOTICE.test(s) || !(NOTICE_WORD.test(s) && PERIOD.test(asciiDigits(s))))
+            .map((sentence) => ({ clauseId: c._id, sentence }))
+    );
+    const values = atWill.map((a) => ({ label: "In a clause", value: `"${a.sentence.trim().slice(0, 200)}"` }));
+    const says =
+        "Section 18 of the Premises Rent Control Act says that while a tenant pays the allowable rent in full and keeps to the terms of the tenancy, no court order to recover possession is made for the landlord, whatever the Transfer of Property Act or the Contract Act says. The exceptions it lists include subletting without written consent, nuisance to neighbours, using the premises for another purpose, and the landlord genuinely needing the premises to build, rebuild or live in. The end of the lease term alone isn't enough (section 18(2)).";
+    if (atWill.length) {
+        return {
+            result: "may_conflict",
+            severity: "high",
+            summary: "A clause lets the landlord end the tenancy or make the tenant leave at will, which may conflict with the protection in section 18.",
+            explanation: `${says} A clause here lets the tenancy be ended at any time, without notice or without a reason.`,
+            suggestedAction: "Agree in writing the reasons for which the tenancy can be ended and the notice each party must give, in line with section 18.",
+            values,
+            clauseIds: [...new Set(atWill.map((a) => String(a.clauseId)))],
+            paymentIds: [],
+        };
+    }
+    return {
+        result: "pass",
+        severity: "high",
+        summary: "No clause lets the landlord end the tenancy at will.",
+        explanation: says,
+        suggestedAction: "",
+        values,
+        clauseIds: [],
+        paymentIds: [],
+    };
+}
+
+const NOTICE_WORD = re("notice|নোটিশ|নোটিস|জানাতে|জানাইতে");
+const PERIOD = re(`${COUNT}\\s*(?:days?|weeks?|months?|দিন|সপ্তাহ|মাস)`);
+
+function checkNoticeDefault(agreement) {
+    const clauses = activeClauses(agreement);
+    if (!clauses.length) return noClauses("notice");
+    const noticeClauses = clauses.filter((c) => c.category === "notice" || NOTICE_WORD.test(nfc(c.text)));
+    const withPeriod = noticeClauses.filter((c) => sentencesOf(asciiDigits(c.text)).some((s) => NOTICE_WORD.test(s) && PERIOD.test(s)));
+    const says =
+        "Section 106 of the Transfer of Property Act says that, unless a contract, local law or usage says otherwise, a lease for a purpose other than farming or manufacturing is month to month, and either side can end it with fifteen days' written, signed notice expiring with the end of a month of the tenancy.";
+    if (withPeriod.length) {
+        return {
+            result: "pass",
+            severity: "low",
+            summary: "The agreement sets its own notice period.",
+            explanation: `${says} The agreement states its own notice period, so the default doesn't apply. For premises under the Premises Rent Control Act, section 18 still limits when a tenant can be made to leave.`,
+            suggestedAction: "",
+            values: withPeriod.map((c) => ({ label: "Notice period in a clause", value: firstMatch(asciiDigits(c.text), PERIOD) })),
+            clauseIds: [],
+            paymentIds: [],
+        };
+    }
+    return {
+        result: "needs_review",
+        severity: "low",
+        summary: "No notice period is agreed, so the law's default applies: 15 days' written notice ending with a month of the tenancy.",
+        explanation: `${says} This agreement doesn't state a notice period, so that default would apply. For premises under the Premises Rent Control Act, section 18 also limits when a tenant can be made to leave.`,
+        suggestedAction: "Agree a notice period for each party, and how notice is given, and add it to the agreement.",
+        values: [{ label: "Notice clauses", value: noticeClauses.length ? `${noticeClauses.length}, without a period` : "none" }],
+        clauseIds: noticeClauses.map((c) => String(c._id)),
+        paymentIds: [],
+    };
+}
+
+function noClauses(topic) {
+    return {
+        result: "unknown",
+        severity: "medium",
+        summary: "No clauses are recorded, so this can't be checked.",
+        explanation: `Neve checks the agreement's clauses for terms about ${topic}. This agreement has no clauses recorded yet.`,
+        suggestedAction: "Upload the agreement and confirm its clauses, or add them by hand.",
+        values: [],
+        clauseIds: [],
+        paymentIds: [],
+    };
+}
+
+export const LEGAL_RULES = [
+    {
+        id: "advance_limit",
+        title: "Advance rent of one month at most",
+        law: [
+            law(PRCA, "10", "10(খ)", "No more than one month's rent as advance without the Rent Controller's prior approval."),
+            law(PRCA, "23", "23(গ)", "Taking more than one month's advance without the Controller's written consent is punishable by a fine."),
+        ],
+        check: checkAdvanceLimit,
+    },
+    {
+        id: "premium_salami",
+        title: "No salami, premium or extra deposit",
+        law: [
+            law(PRCA, "10", "10(ক)", "No premium, salami, security deposit or similar sum in addition to rent."),
+            law(PRCA, "23", "23(খ)", "Demanding such a sum is punishable by a fine."),
+        ],
+        check: checkPremiumSalami,
+    },
+    {
+        id: "rent_receipts",
+        title: "A signed receipt for every rent payment",
+        law: [law(PRCA, "13", "13", "The landlord gives a signed receipt as soon as rent is paid and keeps the counterfoil.")],
+        check: checkRentReceipts,
+    },
+    {
+        id: "rent_increase",
+        title: "Rent increases within the standard rent",
+        law: [
+            law(PRCA, "7", "7", "Rent raised above the standard rent can't be recovered, whatever the agreement says."),
+            law(PRCA, "15", "15", "The Rent Controller fixes the standard rent on application."),
+            law(PRCA, "16", "16(2)", "The standard rent can be re-fixed every two years."),
+        ],
+        check: checkRentIncrease,
+    },
+    {
+        id: "eviction_protection",
+        title: "No eviction at will",
+        law: [law(PRCA, "18", "18", "No order to recover possession while the tenant pays the allowable rent and keeps to the terms, except in listed cases.")],
+        check: checkEvictionProtection,
+    },
+    {
+        id: "notice_default",
+        title: "A notice period for ending the tenancy",
+        law: [law(TPA, "106", "106", "Without a contract term, a residential lease is month to month, ended by 15 days' written notice.")],
+        check: checkNoticeDefault,
+    },
+];
+
+// --- Citations ----------------------------------------------------------------
+
+// Links each rule's sections to the approved legal-source version that holds
+// them. A section whose source isn't approved in Neve is still named, marked
+// approved: false, so a reader knows Neve can't show its reviewed text.
+export function resolveReferences(laws, sources = []) {
+    const bySourceKey = new Map(sources.map((source) => [source.sourceKey, source]));
+    return laws.map((entry) => {
+        const source = bySourceKey.get(entry.sourceKey);
+        const section = source?.sections?.find((s) => String(s.sectionNumber) === String(entry.sectionNumber));
+        if (!source || !section) return { ...entry, approved: false };
+        return {
+            ...entry,
+            approved: true,
+            legalSource: String(source._id),
+            sectionId: String(section._id),
+            version: source.version,
+            title: source.title,
+            heading: section.heading ?? "",
+            text: section.text,
+        };
+    });
+}
+
+// --- Running the checks --------------------------------------------------------
+
+export function complianceSummary(checks = []) {
+    const count = (result) => checks.filter((c) => c.result === result).length;
+    const summary = Object.fromEntries(COMPLIANCE_RESULTS.map((result) => [result, count(result)]));
+    const worst = checks.length ? checks.reduce((a, b) => (RESULT_RANK[b.result] < RESULT_RANK[a.result] ? b : a)).result : "unknown";
+    return { total: checks.length, ...summary, status: worst };
+}
+
+// Runs every rule on an agreement. sources are the approved LegalSource
+// versions for the agreement's jurisdiction, used to link each citation.
+export function checkLegalCompliance(agreement, { sources = [] } = {}) {
+    const checks = LEGAL_RULES.map((rule) => {
+        const outcome = rule.check(agreement);
+        return {
+            ruleId: rule.id,
+            title: rule.title,
+            ...outcome,
+            clauseIds: (outcome.clauseIds ?? []).map(String),
+            paymentIds: (outcome.paymentIds ?? []).map(String),
+            references: resolveReferences(rule.law, sources),
+        };
+    }).sort((a, b) => RESULT_RANK[a.result] - RESULT_RANK[b.result] || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+    return { checks, summary: complianceSummary(checks), disclaimer: COMPLIANCE_DISCLAIMER };
+}
+
+// "<rule>:<result>" for each rule that needs attention, for evaluation.
+export function complianceLabels(checks = []) {
+    return checks.filter((c) => c.result === "may_conflict" || c.result === "needs_review").map((c) => `${c.ruleId}:${c.result}`);
+}

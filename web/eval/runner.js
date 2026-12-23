@@ -9,6 +9,7 @@ import { guessCategory } from "../src/server/services/compliance.service.js";
 import { analyzeAgreementEvidence } from "../src/server/services/evidenceGraphAnalysis.service.js";
 import { normalizeAiFindings, requestRiskReview, ruleFindings, sectionsForAgreement } from "../src/server/services/contractRisk.service.js";
 import { normalizeAnswer, requestCopilotAnswer, retrieveSections } from "../src/server/services/legalCopilot.service.js";
+import { checkLegalCompliance, complianceLabels } from "../src/server/services/legalRules.service.js";
 
 // Runs Neve's evaluation datasets and scores them with the same metrics the
 // admin AI evaluation page uses. Deterministic tasks run offline; model-backed
@@ -24,6 +25,7 @@ export const DATASETS = {
     copilot_answer_quality: new URL("./datasets/copilot_answer_quality.json", import.meta.url),
     evidence_conflict: new URL("./datasets/evidence_conflict.json", import.meta.url),
     source_retrieval_bd: new URL("./datasets/source_retrieval_bd.json", import.meta.url),
+    legal_compliance: new URL("./datasets/legal_compliance.json", import.meta.url),
 };
 export const LIVE_ONLY = new Set(["agreement_extraction", "obligation_extraction", "copilot_answer_quality"]);
 
@@ -295,8 +297,19 @@ async function evidenceConflict(dataset) {
     });
 }
 
+// The legal rules (ComplianceOS) that need attention on each agreement.
+async function legalCompliance(dataset) {
+    return dataset.cases.map((c) => {
+        const started = Date.now();
+        const { agreement } = conflictCaseRecords(c);
+        const predicted = complianceLabels(checkLegalCompliance(agreement).checks);
+        return { caseId: c.id, expected: c.expected, predicted, latencyMs: Date.now() - started };
+    });
+}
+
 const RUNNERS = {
     evidence_conflict: evidenceConflict,
+    legal_compliance: legalCompliance,
     missing_information: missingInformation,
     legal_citation: legalCitation,
     agreement_extraction: agreementExtraction,

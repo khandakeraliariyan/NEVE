@@ -10,6 +10,7 @@ import { createHash, randomBytes } from "node:crypto";
 // - source_retrieval: section numbers in the top k retrieved (read recall@k)
 // - copilot_answer_quality: sections cited, or "abstain" when the question
 //   isn't covered; false positives are unsupported (hallucinated) citations
+// - legal_compliance: <rule>:<result> for each legal rule needing attention
 export const AI_EVALUATION_TASKS = [
     "ocr",
     "agreement_extraction",
@@ -25,6 +26,7 @@ export const AI_EVALUATION_TASKS = [
     "distance_calculation",
     "property_matching",
     "evidence_conflict",
+    "legal_compliance",
 ];
 
 const maximumCases = 1000;

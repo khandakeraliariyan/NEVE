@@ -7,7 +7,7 @@ import { AI_EVALUATION_TASKS } from "../src/server/services/aiEvaluation.service
 
 const baseline = JSON.parse(await readFile(new URL("../eval/baseline.json", import.meta.url), "utf8"));
 
-for (const task of ["missing_information", "legal_citation", "risk_detection", "source_retrieval", "evidence_conflict", "source_retrieval_bd"]) {
+for (const task of ["missing_information", "legal_citation", "risk_detection", "source_retrieval", "evidence_conflict", "source_retrieval_bd", "legal_compliance"]) {
     test(`${task} evaluation stays at or above its baseline`, async () => {
         const { metrics } = await runTask(task);
         assert.equal(metrics.failureCount, 0);
@@ -22,7 +22,7 @@ test("model-backed tasks need --live", async () => {
 });
 
 test("every dataset names a registered task with unique case IDs", async () => {
-    for (const task of ["missing_information", "legal_citation", "agreement_extraction", "obligation_extraction", "risk_detection", "source_retrieval", "copilot_answer_quality", "evidence_conflict"]) {
+    for (const task of ["missing_information", "legal_citation", "agreement_extraction", "obligation_extraction", "risk_detection", "source_retrieval", "copilot_answer_quality", "evidence_conflict", "legal_compliance"]) {
         const dataset = await loadDataset(task);
         assert.equal(dataset.task, task);
         assert.ok(AI_EVALUATION_TASKS.includes(dataset.task));

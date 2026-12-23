@@ -1,0 +1,249 @@
+{
+    "name": "neve-legal-compliance",
+    "version": "1",
+    "task": "legal_compliance",
+    "description": "Agreements labelled with the legal rules (legalRules.service.js LEGAL_RULES) a careful reader expects to need attention, as <rule>:<result> for results may_conflict and needs_review. Rules: advance_limit (Premises Rent Control Act s.10(kha)), premium_salami (s.10(ka)), rent_receipts (s.13), rent_increase (ss.7, 15, 16), eviction_protection (s.18), notice_default (Transfer of Property Act s.106). English and Bangla wording, including negations and wording that looks similar but isn't a breach. Labelled by reading each clause, not by running the rules: 'rent payable quarterly in advance' is an advance of three months' rent that the rules are not expected to recognise. All names, amounts and text are invented for testing.",
+    "cases": [
+        {
+            "id": "clean-en",
+            "agreement": { "monthlyRentBdt": 30000, "advanceRentBdt": 30000, "depositBdt": 0 },
+            "clauses": [
+                { "category": "rent", "text": "Monthly rent is Tk 30,000, payable by the 7th of each month through bank transfer." },
+                { "category": "deposit", "text": "The tenant has paid one month's rent (Tk 30,000) as advance, to be adjusted against the final month." },
+                { "category": "notice", "text": "Either party must give one month's written notice to end this agreement." },
+                { "category": "maintenance", "text": "The landlord repairs the roof, wiring and plumbing; the tenant repairs damage they cause." }
+            ],
+            "payments": [{ "paymentType": "rent", "amountBdt": 30000, "paidAt": "2026-03-05", "payer": "renter", "receiptFile": "000000000000000000000001" }],
+            "expected": []
+        },
+        {
+            "id": "advance-recorded-3-months",
+            "agreement": { "monthlyRentBdt": 18000, "advanceRentBdt": 54000 },
+            "clauses": [
+                { "category": "rent", "text": "Rent is Tk 18,000 per month, due on the 1st." },
+                { "category": "notice", "text": "Either party gives two months' notice in writing." }
+            ],
+            "expected": ["advance_limit:may_conflict"]
+        },
+        {
+            "id": "advance-clause-2-months-en",
+            "agreement": { "monthlyRentBdt": 22000 },
+            "clauses": [
+                { "category": "deposit", "text": "The tenant shall deposit two months' rent in advance, which will be refunded at the end of the tenancy." },
+                { "category": "notice", "text": "Notice to quit: one month, in writing." }
+            ],
+            "expected": ["advance_limit:may_conflict"]
+        },
+        {
+            "id": "advance-clause-6-months-bn",
+            "agreement": { "monthlyRentBdt": 15000 },
+            "clauses": [
+                { "category": "deposit", "text": "ভাড়াটিয়া ছয় মাসের অগ্রিম ভাড়া প্রদান করিয়াছেন যাহা প্রতি মাসের ভাড়া হইতে সমন্বয় করা হইবে।" },
+                { "category": "notice", "text": "চুক্তি শেষ করিতে হইলে এক মাস পূর্বে নোটিশ দিতে হইবে।" }
+            ],
+            "expected": ["advance_limit:may_conflict"]
+        },
+        {
+            "id": "advance-amount-bangla-digits",
+            "agreement": { "monthlyRentBdt": 12000 },
+            "clauses": [
+                { "category": "deposit", "text": "অগ্রিম বাবদ ৩৬,০০০ টাকা প্রদান করা হইল।" },
+                { "category": "notice", "text": "যেকোনো পক্ষ দুই মাস পূর্বে লিখিত নোটিশ দিবেন।" }
+            ],
+            "expected": ["advance_limit:may_conflict"]
+        },
+        {
+            "id": "advance-paid-in-two-instalments",
+            "agreement": { "monthlyRentBdt": 20000 },
+            "clauses": [
+                { "category": "rent", "text": "Rent of Tk 20,000 is due by the 5th of each month." },
+                { "category": "notice", "text": "Either party gives one month's notice." }
+            ],
+            "payments": [
+                { "paymentType": "advance", "amountBdt": 20000, "paidAt": "2026-01-01", "payer": "renter" },
+                { "paymentType": "advance", "amountBdt": 20000, "paidAt": "2026-01-15", "payer": "renter" }
+            ],
+            "expected": ["advance_limit:may_conflict"]
+        },
+        {
+            "id": "advance-one-month-bn",
+            "agreement": { "monthlyRentBdt": 25000, "advanceRentBdt": 25000 },
+            "clauses": [
+                { "category": "deposit", "text": "এক মাসের ভাড়া অগ্রিম হিসেবে প্রদান করা হইয়াছে।" },
+                { "category": "notice", "text": "যেকোনো পক্ষ এক মাস পূর্বে নোটিশ দিয়ে চুক্তি শেষ করিতে পারিবেন।" }
+            ],
+            "expected": []
+        },
+        {
+            "id": "rent-paid-ahead-each-month",
+            "agreement": { "monthlyRentBdt": 25000, "advanceRentBdt": 25000 },
+            "clauses": [
+                { "category": "rent", "text": "Rent of Tk 25,000 shall be paid in advance by the 5th of each month." },
+                { "category": "notice", "text": "Either party may end the tenancy with one month's notice." }
+            ],
+            "expected": []
+        },
+        {
+            "id": "rent-payable-quarterly-in-advance",
+            "agreement": { "monthlyRentBdt": 16000 },
+            "clauses": [
+                { "category": "rent", "text": "Rent of Tk 16,000 per month is payable quarterly in advance." },
+                { "category": "notice", "text": "Either party may end the tenancy with one month's notice." }
+            ],
+            "expected": ["advance_limit:may_conflict"]
+        },
+        {
+            "id": "key-money-en",
+            "agreement": { "monthlyRentBdt": 35000, "advanceRentBdt": 35000 },
+            "clauses": [
+                { "category": "other", "text": "In addition, the tenant shall pay key money of Tk 2,00,000 at signing." },
+                { "category": "notice", "text": "Either party gives two months' notice." }
+            ],
+            "expected": ["premium_salami:may_conflict"]
+        },
+        {
+            "id": "selami-bn",
+            "agreement": { "monthlyRentBdt": 20000, "advanceRentBdt": 20000 },
+            "clauses": [
+                { "category": "other", "text": "চুক্তি স্বাক্ষরের সময় ভাড়াটিয়া ১,০০,০০০ টাকা সেলামি প্রদান করিবেন যাহা ফেরতযোগ্য নয়।" },
+                { "category": "notice", "text": "যেকোনো পক্ষ দুই মাস পূর্বে নোটিশ দিবেন।" }
+            ],
+            "expected": ["premium_salami:may_conflict"]
+        },
+        {
+            "id": "no-salami-list-en",
+            "agreement": { "monthlyRentBdt": 28000, "advanceRentBdt": 28000 },
+            "clauses": [
+                { "category": "deposit", "text": "The landlord confirms that no salami, premium or key money has been taken." },
+                { "category": "notice", "text": "Either party gives one month's notice." }
+            ],
+            "expected": []
+        },
+        {
+            "id": "security-deposit-en",
+            "agreement": { "monthlyRentBdt": 40000, "advanceRentBdt": 40000, "depositBdt": 80000 },
+            "clauses": [
+                { "category": "deposit", "text": "A refundable security deposit of Tk 80,000 is held by the landlord and returned within 30 days of handover." },
+                { "category": "notice", "text": "Either party gives two months' notice." }
+            ],
+            "expected": ["premium_salami:needs_review"]
+        },
+        {
+            "id": "receipts-missing",
+            "agreement": { "monthlyRentBdt": 15000, "advanceRentBdt": 15000 },
+            "clauses": [
+                { "category": "rent", "text": "Rent of Tk 15,000 is paid in cash by the 10th." },
+                { "category": "notice", "text": "Either party gives one month's notice." }
+            ],
+            "payments": [
+                { "paymentType": "rent", "amountBdt": 15000, "paidAt": "2026-02-10", "payer": "renter", "receiptFile": "000000000000000000000002" },
+                { "paymentType": "rent", "amountBdt": 15000, "paidAt": "2026-03-10", "payer": "renter", "reference": "bKash 9KQ2" },
+                { "paymentType": "rent", "amountBdt": 15000, "paidAt": "2026-04-10", "payer": "renter" }
+            ],
+            "expected": ["rent_receipts:needs_review"]
+        },
+        {
+            "id": "receipt-refused",
+            "agreement": { "monthlyRentBdt": 14000, "advanceRentBdt": 14000 },
+            "clauses": [
+                { "category": "rent", "text": "Rent shall be paid in cash and no receipt will be issued." },
+                { "category": "notice", "text": "Either party gives one month's notice." }
+            ],
+            "payments": [{ "paymentType": "rent", "amountBdt": 14000, "paidAt": "2026-02-01", "payer": "renter" }],
+            "expected": ["rent_receipts:may_conflict"]
+        },
+        {
+            "id": "increase-sole-discretion-en",
+            "agreement": { "monthlyRentBdt": 26000, "advanceRentBdt": 26000 },
+            "clauses": [
+                { "category": "rent", "text": "The landlord reserves the right to revise the rent at his sole discretion." },
+                { "category": "notice", "text": "Either party gives one month's notice." }
+            ],
+            "expected": ["rent_increase:needs_review"]
+        },
+        {
+            "id": "increase-annual-bn",
+            "agreement": { "monthlyRentBdt": 18000, "advanceRentBdt": 18000 },
+            "clauses": [
+                { "category": "rent", "text": "প্রতি বছর ভাড়া ১০% হারে বৃদ্ধি পাইবে।" },
+                { "category": "notice", "text": "যেকোনো পক্ষ এক মাস পূর্বে নোটিশ দিবেন।" }
+            ],
+            "expected": ["rent_increase:needs_review"]
+        },
+        {
+            "id": "increase-with-tax-en",
+            "agreement": { "monthlyRentBdt": 21000, "advanceRentBdt": 21000 },
+            "clauses": [
+                { "category": "rent", "text": "The landlord can raise the rent whenever the municipal holding tax goes up." },
+                { "category": "notice", "text": "Either party gives one month's notice." }
+            ],
+            "expected": ["rent_increase:needs_review"]
+        },
+        {
+            "id": "rent-fixed-en",
+            "agreement": { "monthlyRentBdt": 24000, "advanceRentBdt": 24000 },
+            "clauses": [
+                { "category": "rent", "text": "The rent shall remain fixed for the full term of two years." },
+                { "category": "maintenance", "text": "The tenant may increase the security of the door at their own cost." },
+                { "category": "notice", "text": "Either party gives one month's notice." }
+            ],
+            "expected": []
+        },
+        {
+            "id": "evict-on-demand-en",
+            "agreement": { "monthlyRentBdt": 30000, "advanceRentBdt": 30000 },
+            "clauses": [
+                { "category": "term", "text": "The landlord may terminate this tenancy and require the tenant to vacate immediately upon demand." },
+                { "category": "notice", "text": "The tenant gives one month's notice before leaving." }
+            ],
+            "expected": ["eviction_protection:may_conflict"]
+        },
+        {
+            "id": "evict-without-reason-bn",
+            "agreement": { "monthlyRentBdt": 17000, "advanceRentBdt": 17000 },
+            "clauses": [
+                { "category": "term", "text": "বাড়ীওয়ালা কোন কারণ দর্শানো ছাড়া যে কোন সময় চুক্তি বাতিল করিতে পারিবেন।" },
+                { "category": "notice", "text": "ভাড়াটিয়া বাসা ছাড়ার এক মাস পূর্বে নোটিশ দিবেন।" }
+            ],
+            "expected": ["eviction_protection:may_conflict"]
+        },
+        {
+            "id": "mutual-termination-en",
+            "agreement": { "monthlyRentBdt": 27000, "advanceRentBdt": 27000 },
+            "clauses": [
+                { "category": "term", "text": "Either party may terminate this agreement by giving the other two months' notice in writing." }
+            ],
+            "expected": []
+        },
+        {
+            "id": "no-notice-term",
+            "agreement": { "monthlyRentBdt": 19000, "advanceRentBdt": 19000 },
+            "clauses": [
+                { "category": "rent", "text": "Rent of Tk 19,000 is due by the 5th of each month." },
+                { "category": "deposit", "text": "One month's rent is paid as advance and refunded at the end." }
+            ],
+            "expected": ["notice_default:needs_review"]
+        },
+        {
+            "id": "dhaka-agreement-bn",
+            "agreement": { "monthlyRentBdt": 25000 },
+            "clauses": [
+                { "category": "deposit", "text": "ভাড়াটিয়া তিন মাসের ভাড়া অগ্রিম হিসেবে প্রদান করিবেন এবং ৫০,০০০ টাকা সালামী দিবেন।" },
+                { "category": "rent", "text": "মাসিক ভাড়া ২৫,০০০ টাকা প্রতি মাসের ৫ তারিখের মধ্যে পরিশোধ করিতে হইবে। বাড়িওয়ালা প্রয়োজনমত যেকোনো সময় ভাড়া বৃদ্ধি করিতে পারিবেন।" },
+                { "category": "other", "text": "মালিক চাহিবামাত্র ভাড়াটিয়া বাসা খালি করে দিতে বাধ্য থাকিবেন।" }
+            ],
+            "payments": [
+                { "paymentType": "rent", "amountBdt": 25000, "paidAt": "2026-02-05", "payer": "renter" },
+                { "paymentType": "rent", "amountBdt": 25000, "paidAt": "2026-03-05", "payer": "renter" }
+            ],
+            "expected": [
+                "advance_limit:may_conflict",
+                "premium_salami:may_conflict",
+                "rent_increase:needs_review",
+                "eviction_protection:may_conflict",
+                "rent_receipts:needs_review",
+                "notice_default:needs_review"
+            ]
+        }
+    ]
+}
