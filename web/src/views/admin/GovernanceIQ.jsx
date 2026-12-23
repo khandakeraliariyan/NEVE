@@ -76,7 +76,7 @@ function Evaluations({ trends }) {
                 </thead>
                 <tbody className="divide-y divide-line">
                     {trends.map((t) => (
-                        <tr key={t.task}>
+                        <tr key={t.id}>
                             <td className="py-1.5 pr-4 font-medium">{t.name}</td>
                             <td className="pr-4">
                                 {score(t.latest?.score)} <span className="text-xs text-muted">{t.metric === "recall" ? "recall" : "F1"}</span>

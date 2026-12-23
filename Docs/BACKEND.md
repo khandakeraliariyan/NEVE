@@ -335,7 +335,7 @@ sources and data, for admins. `loadGovernanceInputs({ days })` reads the records
 
 | Area | Controls (status: `pass`, `attention`, `fail` or `unknown`) |
 |---|---|
-| AI | Every governed evaluation task run in the last 30 days; no score dropped more than 2 points from the previous run; people respond to AI findings (attention if over half of at least 10 are dismissed); reported Copilot answers reviewed (fail after 7 days); AI calls succeed (attention if more than 10% of at least 20 fail) |
+| AI | Every governed evaluation task run in the last 30 days; no score dropped more than 2 points from the previous run on the same dataset and version; people respond to AI findings (attention if over half of at least 10 are dismissed); reported Copilot answers reviewed (fail after 7 days); AI calls succeed (attention if more than 10% of at least 20 fail) |
 | Legal sources | Approved sources in use; every approved version approved by a second admin; none waiting over 7 days for review; no citations to a replaced version |
 | Data | Admin audit trail and sensitive-access log hash chains verify (`verifyLogChain`); retention purge within 48 hours; backup within 8 days; no high or critical security incident open |
 

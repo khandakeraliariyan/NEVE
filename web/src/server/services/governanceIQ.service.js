@@ -60,42 +60,67 @@ const control = (id, area, title, status, evidence, action = "") => ({ id, area,
 // --- AI governance ---------------------------------------------------------------
 
 // The latest and previous run of each governed task.
+// Names for datasets, when one task has more than one.
+const DATASET_NAMES = {
+    "neve-source-retrieval": "synthetic law",
+    "neve-source-retrieval-bd": "Bangladesh law, English and Bangla questions",
+};
+
+// One trend per governed task and dataset: the latest run, and the run before
+// it on the same dataset and version. A task can have several datasets run
+// side by side (source retrieval has a synthetic one and one on the real
+// corpus), so runs are never compared across datasets or dataset versions.
+// A governed task with no run gets one empty trend.
 export function evaluationTrends(runs = []) {
-    const byTask = new Map();
+    const byDataset = new Map();
     for (const run of [...runs].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))) {
         if (!GOVERNED_TASKS[run.task]) continue;
-        const list = byTask.get(run.task) ?? [];
-        if (list.length < 2) list.push(run);
-        byTask.set(run.task, list);
+        const key = `${run.task}|${run.datasetName ?? ""}`;
+        const entry = byDataset.get(key);
+        if (!entry) byDataset.set(key, { task: run.task, dataset: run.datasetName ?? null, latest: run, previous: null });
+        else if (!entry.previous && (run.datasetVersion ?? null) === (entry.latest.datasetVersion ?? null)) entry.previous = run;
     }
-    return Object.entries(GOVERNED_TASKS).map(([task, { name, metric }]) => {
-        const [latest, previous] = byTask.get(task) ?? [];
-        const score = (run) => (run && typeof run[metric] === "number" ? run[metric] : null);
-        const change = score(latest) !== null && score(previous) !== null ? score(latest) - score(previous) : null;
-        return {
-            task,
-            name,
-            metric,
-            latest: latest ? { score: score(latest), createdAt: latest.createdAt, modelName: latest.modelName, datasetName: latest.datasetName, caseCount: latest.caseCount } : null,
-            previous: previous ? { score: score(previous), createdAt: previous.createdAt } : null,
-            change,
-            regressed: change !== null && change < -REGRESSION_MARGIN,
-        };
+    return Object.entries(GOVERNED_TASKS).flatMap(([task, { name, metric }]) => {
+        const entries = [...byDataset.values()].filter((e) => e.task === task).sort((a, b) => String(a.dataset).localeCompare(String(b.dataset)));
+        if (!entries.length) return [{ id: task, task, dataset: null, name, metric, latest: null, previous: null, change: null, regressed: false }];
+        return entries.map(({ dataset, latest, previous }) => {
+            const score = (run) => (run && typeof run[metric] === "number" ? run[metric] : null);
+            const change = score(latest) !== null && score(previous) !== null ? score(latest) - score(previous) : null;
+            return {
+                id: `${task}|${dataset ?? ""}`,
+                task,
+                dataset,
+                name: entries.length > 1 ? `${name} (${DATASET_NAMES[dataset] ?? dataset})` : name,
+                metric,
+                latest: { score: score(latest), createdAt: latest.createdAt, modelName: latest.modelName, datasetName: latest.datasetName, datasetVersion: latest.datasetVersion ?? null, caseCount: latest.caseCount },
+                previous: previous ? { score: score(previous), createdAt: previous.createdAt } : null,
+                change,
+                regressed: change !== null && change < -REGRESSION_MARGIN,
+            };
+        });
     });
 }
 
 function evaluationControls(trends, now) {
-    const stale = trends.filter((t) => !t.latest || daysBetween(t.latest.createdAt, now) > EVALUATION_MAX_AGE_DAYS);
-    const evaluated = trends.length - stale.length;
+    // A task counts as tested when any of its datasets ran recently.
+    const tasks = Object.entries(GOVERNED_TASKS).map(([task, { name }]) => {
+        const latestRun = trends
+            .filter((t) => t.task === task && t.latest)
+            .map((t) => new Date(t.latest.createdAt))
+            .sort((a, b) => b - a)[0];
+        return { name, fresh: Boolean(latestRun) && daysBetween(latestRun, now) <= EVALUATION_MAX_AGE_DAYS };
+    });
+    const stale = tasks.filter((t) => !t.fresh);
+    const evaluated = tasks.length - stale.length;
     const tested =
-        evaluated === trends.length
-            ? control("ai_evaluated", "ai", "AI features are tested", "pass", `All ${trends.length} governed tasks were evaluated in the last ${EVALUATION_MAX_AGE_DAYS} days.`)
+        evaluated === tasks.length
+            ? control("ai_evaluated", "ai", "AI features are tested", "pass", `All ${tasks.length} governed tasks were evaluated in the last ${EVALUATION_MAX_AGE_DAYS} days.`)
             : control(
                   "ai_evaluated",
                   "ai",
                   "AI features are tested",
                   evaluated === 0 ? "fail" : "attention",
-                  `${evaluated} of ${trends.length} governed tasks were evaluated in the last ${EVALUATION_MAX_AGE_DAYS} days. Not evaluated recently: ${stale.map((t) => t.name).join(", ")}.`,
+                  `${evaluated} of ${tasks.length} governed tasks were evaluated in the last ${EVALUATION_MAX_AGE_DAYS} days. Not evaluated recently: ${stale.map((t) => t.name).join(", ")}.`,
                   "Run npm run eval -- --save to record new evaluation runs."
               );
 
@@ -114,9 +139,9 @@ function evaluationControls(trends, now) {
             "Check what changed in the model, prompt or rules before the latest run."
         );
     } else if (!compared.length) {
-        noRegression = control("ai_no_regression", "ai", "No drop in test scores", "unknown", "No task has two evaluation runs to compare yet.");
+        noRegression = control("ai_no_regression", "ai", "No drop in test scores", "unknown", "No dataset has two evaluation runs to compare yet.");
     } else {
-        noRegression = control("ai_no_regression", "ai", "No drop in test scores", "pass", `None of the ${plural(compared.length, "task")} with two runs scored lower in its latest run.`);
+        noRegression = control("ai_no_regression", "ai", "No drop in test scores", "pass", `None of the ${plural(compared.length, "dataset")} with two runs scored lower in its latest run.`);
     }
     return [tested, noRegression];
 }
@@ -332,7 +357,7 @@ export async function loadGovernanceInputs({ now = new Date(), days = 30 } = {})
         AIEvaluationRun.find({ task: { $in: Object.keys(GOVERNED_TASKS) }, status: "completed" })
             .sort({ createdAt: -1 })
             .limit(200)
-            .select("task modelName datasetName caseCount f1 precision recall exactMatchRate createdAt")
+            .select("task modelName datasetName datasetVersion caseCount f1 precision recall exactMatchRate createdAt")
             .lean(),
         ContractRiskAnalysis.aggregate([
             { $unwind: "$findings" },

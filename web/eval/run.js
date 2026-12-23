@@ -20,7 +20,9 @@ const value = (name) => {
 
 const pct = (v) => (v === null || v === undefined ? "  -  " : `${(v * 100).toFixed(1)}%`);
 
-async function save(metrics) {
+// One connection for every run: connectDatabase() keeps its first connection,
+// so connecting again after a disconnect would hand back a closed client.
+async function save(runs) {
     const [{ connectDatabase }, { default: mongoose }, { default: AIEvaluationRun }, { default: User }] = await Promise.all([
         import("../src/server/config/database.js"),
         import("mongoose"),
@@ -31,8 +33,10 @@ async function save(metrics) {
     try {
         const admin = await User.findOne({ role: "admin", isActive: true }).select("_id");
         if (!admin) throw new Error("No active admin to record the run under.");
-        const run = await AIEvaluationRun.create({ ...metrics, submittedBy: admin._id });
-        console.log(`  saved as evaluation run ${run._id}`);
+        for (const metrics of runs) {
+            const run = await AIEvaluationRun.create({ ...metrics, submittedBy: admin._id });
+            console.log(`${metrics.task}: saved as evaluation run ${run._id}`);
+        }
     } finally {
         await mongoose.disconnect();
     }
@@ -44,6 +48,7 @@ async function main() {
     const tasks = only ? [only] : Object.keys(DATASETS).filter((task) => live || !LIVE_ONLY.has(task));
     const baseline = JSON.parse(await readFile(new URL("./baseline.json", import.meta.url), "utf8"));
     const problems = [];
+    const runs = [];
     await mkdir(new URL("./results/", import.meta.url), { recursive: true });
 
     for (const task of tasks) {
@@ -62,7 +67,11 @@ async function main() {
         const stamp = new Date().toISOString().replace(/[:.]/g, "-");
         await writeFile(new URL(`./results/${task}-${stamp}.json`, import.meta.url), JSON.stringify({ metrics, cases }, null, 2));
         problems.push(...compareWithBaseline(metrics, baseline, task));
-        if (flag("save")) await save(metrics);
+        runs.push(metrics);
+    }
+    if (flag("save")) {
+        console.log("");
+        await save(runs);
     }
 
     if (problems.length) {

@@ -95,6 +95,34 @@ test("evaluation trends take the latest two runs of each governed task and flag 
     assert.equal(trends.find((t) => t.task === "legal_compliance").latest, null);
 });
 
+test("runs are compared only within one dataset and version, never across a task's datasets", () => {
+    // One `npm run eval -- --save` stores both source-retrieval datasets; the Bangladesh one scores lower by design.
+    const sameRun = [
+        { task: "source_retrieval", datasetName: "neve-source-retrieval", datasetVersion: 1, recall: 1, createdAt: daysAgo(1) },
+        { task: "source_retrieval", datasetName: "neve-source-retrieval-bd", datasetVersion: 1, recall: 0.89, createdAt: daysAgo(1) },
+    ];
+    let trends = evaluationTrends(sameRun).filter((t) => t.task === "source_retrieval");
+    assert.deepEqual(trends.map((t) => [t.name, t.latest.score, t.previous, t.regressed]), [
+        ["Legal source retrieval (synthetic law)", 1, null, false],
+        ["Legal source retrieval (Bangladesh law, English and Bangla questions)", 0.89, null, false],
+    ]);
+    assert.equal(byId(buildGovernanceReport({ ...goodInputs(), evaluations: [...goodRuns().filter((r) => r.task !== "source_retrieval"), ...sameRun] }, { now })).ai_no_regression.status, "pass");
+
+    // A real drop on the same dataset is still caught.
+    const later = [{ task: "source_retrieval", datasetName: "neve-source-retrieval-bd", datasetVersion: 1, recall: 0.7, createdAt: daysAgo(0) }, ...sameRun];
+    trends = evaluationTrends(later).filter((t) => t.task === "source_retrieval");
+    assert.deepEqual(trends.map((t) => [t.dataset, t.regressed]), [["neve-source-retrieval", false], ["neve-source-retrieval-bd", true]]);
+    const control = byId(buildGovernanceReport({ ...goodInputs(), evaluations: later }, { now })).ai_no_regression;
+    assert.equal(control.status, "fail");
+    assert.match(control.evidence, /^Legal source retrieval \(Bangladesh law, English and Bangla questions\) recall fell from 89% to 70%/);
+
+    // A new dataset version isn't compared with the old one.
+    const bumped = [{ task: "risk_detection", datasetName: "neve-risk-detection", datasetVersion: 2, f1: 0.6, createdAt: daysAgo(0) }, { task: "risk_detection", datasetName: "neve-risk-detection", datasetVersion: 1, f1: 0.95, createdAt: daysAgo(3) }];
+    const risk = evaluationTrends(bumped).find((t) => t.task === "risk_detection");
+    assert.equal(risk.previous, null);
+    assert.equal(risk.regressed, false);
+});
+
 test("stale, missing and regressed evaluations raise AI alerts", () => {
     const inputs = goodInputs();
     inputs.evaluations = [
