@@ -59,5 +59,10 @@
       "jose": "^5.10.0"
     },
     "minimatch": "^11.0.9"
+  },
+  "allowScripts": {
+    "@firebase/util": false,
+    "protobufjs": false,
+    "tesseract.js": false
   }
 }
