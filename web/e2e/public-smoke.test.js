@@ -35,6 +35,19 @@ async function open(path) {
     await driver.get(`${baseUrl}${path}`);
 }
 
+// Waits until <main> shows text matching `pattern`. After a click the URL
+// changes before the new page has rendered (it shows "Loading…" first), so
+// <main> is read again until it matches; on timeout the assertion shows it.
+async function waitForMain(pattern) {
+    let text = "";
+    await driver
+        .wait(async () => {
+            text = await driver.findElement(By.css("main")).getText().catch(() => "");
+            return pattern.test(text);
+        }, 10000)
+        .catch(() => assert.match(text, pattern));
+}
+
 test("landing page presents NEVE's legal intelligence features", async () => {
     await open("/");
     const heading = await driver.wait(until.elementLocated(By.css("main h1")), 10000);
@@ -57,15 +70,15 @@ test("home search opens discovery with the selected filters", async () => {
     assert.equal(current.pathname, "/properties");
     assert.equal(current.searchParams.get("city"), "Dhaka");
     assert.equal(current.searchParams.get("area"), "Dhanmondi");
-    assert.match(await driver.findElement(By.css("main")).getText(), /City: Dhaka/);
+    await waitForMain(/City: Dhaka/);
 });
 
 test("public navigation opens the property comparison page", async () => {
     await open("/");
     await driver.findElement(By.css('header a[href="/compare"]')).click();
     await driver.wait(until.urlContains("/compare"), 10000);
+    await waitForMain(/Nothing to compare yet/);
     assert.equal(await driver.findElement(By.css("main h1")).getText(), "Property comparison");
-    assert.match(await driver.findElement(By.css("main")).getText(), /Nothing to compare yet/);
 });
 
 test("mobile navigation opens and routes to property discovery", async () => {
@@ -77,7 +90,7 @@ test("mobile navigation opens and routes to property discovery", async () => {
     await driver.findElement(By.css('header nav[aria-label="Mobile navigation"] a[href="/properties"]')).click();
     await driver.wait(until.urlContains("/properties"), 10000);
     assert.equal(new URL(await driver.getCurrentUrl()).pathname, "/properties");
-    await driver.wait(until.elementTextContains(driver.findElement(By.css("main")), "All published homes"), 10000);
+    await waitForMain(/All published homes/);
 });
 
 test("privacy policy route renders its page", async () => {

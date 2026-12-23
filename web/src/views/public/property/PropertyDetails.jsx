@@ -452,7 +452,7 @@ export default function PropertyDetails() {
                     {landlord && (
                         <Card className="flex flex-wrap items-center gap-4">
                             {landlord.photoURL ? (
-                                <img src={landlord.photoURL} alt="" className="h-14 w-14 rounded-full object-cover" />
+                                <img src={landlord.photoURL} alt="" className="h-14 w-14 rounded-full object-cover" referrerPolicy="no-referrer" />
                             ) : (
                                 <span className="flex h-14 w-14 items-center justify-center rounded-full bg-sage text-lg font-semibold text-forest">
                                     {landlord.displayName?.slice(0, 2).toUpperCase()}

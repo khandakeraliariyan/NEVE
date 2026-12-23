@@ -25,9 +25,11 @@ export const viewport = {
     themeColor: "#a39587",
 };
 
+// index.css makes in-page scrolling smooth; data-scroll-behavior tells Next.js
+// to jump straight to the top on page changes instead of gliding there.
 export default function RootLayout({ children }) {
     return (
-        <html lang="en" className={`${body.variable} ${heading.variable} ${bengali.variable}`} suppressHydrationWarning>
+        <html lang="en" className={`${body.variable} ${heading.variable} ${bengali.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
             <body>
                 <Script id="reveal-boot" strategy="beforeInteractive">
                     {REVEAL_BOOT}

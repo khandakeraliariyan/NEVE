@@ -11,7 +11,8 @@ const ROLE_TITLES = { renter: "Renter", landlord: "Property owner" };
 
 function Avatar({ profile, size = "h-20 w-20 text-2xl" }) {
     if (profile.photoURL) {
-        return <img src={profile.photoURL} alt="" className={`${size} rounded-full object-cover`} />;
+        // Google's photo server refuses (429) requests that carry a Referer.
+        return <img src={profile.photoURL} alt="" className={`${size} rounded-full object-cover`} referrerPolicy="no-referrer" />;
     }
     return (
         <span className={`flex ${size} items-center justify-center rounded-full bg-sage font-semibold text-forest`}>
