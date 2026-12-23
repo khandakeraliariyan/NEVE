@@ -6,6 +6,7 @@ import { ExtractionError, isExtractionConfigured } from "../services/agreementEx
 import {
     attachRuleReferences,
     buildAnalysisReport,
+    legalFindings,
     mergeFindings,
     normalizeAiFindings,
     requestRiskReview,
@@ -21,7 +22,7 @@ const userId = (req) => req.neveUser._id;
 const running = new Set();
 
 export const RISK_DISCLAIMER =
-    "Risk findings point to wording worth checking. They come from rule checks and, when available, an AI review grounded in approved legal sources. They aren't legal advice and don't decide whether a clause is lawful.";
+    "Risk findings point to wording worth checking. They come from rule checks, legal rules that compare the agreement with specific sections of Bangladesh's rental law, and, when available, an AI review grounded in approved legal sources. They aren't legal advice and don't decide whether a clause is lawful.";
 
 async function loadAgreement(req, res) {
     if (!validId(req.params.agreementId)) {
@@ -79,7 +80,7 @@ export async function runRiskAnalysis(req, res, next) {
         const sources = await LegalSource.find({ jurisdiction: agreement.jurisdiction, status: "approved" })
             .select("sourceKey version title citation jurisdiction sourceUrl reviewedAt sections")
             .lean();
-        const rules = attachRuleReferences(ruleFindings(agreement), sources, agreement);
+        const rules = [...attachRuleReferences(ruleFindings(agreement), sources, agreement), ...legalFindings(agreement.toObject(), sources)];
         let aiFindings = [];
         const meta = { status: "rules_only", model: null, aiError: null, usage: { inputTokens: null, outputTokens: null }, latencyMs: null };
         if (isExtractionConfigured() && (agreement.clauses ?? []).length) {

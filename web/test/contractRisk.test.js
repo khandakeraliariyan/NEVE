@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import mongoose from "mongoose";
 
+import { AI_RISK_TYPES, RISK_TYPES } from "../src/server/models/ContractRiskAnalysis.js";
 import {
     attachRuleReferences,
     buildAnalysisReport,
+    legalFindings,
     mergeFindings,
     normalizeAiFindings,
     requestRiskReview,
+    RiskReviewSchema,
     riskSummary,
     ruleFindings,
 } from "../src/server/services/contractRisk.service.js";
@@ -168,4 +171,51 @@ test("the analysis report lists terms, clauses and findings", () => {
     assert.ok(report.includes("Clause 1"));
     assert.ok(report.includes("not legal advice"));
     assert.ok(buildAnalysisReport(agreement, null).includes("No risk analysis has been run yet."));
+});
+
+test("legal rules become legal_conflict findings that cite only approved sections", () => {
+    const agreement = fullAgreement();
+    agreement.advanceRentBdt = 75000;
+    agreement.depositBdt = 0;
+    const salami = clause("deposit", "The tenant pays a salami of Tk 1,00,000 on signing.");
+    agreement.clauses.push(salami);
+    agreement.payments = [];
+    const sectionId = id();
+    const legalSource = id();
+    const sources = [{ _id: legalSource, sourceKey: "bd-premises-rent-control-act-1991", version: 3, title: "Premises Rent Control Act, 1991", sections: [{ _id: sectionId, sectionNumber: "10", heading: "Premium", text: "..." }] }];
+    const findings = legalFindings(agreement, sources);
+    assert.deepEqual(findings.map((f) => f.key).sort(), ["legal_conflict:advance_limit", "legal_conflict:premium_salami"]);
+    const advance = findings.find((f) => f.key === "legal_conflict:advance_limit");
+    assert.equal(advance.type, "legal_conflict");
+    assert.equal(advance.method, "rule");
+    assert.equal(advance.severity, "high");
+    assert.equal(advance.title, "May conflict with the law: Advance rent of one month at most");
+    assert.match(advance.explanation, /3 months' rent/);
+    assert.match(advance.basis, /Legal rule check \(no AI\) against Premises Rent Control Act, 1991, section 10\(খ\)/);
+    assert.match(advance.basis, /Advance recorded: ৳75,000/);
+    assert.equal(advance.questionsToAsk.length, 2);
+    // Section 23 isn't in the approved source pack, so only section 10 is linked.
+    assert.deepEqual(advance.legalReferences, [{ legalSource: String(legalSource), sectionId: String(sectionId), title: "Premises Rent Control Act, 1991", sectionNumber: "10", heading: "Premium", version: 3, matchedBy: "rule" }]);
+    const premium = findings.find((f) => f.key === "legal_conflict:premium_salami");
+    assert.deepEqual(premium.clauseIds, [String(salami._id)]);
+});
+
+test("receipts missing from payment records and the notice default stay in ComplianceOS", () => {
+    const agreement = fullAgreement();
+    agreement.advanceRentBdt = 25000;
+    agreement.depositBdt = 0;
+    agreement.clauses = agreement.clauses.filter((c) => c.category !== "notice");
+    agreement.payments = [{ _id: id(), paymentType: "rent", amountBdt: 25000, paidAt: new Date(), status: "recorded", receiptFile: null }];
+    assert.deepEqual(legalFindings(agreement), []);
+
+    agreement.clauses.push(clause("rent", "Receipts will not be given for rent paid in cash."));
+    assert.deepEqual(legalFindings(agreement).map((f) => f.key), ["legal_conflict:rent_receipts"]);
+});
+
+test("the AI review can't return legal_conflict findings", () => {
+    assert.ok(RISK_TYPES.includes("legal_conflict"));
+    assert.ok(!AI_RISK_TYPES.includes("legal_conflict"));
+    const item = { severity: "high", title: "Illegal advance", explanation: "x", suggestedAction: "", questionsToAsk: [], clauseIds: [], citedSectionIds: [] };
+    assert.equal(RiskReviewSchema.safeParse({ findings: [{ ...item, type: "legal_conflict" }] }).success, false);
+    assert.deepEqual(normalizeAiFindings([{ ...item, type: "legal_conflict" }], { agreement: fullAgreement(), sections: [] }), []);
 });

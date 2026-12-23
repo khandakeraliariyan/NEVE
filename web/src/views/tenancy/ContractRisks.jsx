@@ -19,8 +19,10 @@ const TYPE_TEXT = {
     unclear_deposit_refund: "Unclear deposit return",
     termination_concern: "Ending the tenancy",
     one_sided_term: "One-sided term",
+    legal_conflict: "May conflict with the law",
     other: "Other",
 };
+const isLegal = (finding) => finding.type === "legal_conflict";
 const SEVERITY_TONE = { high: "rose", medium: "amber", low: "gray" };
 const STATUS_ACTIONS = [
     ["acknowledged", "We'll discuss this"],
@@ -51,7 +53,11 @@ function DecisionTrace({ finding, clauses, analysis }) {
     const cited = (finding.clauseIds ?? []).map((id) => clauses.find((c) => String(c._id) === String(id))).filter(Boolean);
     const limits = [];
     if (finding.method === "ai") limits.push("Written by an AI model. It can be wrong; check it against the clause wording.");
-    if (finding.method === "rule") limits.push("A fixed wording check. It can't tell whether different amounts are separate charges, or whether missing terms were agreed elsewhere.");
+    if (isLegal(finding)) {
+        limits.push("A fixed legal rule. It reads the recorded terms, payments and clause wording; it can't know whether the Rent Controller approved an exception, or whether the Premises Rent Control Act is in force where the property is.");
+    } else if (finding.method === "rule") {
+        limits.push("A fixed wording check. It can't tell whether different amounts are separate charges, or whether missing terms were agreed elsewhere.");
+    }
     if (cited.some((c) => c.sourceVerified === false)) limits.push("A cited clause's quote wasn't found word-for-word in the document text (possible extraction or OCR error).");
     if (cited.some((c) => c.reviewStatus === "proposed")) limits.push("A cited clause was extracted automatically and hasn't been confirmed by the parties.");
     if (finding.legalReferences?.some((r) => r.matchedBy === "keyword")) limits.push("Legal references on rule findings were matched by keyword and topic; they may not apply to this situation.");
@@ -62,14 +68,16 @@ function DecisionTrace({ finding, clauses, analysis }) {
     ];
     const rows = [
         ["What was detected", `${TYPE_TEXT[finding.type] ?? label(finding.type)}: ${finding.title}`],
-        ["How", finding.method === "ai" ? `AI review${analysis?.model ? ` (${analysis.model})` : ""}` : "Rule check (no AI)"],
+        ["How", finding.method === "ai" ? `AI review${analysis?.model ? ` (${analysis.model})` : ""}` : isLegal(finding) ? "Legal rule (no AI): the agreement compared with a specific section of the law" : "Rule check (no AI)"],
         ["Why it was flagged", finding.basis || "Not recorded for this finding (it was created before Neve stored the reason; run the check again)."],
         ["Record analysed", `This agreement's recorded clauses and key terms, checked ${analysis ? dateTime(analysis.runAt) : ""}.`],
         ["Passages used", cited.length ? cited.map((c) => `${c.heading || label(c.category)}${c.sourcePage ? ` (page ${c.sourcePage})` : ""}`).join("; ") : "No specific clause; the finding is about the agreement as a whole or something missing."],
         [
             "Legal sources",
             finding.legalReferences?.length
-                ? finding.legalReferences.map((r) => `${r.title}, section ${r.sectionNumber}, version ${r.version}${r.matchedBy === "ai" ? " (chosen by the AI review)" : r.matchedBy === "keyword" ? " (keyword match)" : ""}`).join("; ")
+                ? finding.legalReferences
+                      .map((r) => `${r.title}, section ${r.sectionNumber}, version ${r.version}${r.matchedBy === "ai" ? " (chosen by the AI review)" : r.matchedBy === "keyword" ? " (keyword match)" : r.matchedBy === "rule" ? " (the section the rule is based on)" : ""}`)
+                      .join("; ")
                 : "None",
         ],
         ["Uncertainty and limits", limits],
@@ -116,7 +124,8 @@ function Finding({ finding, clauses, analysis, agreementId, isParticipant, onCha
             <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={SEVERITY_TONE[finding.severity]}>{label(finding.severity)} priority</Badge>
                 <Badge tone="gray">{TYPE_TEXT[finding.type] ?? label(finding.type)}</Badge>
-                <Badge tone={finding.method === "ai" ? "amber" : "green"}>{finding.method === "ai" ? "AI review" : "Rule check"}</Badge>
+                <Badge tone={finding.method === "ai" ? "amber" : "green"}>{finding.method === "ai" ? "AI review" : isLegal(finding) ? "Legal rule" : "Rule check"}</Badge>
+                {isLegal(finding) && <Badge tone="dark">Rent law</Badge>}
                 {finding.status !== "open" && <Badge tone="dark">{label(finding.status)}</Badge>}
             </div>
             <h3 className="text-base font-semibold">{finding.title}</h3>
@@ -132,10 +141,17 @@ function Finding({ finding, clauses, analysis, agreementId, isParticipant, onCha
                     {finding.clauseIds.map((id) => (
                         <ClauseExcerpt key={String(id)} clause={clauses.find((c) => String(c._id) === String(id))} name={clauseNumber.get(String(id)) ?? "A removed clause"} />
                     ))}
-                    <Link className="text-xs text-forest underline" href={`/agreements/${agreementId}/clauses`}>
-                        Open the clauses page
-                    </Link>
+                    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
+                        <Link className="text-forest underline" href={`/agreements/${agreementId}/clauses#clause-${finding.clauseIds[0]}`}>
+                            {isLegal(finding) ? "Suggest fairer wording for this clause" : "Open the clauses page"}
+                        </Link>
+                    </div>
                 </div>
+            )}
+            {isLegal(finding) && (
+                <Link className="inline-block text-xs text-forest underline" href={`/agreements/${agreementId}?tab=legal`}>
+                    See every legal check for this agreement
+                </Link>
             )}
             {finding.suggestedAction && (
                 <p>

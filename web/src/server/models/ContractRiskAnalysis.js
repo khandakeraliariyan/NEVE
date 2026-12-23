@@ -3,7 +3,8 @@ import { defineModel } from "./defineModel.js";
 
 // The latest contract-risk analysis of one agreement. Findings are
 // prompts for the parties to check wording, never verdicts that a clause is
-// unlawful. Each finding keeps the parties' responses (and older reviewer notes) across
+// unlawful. legal_conflict findings come only from the fixed legal rules
+// (legalRules.service.js), never from the AI review. Each finding keeps the parties' responses (and older reviewer notes) across
 // re-runs (matched by its key).
 
 export const RISK_TYPES = [
@@ -15,8 +16,11 @@ export const RISK_TYPES = [
     "unclear_deposit_refund",
     "termination_concern",
     "one_sided_term",
+    "legal_conflict",
     "other",
 ];
+// The types the AI review may return: every type except legal_conflict.
+export const AI_RISK_TYPES = RISK_TYPES.filter((type) => type !== "legal_conflict");
 export const RISK_SEVERITIES = ["low", "medium", "high"];
 export const FINDING_STATUSES = ["open", "acknowledged", "resolved", "dismissed"];
 
@@ -44,8 +48,9 @@ const findingSchema = new mongoose.Schema(
                     sectionNumber: { type: String, maxlength: 40 },
                     heading: { type: String, maxlength: 300, default: "" },
                     version: { type: Number },
-                    // How the section was found: keyword search (rule findings) or chosen by the AI review.
-                    matchedBy: { type: String, enum: ["keyword", "ai", null], default: null },
+                    // How the section was found: keyword search (rule findings), chosen by the
+                    // AI review, or cited by a legal rule (legal_conflict findings).
+                    matchedBy: { type: String, enum: ["keyword", "ai", "rule", null], default: null },
                 },
             ],
             default: [],

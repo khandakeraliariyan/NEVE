@@ -343,6 +343,8 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 
 - [ ] **5.4.1** Agreement → **Risk check** → **Run risk check**.
       **Expect:** findings (ambiguous, missing, one-sided, contradictory terms), each with the clause quote, why it was flagged, legal references, and a decision trace.
+- [ ] **5.4.1a** On an agreement asking for 3 months' rent as advance, **Run risk check** again.
+      **Expect:** a finding "May conflict with the law: Advance rent of one month at most" with the **Legal rule** and **Rent law** badges, section 10 of the Premises Rent Control Act as its legal source, and links to suggest fairer wording for the clause and to the agreement's Legal checks.
 - [ ] **5.4.2** Mark one finding resolved with a note, and dismiss another.
       **Expect:** statuses update. Filters show active versus resolved and dismissed.
 - [ ] **5.4.3** **Download PDF report**.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api } from "../../lib/api";
@@ -35,6 +35,14 @@ export default function ClausesAnnotations() {
         if (message) setNotice(message);
         await Promise.all([reload(), legal.reload()]);
     }
+
+    // A link to #clause-<id> (for example from a risk finding) scrolls to that
+    // clause once the clauses have loaded.
+    const clauseCount = agreement?.clauses?.length ?? 0;
+    useEffect(() => {
+        if (!clauseCount || !window.location.hash.startsWith("#clause-")) return;
+        document.getElementById(window.location.hash.slice(1))?.scrollIntoView({ block: "start" });
+    }, [clauseCount]);
 
     if (loading && !agreement) return <Loading text="Loading clauses…" />;
     if (error?.status === 404 || error?.status === 400) return <NotFound />;
@@ -169,7 +177,7 @@ export default function ClausesAnnotations() {
                         </Empty>
                     )}
                     {visible.map((clause) => (
-                        <Card key={clause._id} className="space-y-4 border-l-4 border-l-forest">
+                        <Card key={clause._id} id={`clause-${clause._id}`} className="scroll-mt-24 space-y-4 border-l-4 border-l-forest">
                             <div className="flex flex-wrap items-center gap-2">
                                 <Badge>{label(clause.category)}</Badge>
                                 {clause.sourcePage && <Badge tone="gray">Page {clause.sourcePage}</Badge>}

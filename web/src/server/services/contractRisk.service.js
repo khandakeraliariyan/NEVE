@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 import { env } from "../config/env.js";
-import { RISK_SEVERITIES, RISK_TYPES } from "../models/ContractRiskAnalysis.js";
+import { AI_RISK_TYPES, RISK_SEVERITIES, RISK_TYPES } from "../models/ContractRiskAnalysis.js";
 import { ExtractionError } from "./agreementExtraction.service.js";
+import { checkLegalCompliance } from "./legalRules.service.js";
 import { searchSections } from "./legalSource.service.js";
 import { maskPersonalIdentifiers } from "./piiMasking.service.js";
 import { AIServiceError, createAIClient, idLabels, stripLabelRefs } from "./aiClient.service.js";
@@ -285,12 +286,52 @@ export function ruleFindings(agreement) {
     return findings;
 }
 
+// --- Legal rules -----------------------------------------------------------
+
+const LEGAL_RULE_QUESTIONS = {
+    advance_limit: ["Did the Rent Controller approve an advance larger than one month's rent?", "Can the extra advance be treated as rent paid ahead?"],
+    premium_salami: ["What is this payment for, and is it refundable?", "Is the deposit really advance rent?"],
+    rent_receipts: ["How will each rent payment be receipted?"],
+    rent_increase: ["How much can the rent rise, how often, and with how much notice?"],
+    eviction_protection: ["For what reasons can the tenancy be ended, and with how much notice?"],
+};
+
+// The legal rules (ComplianceOS) that concern the agreement's wording, as
+// findings. Receipts missing from payment records and the notice-period
+// default are left to ComplianceOS: they are about records, or repeat the
+// missing notice clause finding. sources are the approved legal sources; only
+// sections from them become legalReferences.
+export function legalFindings(agreement, sources = []) {
+    const { checks } = checkLegalCompliance(agreement, { sources });
+    return checks
+        .filter((c) => c.result === "may_conflict" || c.result === "needs_review")
+        .filter((c) => c.ruleId !== "notice_default" && (c.ruleId !== "rent_receipts" || c.result === "may_conflict"))
+        .map((c) => {
+            const cited = c.references.map((r) => `${r.act}, section ${r.provision}`).join("; ");
+            const values = c.values.map((v) => `${v.label}: ${v.value}`).join("; ");
+            return finding({
+                key: `legal_conflict:${c.ruleId}`,
+                type: "legal_conflict",
+                severity: c.severity,
+                title: `${c.result === "may_conflict" ? "May conflict with the law" : "Check against the law"}: ${c.title}`.slice(0, 200),
+                explanation: `${c.summary} ${c.explanation}`.slice(0, 2000),
+                basis: `Legal rule check (no AI) against ${cited}.${values ? ` Values used: ${values}.` : ""}`.slice(0, 1000),
+                suggestedAction: (c.suggestedAction ?? "").slice(0, 1000),
+                questionsToAsk: LEGAL_RULE_QUESTIONS[c.ruleId] ?? [],
+                clauseIds: c.clauseIds,
+                legalReferences: c.references
+                    .filter((r) => r.approved)
+                    .map((r) => ({ legalSource: r.legalSource, sectionId: r.sectionId, title: r.title, sectionNumber: r.sectionNumber, heading: r.heading, version: r.version, matchedBy: "rule" })),
+            });
+        });
+}
+
 // --- AI review -------------------------------------------------------------
 
 export const RiskReviewSchema = z.object({
     findings: z.array(
         z.object({
-            type: z.enum(RISK_TYPES),
+            type: z.enum(AI_RISK_TYPES),
             severity: z.enum(RISK_SEVERITIES),
             title: z.string(),
             explanation: z.string(),
@@ -404,7 +445,7 @@ export function normalizeAiFindings(raw, { agreement, sections }) {
     return (raw ?? []).slice(0, 12).flatMap((item) => {
         const title = String(item?.title ?? "").trim().slice(0, 200);
         const explanation = String(item?.explanation ?? "").trim().slice(0, 2000);
-        if (!title || !explanation || !RISK_TYPES.includes(item.type)) return [];
+        if (!title || !explanation || !AI_RISK_TYPES.includes(item.type)) return [];
         const ids = [...new Set((item.clauseIds ?? []).map(String))].filter((id) => clauseIds.has(id));
         return [
             {
@@ -481,6 +522,7 @@ const TYPE_TEXT = {
     unclear_deposit_refund: "Unclear deposit return",
     termination_concern: "Ending the tenancy",
     one_sided_term: "One-sided term",
+    legal_conflict: "May conflict with the law",
     other: "Other",
 };
 
