@@ -83,7 +83,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **2.1.1** **Sign up** with email (or Google) and choose **Renter** on **Complete your profile**.
       **Expect:** you land on the renter **Dashboard**.
 - [ ] **2.1.2** Check the sidebar.
-      **Expect:** Dashboard · Legal intelligence (Risk Sentinel, Legal Copilot, Legal library) · Tenancy (Agreements & evidence, Obligations & deadlines, Invitations) · Discovery & saved · Communications · Account (Notifications, Verification, Settings).
+      **Expect:** Dashboard · Legal intelligence (Risk Sentinel, Legal Copilot, Legal library) · Tenancy (Agreements & evidence, ComplianceOS, Invitations) · Discovery & saved · Communications · Account (Notifications, Verification, Settings).
 - [ ] **2.1.3** **Settings**: change the display name and phone, write a bio, fill the renter details and emergency contact, then **Save details**.
       **Expect:** saved, and still there after reload.
 - [ ] **2.1.4** **Settings**: change the privacy switches (photo, badges, bio). Open your public profile with **View public page**.
@@ -352,12 +352,18 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 ### 5.5 Obligations and payments
 
 - [ ] **5.5.1** **Obligations** tab: **Add obligation** (for example "Pay rent by the 5th"), then **Mark as completed**.
-      **Expect:** it shows on **Obligations & deadlines** for both people.
+      **Expect:** it shows on **ComplianceOS → Obligations** for both people.
 - [ ] **5.5.2** Review the obligations proposed by the AI extraction: accept one and reject one.
 - [ ] **5.5.3** **Payments** tab: **Record payment** with a receipt.
       **Expect:** the other party can dispute it. Dispute it as the other party.
-- [ ] **5.5.4** **Obligations & deadlines**.
+- [ ] **5.5.4** **ComplianceOS → Obligations**.
       **Expect:** due and overdue items across agreements.
+- [ ] **5.5.5** On an agreement with 3 months' rent as advance, a clause asking for salami and a rent payment without a receipt, open the **Legal checks** tab.
+      **Expect:** "Advance rent of one month at most" and "No salami, premium or extra deposit" show **May conflict with the law**, citing sections 10(খ) and 10(ক) of the Premises Rent Control Act; "A signed receipt for every rent payment" shows **Needs review**. Each check opens to the values used, the clauses, and the approved section text.
+- [ ] **5.5.6** **Payments** tab: on the rent payment marked **No receipt**, **Attach receipt**.
+      **Expect:** the receipt opens from the row, the Legal checks tab count drops by one, and the agreement's Activity shows the receipt being added.
+- [ ] **5.5.7** **ComplianceOS → Legal checks**.
+      **Expect:** totals across agreements, the checks needing attention most serious first, and links that open each agreement's Legal checks tab.
 
 ### 5.6 Documents
 

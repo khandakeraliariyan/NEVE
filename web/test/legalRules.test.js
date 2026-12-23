@@ -11,8 +11,10 @@ import {
     checkLegalCompliance,
     complianceLabels,
     complianceSummary,
+    legalComplianceOverview,
     resolveReferences,
 } from "../src/server/services/legalRules.service.js";
+import { validatePaymentUpdate } from "../src/server/services/tenancyAgreement.service.js";
 
 const id = () => new mongoose.Types.ObjectId();
 const clause = (category, text, extra = {}) => ({ _id: id(), category, text, heading: "", reviewStatus: "confirmed", ...extra });
@@ -326,4 +328,40 @@ test("salami: a negated list covers every item in it", () => {
     const agreement = clearAgreement();
     agreement.clauses = [clause("deposit", "The landlord confirms that no salami, premium or key money has been taken.")];
     assert.equal(check(agreement, "premium_salami").result, "pass");
+});
+
+// --- ComplianceOS overview and receipts ----------------------------------------------
+
+test("the overview totals every agreement and lists what needs attention, most serious first", () => {
+    const risky = { ...clearAgreement(), _id: id(), title: "Flat 4C" };
+    risky.advanceRentBdt = 75000;
+    risky.clauses.push(clause("rent", "Rent will increase by 5% each year."));
+    const clear = { ...clearAgreement(), _id: id(), title: "Flat 2A" };
+    const { totals, agreements, items } = legalComplianceOverview([clear, risky]);
+    assert.deepEqual(totals, { may_conflict: 1, needs_review: 1, unknown: 0, pass: 10 });
+    assert.deepEqual(
+        agreements.map((a) => [a.title, a.status]),
+        [["Flat 4C", "may_conflict"], ["Flat 2A", "pass"]]
+    );
+    assert.deepEqual(
+        items.map((i) => [i.agreementTitle, i.ruleId, i.result]),
+        [["Flat 4C", "advance_limit", "may_conflict"], ["Flat 4C", "rent_increase", "needs_review"]]
+    );
+    assert.deepEqual(items[0].provisions, [
+        { act: "Premises Rent Control Act, 1991", provision: "10(খ)" },
+        { act: "Premises Rent Control Act, 1991", provision: "23(গ)" },
+    ]);
+    assert.deepEqual(legalComplianceOverview([]), { totals: { may_conflict: 0, needs_review: 0, unknown: 0, pass: 0 }, agreements: [], items: [] });
+});
+
+test("a payment update can change the status or attach a receipt, but never replace one", () => {
+    const fileId = String(id());
+    assert.deepEqual(validatePaymentUpdate({ status: "disputed" }, { receiptFile: null }), { value: { status: "disputed" } });
+    assert.deepEqual(validatePaymentUpdate({ receiptFileId: fileId }, { receiptFile: null }), { value: { receiptFileId: fileId } });
+    assert.deepEqual(validatePaymentUpdate({ status: "recorded", receiptFileId: fileId }, {}), { value: { status: "recorded", receiptFileId: fileId } });
+    assert.deepEqual(validatePaymentUpdate({ receiptFileId: fileId }, { receiptFile: id() }), { error: "This payment already has a receipt attached.", status: 409 });
+    assert.match(validatePaymentUpdate({ receiptFileId: "not-an-id" }, {}).error, /uploaded file ID/);
+    assert.match(validatePaymentUpdate({ status: "paid" }, {}).error, /recorded or disputed/);
+    assert.match(validatePaymentUpdate({}, {}).error, /status or a receiptFileId/);
+    assert.match(validatePaymentUpdate(null, {}).error, /status or a receiptFileId/);
 });

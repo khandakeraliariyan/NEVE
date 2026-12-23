@@ -2,7 +2,7 @@ import RequireAuth from "@/components/RequireAuth";
 import { ROLES } from "@/lib/roles";
 import ComplianceOverview from "@/views/tenancy/ComplianceOverview";
 
-export const metadata = { title: "Obligations" };
+export const metadata = { title: "ComplianceOS" };
 
 export default function Page() {
     return (

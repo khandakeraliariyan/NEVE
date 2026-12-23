@@ -40,6 +40,7 @@ import {
     canManageAgreement,
     findAccessibleAgreement,
     findParticipantAgreement,
+    validatePaymentUpdate,
 } from "../services/tenancyAgreement.service.js";
 import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
 import { completeObligation, validateObligationExtras } from "../services/compliance.service.js";
@@ -749,27 +750,37 @@ export async function updateAgreementPayment(req, res, next) {
             });
         }
 
-        const { status } = req.body ?? {};
-        if (!["recorded", "disputed"].includes(status)) {
-            return res.status(400).json({
-                success: false,
-                message: "Payment status must be recorded or disputed.",
-            });
+        const update = validatePaymentUpdate(req.body, payment);
+        if (update.error) {
+            return res.status(update.status ?? 400).json({ success: false, message: update.error });
         }
 
-        payment.status = status;
-        await saveAuditedChange(
-            agreement,
-            req,
-            `payment_${status}`,
-            "payment",
-            payment._id
-        );
+        const actions = [];
+        if (update.value.receiptFileId) {
+            const receiptFile = await findUploadedEvidence(update.value.receiptFileId, userId(req));
+            if (!receiptFile) {
+                return res.status(404).json({ success: false, message: "Uploaded receipt not found." });
+            }
+            payment.receiptFile = receiptFile._id;
+            actions.push("payment_receipt_added");
+        }
+        if (update.value.status && update.value.status !== payment.status) {
+            payment.status = update.value.status;
+            actions.push(`payment_${update.value.status}`);
+        }
+        if (!actions.length) {
+            setPrivateResponse(res);
+            return res.json({ success: true, message: "Nothing changed.", data: payment });
+        }
+        for (const action of actions.slice(0, -1)) appendAuditEvent(agreement, userId(req), action, "payment", payment._id);
+        await saveAuditedChange(agreement, req, actions.at(-1), "payment", payment._id);
 
         setPrivateResponse(res);
         return res.json({
             success: true,
-            message: "Payment record status updated; this does not verify payment.",
+            message: actions.includes("payment_receipt_added")
+                ? "Receipt attached as user-provided information; its authenticity hasn't been verified."
+                : "Payment record status updated; this does not verify payment.",
             data: payment,
         });
     } catch (error) {

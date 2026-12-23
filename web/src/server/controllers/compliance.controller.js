@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
 
+import LegalSource from "../models/LegalSource.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import { complianceSummary, guessCategory, validateObligationExtras } from "../services/compliance.service.js";
+import { COMPLIANCE_DISCLAIMER as LEGAL_DISCLAIMER, checkLegalCompliance, legalComplianceOverview } from "../services/legalRules.service.js";
 import { appendAuditEvent, canManageAgreement, findAccessibleAgreement } from "../services/tenancyAgreement.service.js";
 
 const validId = mongoose.isValidObjectId;
@@ -11,11 +13,12 @@ const noStore = (res) => res.set("Cache-Control", "private, no-store");
 export const COMPLIANCE_DISCLAIMER =
     "Obligations and their status are recorded by the people on each agreement. Neve doesn't verify that an obligation was met or decide who is responsible.";
 
-const SELECT = "title renter landlord status obligations extraction.proposedObligations sharedWith";
+const SELECT = "title renter landlord status obligations extraction.proposedObligations sharedWith monthlyRentBdt depositBdt advanceRentBdt clauses payments";
 
 // GET /api/v1/tenancy/compliance
-// Every agreement the user is a party to (or that was shared with a
-// excluding archived ones unless ?includeArchived=true.
+// Every agreement the user is a party to, excluding archived ones unless
+// ?includeArchived=true: obligations and deadlines, and the legal checks
+// (legal) of each agreement.
 export async function getMyCompliance(req, res, next) {
     try {
         const id = userId(req);
@@ -28,7 +31,12 @@ export async function getMyCompliance(req, res, next) {
         if (req.query.includeArchived !== "true") filter.status = { $ne: "archived" };
         const agreements = await TenancyAgreement.find(filter).select(SELECT).limit(200).lean();
         noStore(res);
-        return res.json({ success: true, data: complianceSummary(agreements, id), disclaimer: COMPLIANCE_DISCLAIMER });
+        return res.json({
+            success: true,
+            data: { ...complianceSummary(agreements, id), legal: legalComplianceOverview(agreements) },
+            disclaimer: COMPLIANCE_DISCLAIMER,
+            legalDisclaimer: LEGAL_DISCLAIMER,
+        });
     } catch (error) {
         next(error);
     }
@@ -67,6 +75,22 @@ export async function getAgreementCompliance(req, res, next) {
         }));
         noStore(res);
         return res.json({ success: true, data: { ...summary, proposals }, disclaimer: COMPLIANCE_DISCLAIMER });
+    } catch (error) {
+        next(error);
+    }
+}
+
+// GET /api/v1/tenancy/agreements/:agreementId/legal-compliance
+// The agreement checked against Bangladesh's rental law, each rule with the
+// approved section it rests on and the values it used.
+export async function getAgreementLegalCompliance(req, res, next) {
+    try {
+        const agreement = await loadAgreement(req, res);
+        if (!agreement) return;
+        const sources = await LegalSource.find({ jurisdiction: agreement.jurisdiction, status: "approved" }).select("sourceKey version title sections").lean();
+        const { checks, summary, disclaimer } = checkLegalCompliance(agreement.toObject(), { sources });
+        noStore(res);
+        return res.json({ success: true, data: { checks, summary, checkedAt: new Date() }, disclaimer });
     } catch (error) {
         next(error);
     }

@@ -4,9 +4,11 @@ import { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { api, downloadAuthenticated, openPrivateFile, uploadFile } from "../../lib/api";
+import { useApi } from "../../hooks/useApi";
 import { date, dateTime, label, money } from "../../lib/format";
 import { useAgreement } from "./useAgreement";
 import IntegrityCheck from "./IntegrityCheck";
+import LegalChecks from "./LegalChecks";
 import ObligationsPanel from "./ObligationsPanel";
 import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Field, Loading, StatusBadge, Tabs } from "../../components/ui";
 import NotFound from "../NotFound";
@@ -15,6 +17,7 @@ const AGREEMENT_STATUSES = ["draft", "shared", "under_review", "disputed", "arch
 const PAYMENT_TYPES = ["rent", "deposit", "advance", "utilities", "fee", "other"];
 const TABS = [
     { value: "overview", label: "Overview" },
+    { value: "legal", label: "Legal checks" },
     { value: "obligations", label: "Obligations" },
     { value: "payments", label: "Payments" },
     { value: "activity", label: "Activity" },
@@ -166,6 +169,30 @@ function Overview({ agreement, canEdit, action }) {
     );
 }
 
+// Attaches a receipt to a payment recorded without one.
+function AttachReceipt({ agreementId, paymentId, action }) {
+    return (
+        <label className="ml-2 cursor-pointer text-xs text-forest underline">
+            Attach receipt
+            <input
+                type="file"
+                className="sr-only"
+                accept="application/pdf,image/jpeg,image/png,image/webp"
+                disabled={action.busy}
+                onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (!file) return;
+                    action.run(async () => {
+                        const receiptFileId = await uploadFile(file, { purpose: "tenancy_evidence" });
+                        await api.patch(`/tenancy/agreements/${agreementId}/payments/${paymentId}`, { receiptFileId });
+                    });
+                }}
+            />
+        </label>
+    );
+}
+
 function Payments({ agreement, canEdit, action }) {
     const blank = { paymentType: "rent", amountBdt: "", paidAt: "", reference: "" };
     const [form, setForm] = useState(blank);
@@ -226,6 +253,12 @@ function Payments({ agreement, canEdit, action }) {
                                             Receipt
                                         </button>
                                     )}
+                                    {!p.receiptFile && p.paymentType === "rent" && (
+                                        <>
+                                            <Badge tone="amber" className="ml-2">No receipt</Badge>
+                                            {canEdit && <AttachReceipt agreementId={id} paymentId={p._id} action={action} />}
+                                        </>
+                                    )}
                                 </td>
                                 <td className="px-4 py-3">
                                     <StatusBadge status={p.status} />
@@ -273,7 +306,15 @@ function Payments({ agreement, canEdit, action }) {
                         <Field label="Reference">
                             <input className="field" maxLength={200} placeholder="bKash / bank reference" value={form.reference} onChange={set("reference")} />
                         </Field>
-                        <Field label="Receipt (optional)" className="md:col-span-2">
+                        <Field
+                            label="Receipt (optional)"
+                            className="md:col-span-2"
+                            hint={
+                                form.paymentType === "rent"
+                                    ? "Section 13 of the Premises Rent Control Act says the landlord must give a signed receipt for every rent payment. Attach it if you have one."
+                                    : undefined
+                            }
+                        >
                             <input type="file" className="field" accept="application/pdf,image/jpeg,image/png,image/webp,text/plain" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                         </Field>
                         <div className="md:col-span-2">
@@ -311,9 +352,20 @@ function Activity({ agreement }) {
 
 export default function AgreementDetails() {
     const { agreementId } = useParams();
-    const [tab, setTab] = useState("overview");
+    // A link such as /agreements/<id>?tab=legal opens that tab. The first render
+    // shows the loading state on server and client alike, so reading the URL
+    // here can't cause a hydration mismatch.
+    const [tab, setTab] = useState(() => {
+        const requested = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("tab");
+        return TABS.some((t) => t.value === requested) ? requested : "overview";
+    });
     const { agreement, loading, error, reload, isParticipant, readOnly } = useAgreement(agreementId);
-    const action = useAction(reload);
+    const legal = useApi(() => api.get(`/tenancy/agreements/${agreementId}/legal-compliance`), [agreementId]);
+    // Payments, clauses and receipts change the legal checks, so both reload.
+    const action = useAction(async () => {
+        await reload();
+        legal.reload();
+    });
 
     if (loading && !agreement) return <Loading text="Loading agreement…" />;
     if (error?.status === 404 || error?.status === 400) return <NotFound />;
@@ -321,6 +373,9 @@ export default function AgreementDetails() {
 
     const openObligations = (agreement.obligations ?? []).filter((o) => o.status === "open").length;
     const recorded = (agreement.payments ?? []).filter((p) => p.status === "recorded").reduce((s, p) => s + p.amountBdt, 0);
+    const legalSummary = legal.data?.data?.summary;
+    const legalAttention = (legalSummary?.may_conflict ?? 0) + (legalSummary?.needs_review ?? 0);
+    const tabs = TABS.map((t) => (t.value === "legal" && legalAttention ? { ...t, label: `Legal checks (${legalAttention})` } : t));
 
     return (
         <div>
@@ -371,7 +426,7 @@ export default function AgreementDetails() {
                 </Card>
             </div>
 
-            <Tabs tabs={TABS} active={tab} onChange={setTab} />
+            <Tabs tabs={tabs} active={tab} onChange={setTab} />
             <div className="mb-4">
                 <ErrorBox error={action.error} />
             </div>
@@ -379,6 +434,7 @@ export default function AgreementDetails() {
             <div className="grid gap-6 lg:grid-cols-[1fr_300px]">
                 <div>
                     {tab === "overview" && <Overview agreement={agreement} canEdit={isParticipant} action={action} />}
+                    {tab === "legal" && <LegalChecks agreement={agreement} legal={legal} onShowPayments={() => setTab("payments")} />}
                     {tab === "obligations" && <ObligationsPanel agreement={agreement} canAdd={isParticipant} canUpdate={isParticipant} action={action} />}
                     {tab === "payments" && <Payments agreement={agreement} canEdit={isParticipant} action={action} />}
                     {tab === "activity" && (

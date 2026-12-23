@@ -47,6 +47,7 @@ import {
     acceptProposedObligation,
     dismissProposedObligation,
     getAgreementCompliance,
+    getAgreementLegalCompliance,
     getMyCompliance,
 } from "../../../../../server/controllers/compliance.controller.js";
 import {
@@ -109,6 +110,8 @@ router.get("/compliance", getMyCompliance);
 // Risk Sentinel: open findings, conflicts and missing records across agreements.
 router.get("/risk-sentinel", getRiskSentinel);
 router.get("/agreements/:agreementId/compliance", getAgreementCompliance);
+// ComplianceOS legal checks: the agreement against the Rent Control Act and TPA.
+router.get("/agreements/:agreementId/legal-compliance", getAgreementLegalCompliance);
 router.post(
     "/agreements/:agreementId/proposed-obligations/:proposalId/accept",
     allowRoles("renter", "landlord"),

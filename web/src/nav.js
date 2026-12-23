@@ -65,7 +65,7 @@ const PARTY_TENANCY_NAV = (invitationsLabel) => [
         title: "Tenancy",
         items: [
             { to: "/agreements", label: "Agreements & evidence", end: true },
-            { to: "/compliance", label: "Obligations & deadlines" },
+            { to: "/compliance", label: "ComplianceOS" },
             { to: "/invitations", label: invitationsLabel },
         ],
     },

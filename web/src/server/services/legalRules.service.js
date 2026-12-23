@@ -554,3 +554,34 @@ export function checkLegalCompliance(agreement, { sources = [] } = {}) {
 export function complianceLabels(checks = []) {
     return checks.filter((c) => c.result === "may_conflict" || c.result === "needs_review").map((c) => `${c.ruleId}:${c.result}`);
 }
+
+// Legal checks across a person's agreements, for the ComplianceOS page: totals,
+// each agreement's summary, and the checks needing attention, most serious
+// first. Citations are named by act and provision; the agreement's own page
+// links them to the approved source text.
+export function legalComplianceOverview(agreements = []) {
+    const totals = Object.fromEntries(COMPLIANCE_RESULTS.map((result) => [result, 0]));
+    const perAgreement = [];
+    const items = [];
+    for (const agreement of agreements) {
+        const { checks, summary } = checkLegalCompliance(agreement);
+        for (const result of COMPLIANCE_RESULTS) totals[result] += summary[result];
+        perAgreement.push({ agreementId: agreement._id, title: agreement.title, ...summary });
+        for (const check of checks) {
+            if (check.result !== "may_conflict" && check.result !== "needs_review") continue;
+            items.push({
+                agreementId: agreement._id,
+                agreementTitle: agreement.title,
+                ruleId: check.ruleId,
+                title: check.title,
+                result: check.result,
+                severity: check.severity,
+                summary: check.summary,
+                provisions: check.references.map((r) => ({ act: r.act, provision: r.provision })),
+            });
+        }
+    }
+    items.sort((a, b) => RESULT_RANK[a.result] - RESULT_RANK[b.result] || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);
+    perAgreement.sort((a, b) => RESULT_RANK[a.status] - RESULT_RANK[b.status] || b.may_conflict - a.may_conflict);
+    return { totals, agreements: perAgreement, items };
+}

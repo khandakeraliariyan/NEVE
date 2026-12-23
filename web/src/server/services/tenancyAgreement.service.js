@@ -36,6 +36,27 @@ export async function findAccessibleAgreement(agreementId, userId) {
     });
 }
 
+export const PAYMENT_STATUSES = ["recorded", "disputed"];
+
+// What a payment update may change: its status, and a receipt for a payment
+// that has none. A receipt already attached is evidence, so it is never
+// replaced.
+export function validatePaymentUpdate(body, payment) {
+    const value = {};
+    const input = body ?? {};
+    if (input.status !== undefined) {
+        if (!PAYMENT_STATUSES.includes(input.status)) return { error: "Payment status must be recorded or disputed." };
+        value.status = input.status;
+    }
+    if (input.receiptFileId !== undefined) {
+        if (typeof input.receiptFileId !== "string" || !mongoose.isValidObjectId(input.receiptFileId)) return { error: "receiptFileId must be an uploaded file ID." };
+        if (payment?.receiptFile) return { error: "This payment already has a receipt attached.", status: 409 };
+        value.receiptFileId = input.receiptFileId;
+    }
+    if (!Object.keys(value).length) return { error: "Send a status or a receiptFileId." };
+    return { value };
+}
+
 export async function findParticipantAgreement(agreementId, userId) {
     return TenancyAgreement.findOne({
         _id: agreementId,
