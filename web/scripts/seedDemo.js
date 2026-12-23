@@ -3,6 +3,12 @@
 // a move-in condition record. All names, places and amounts are invented and
 // every record title starts with "[DEMO]".
 //
+// The agreement is built to show each JusticeSphere challenge: three months'
+// advance, a salami clause, rent raised at the landlord's discretion, an
+// eviction-at-will clause and rent paid without receipts (legal checks in
+// ComplianceOS, ContractMind, Risk Sentinel and Legal Copilot), plus a
+// disputed leak and conflicting payment records (evidence graph).
+//
 //   npm run seed-demo -- --dry-run
 //   npm run seed-demo -- --renter renter@example.com --landlord landlord@example.com --confirm
 //   npm run seed-demo -- --renter ... --landlord ... --confirm --reset   (replace an earlier demo)
@@ -66,17 +72,20 @@ export function buildDemoScenario({ renterId, landlordId }) {
         endAt: day("2026-12-31"),
         monthlyRentBdt: 25000,
         depositBdt: 50000,
-        advanceRentBdt: 25000,
+        advanceRentBdt: 75000,
         clauses: [
             clause("term", "Term", "This tenancy runs from 1 January 2026 to 31 December 2026."),
-            clause("rent", "Rent", "The tenant shall pay a monthly rent of Tk 25,000 by the 5th day of each month by bank transfer."),
+            clause("rent", "Rent", "The tenant shall pay a monthly rent of Tk 25,000 by the 5th day of each month by bank transfer. The landlord may increase the rent at any time at the landlord's discretion."),
+            clause("deposit", "Advance", "The tenant has paid three months' rent, Tk 75,000, as advance, to be adjusted against the last three months of the tenancy."),
+            clause("other", "Salami", "The tenant shall also pay a salami of Tk 30,000 at signing, which is not refundable."),
             clause("deposit", "Security deposit", "The tenant has paid a security deposit of Tk 50,000. The landlord may deduct any amount for damage from the deposit."),
             clause("maintenance", "Repairs", "The landlord is responsible for structural repairs and plumbing. Minor repairs are the tenant's responsibility."),
             clause("notice", "Ending the tenancy", "Either party may end this agreement by giving two months' written notice."),
+            clause("term", "Vacating the flat", "The landlord may ask the tenant to vacate the flat at any time at the landlord's sole discretion."),
         ],
         payments: [
             { paymentType: "deposit", amountBdt: 50000, paidAt: day("2025-12-28"), payer: "renter", recordedBy: renterId },
-            { paymentType: "advance", amountBdt: 25000, paidAt: day("2025-12-28"), payer: "renter", recordedBy: renterId },
+            { paymentType: "advance", amountBdt: 75000, paidAt: day("2025-12-28"), payer: "renter", recordedBy: renterId },
             { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-01-04"), payer: "renter", recordedBy: renterId },
             { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-02-05"), payer: "renter", recordedBy: renterId },
             { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-03-05"), payer: "renter", recordedBy: renterId },

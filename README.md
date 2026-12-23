@@ -2,15 +2,17 @@
 
 NEVE is an **evidence-based legal intelligence platform for renting in Bangladesh**. It checks tenancy agreements for risky terms, answers questions from Bangladesh's rental law with citations, connects the records of a tenancy, and flags what is disputed or missing. It also includes rental discovery, with listings, itemized costs and neighborhood information.
 
-Its five core AI features, built for the JusticeSphere AI challenges:
+It is built for the five **JusticeSphere AI** challenges (Legal, Compliance & Trust Technologies). Each challenge is one feature of the same platform, working on the same tenancy records:
 
-| Feature | What it does |
-|---|---|
-| **ContractMind** (agreement risk check) | Extracts clauses and obligations from agreements in English or Bangla (with OCR) and flags ambiguous, missing, one-sided and contradictory terms. Each finding quotes the clause and shows why it was flagged, with a decision trace. |
-| **Legal Copilot** | Answers tenancy questions in English or Bangla only from legal sources Neve's admins have reviewed and approved: the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882. Citations are validated, so it can't cite a section it wasn't given. |
-| **Evidence graph** | Connects clauses, payments, maintenance requests, condition records, photos, messages and legal sections, and marks what supports, contradicts or is missing. |
-| **Contradiction detection** | Compares the listing, the agreement, payment records, meter readings and maintenance updates. Every conflict shows each value with its source. |
-| **Risk Sentinel** | One prioritized list of what needs attention across tenancies. Each item links to its source and can be resolved or dismissed with a recorded reason. |
+| Challenge | Where in NEVE | What it does |
+|---|---|---|
+| **ContractMind** | An agreement's **Clauses** and **Risk check** pages | Extracts clauses and obligations from agreements in English or Bangla (with OCR) and flags ambiguous, missing, one-sided and contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and shows why it was flagged, with a decision trace. Legal findings come from fixed rules, not AI, and link to fairer wording for the clause. |
+| **ComplianceOS** | `/compliance`, and an agreement's **Legal checks** tab | Checks every agreement against six rules from the Premises Rent Control Act, 1991 and section 106 of the Transfer of Property Act, 1882: an advance of one month at most, no salami or premium, a receipt for every rent payment, rent increases within the standard rent, no eviction at will, and the default notice period. Each result says *may conflict*, *needs review*, *can't be checked* or *passes*, with the values used and the approved section text. It also tracks obligations and deadlines, and receipts for rent payments. |
+| **Legal Copilot** | `/copilot`, and a panel on workspace pages | Answers tenancy questions in English or Bangla only from legal sources Neve's admins reviewed and approved. Citations are validated, so it can't cite a section it wasn't given. With an agreement attached, "Is my agreement legal?" is answered from the agreement's legal checks; without an AI model, from the checks alone. |
+| **GovernanceIQ** | `/admin/governance` | Checks 14 controls over Neve's own AI, legal sources and data: evaluation scores and regressions, how often people dismiss AI findings, reported answers reviewed, two-person approval of legal sources, citations to replaced law, verified hash chains on the audit and access logs, retention, backups and open incidents. Each control shows its evidence, failures become alerts with what to do, and the report downloads as a PDF. |
+| **Risk Sentinel** | `/risk-sentinel` | One list of what needs attention across tenancies: possible legal conflicts, contract risks, evidence conflicts and missing records. Items are ranked by what is at stake, say why they are ranked there and link to their source. Each can be resolved or dismissed with a recorded reason. |
+
+Under all five, the **evidence graph** and **contradiction detection** connect the records of a tenancy (clauses, payments, maintenance requests, condition records, photos, messages and legal sections) and show every conflicting value with its source.
 
 The platform is built around **clarity over opinion**: it aims to show what is documented, disputed, uncertain, or missing, rather than reducing a consequential decision to a single unexplained verdict.
 
@@ -26,7 +28,7 @@ NEVE brings these related details together. It helps people inspect the informat
 
 ### Legal intelligence (the core)
 
-Agreement risk checks, Legal Copilot, the evidence graph, contradiction detection and Risk Sentinel (see the table above) work together on one tenancy: the agreement is checked, the law is cited, the records are connected, conflicts are surfaced, and open items are ranked. Every finding links to its source, and people make the decisions. See [AI features and evaluation](#ai-features-and-evaluation) for how each one works and how it is measured.
+The five features in the table above work together on one tenancy: the agreement is checked against the law and for risky terms, questions are answered with the law cited, the records are connected, conflicts are surfaced, open items are ranked, and the platform's own AI and data controls are checked. Every finding links to its source, and people make the decisions. Results are counts and reasons, never a single score. See [AI features and evaluation](#ai-features-and-evaluation) for how each one works and how it is measured.
 
 ### Find and compare rental properties
 
@@ -62,7 +64,7 @@ The application has three roles, each with its own workspace:
 
 - **Renter** — discover and compare properties, save searches, request viewings, and manage tenancy-related records.
 - **Landlord** — create and manage listings, respond to inquiries and viewing requests, and participate in tenancy workflows.
-- **Platform administrator** — manage moderation, verification, users, security, platform settings, audit records, the legal-source review workflow, AI oversight, and AI evaluation.
+- **Platform administrator** — manage moderation, verification, users, security, platform settings, audit records, the legal-source review workflow, AI oversight, and AI evaluation, and check them all in GovernanceIQ.
 
 The frontend provides role-aware navigation and page access. The backend is the authority for authentication, authorization, and access to protected data.
 
@@ -408,7 +410,7 @@ Routes live in `web/src/app/` in three route groups. The group name in parenthes
 | `(workspace)`: renter | `/renter`, `/saved`, `/saved-searches`, `/recommendations`, `/inquiries`, `/viewings` |
 | `(workspace)`: landlord | `/listings`, `/listings/new`, `/listings/[id]/edit`, `/listings/[id]/media`, `/listings/[id]/claims`, `/listings/viewings`, `/listings/warnings` |
 | `(workspace)`: tenancy | `/agreements`, `/agreements/[agreementId]` with `/documents`, `/clauses`, `/risks`, `/evidence`, `/condition` (and `/condition/compare`), `/maintenance`, `/cases`; `/cases/[caseId]`; `/risk-sentinel` |
-| `(workspace)`: admin | `/admin` with `/users`, `/verifications`, `/moderation`, `/appeals`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-oversight`, `/ai-evaluations` |
+| `(workspace)`: admin | `/admin` with `/governance`, `/users`, `/verifications`, `/moderation`, `/appeals`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-oversight`, `/ai-evaluations` |
 
 Workspace navigation is role-aware (`web/src/nav.js`). Frontend route checks only shape navigation; the API enforces access.
 
@@ -424,7 +426,7 @@ All routes are under `/api/v1`. The health check is `GET /api/v1/health`; `GET /
 | Landlord workspace | `/landlord/dashboard` |
 | Tenancy and evidence | `/tenancy`, `/evidence-graph`, `/uploads` |
 | Legal | `/legal-sources`, `/copilot` |
-| Administration | `/admin/dashboard`, `/admin/moderation`, `/admin/audit-logs`, `/admin/users`, `/admin/trust-approval`, `/admin/privacy`, `/admin/ai-evaluations`, `/admin/ai-oversight`, `/admin/verifications`, `/admin/system`, `/admin/legal-sources`, `/admin/security`, `/admin` (platform settings), `/review-moderation` |
+| Administration | `/admin/governance`, `/admin/dashboard`, `/admin/moderation`, `/admin/audit-logs`, `/admin/users`, `/admin/trust-approval`, `/admin/privacy`, `/admin/ai-evaluations`, `/admin/ai-oversight`, `/admin/verifications`, `/admin/system`, `/admin/legal-sources`, `/admin/security`, `/admin` (platform settings), `/review-moderation` |
 | Public platform info | `GET /platform`, `GET /platform/privacy-policy` |
 
 Responses are JSON with a `success` flag. Errors include a `message`, and some include a machine-readable `code` such as `SESSION_REVOKED`, `PERMISSION_DISABLED`, or `CSRF_CHECK_FAILED`.
@@ -612,16 +614,18 @@ AI features run on Claude and are optional. When `ANTHROPIC_API_KEY` is missing,
 
 - **Agreement analysis:** text extraction from uploaded agreements (OCR for scans, in English and Bangla), plus clause, obligation, and contract-risk extraction.
 - **Contract risk findings:** each finding shows the original clause wording, why it was flagged, and a decision trace (method, passages, legal sources, limits, human review).
+- **Legal rule checks (no AI):** `web/src/server/services/legalRules.service.js` checks an agreement's amounts, clauses and payments against six rules from the Premises Rent Control Act, 1991 (sections 7, 10, 13, 15, 16, 18 and 23) and section 106 of the Transfer of Property Act, 1882. It reads English and Bangla clauses, including Bangla digits, and handles negation ("no salami will be charged"). Each result cites the approved section, so the same records always give the same result. The checks feed ComplianceOS, ContractMind, Risk Sentinel and Legal Copilot.
 - **Legal Copilot:** answers questions using the stored legal sources, with citations. Retrieval handles English and Bangla, including English questions about Bangla statutes, through a glossary of statutory terms. `web/legal-corpus/` holds the official text of the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
 - **Evidence graph and Risk Sentinel:** maintenance requests, condition records and the listing are compared with the agreement and payments. Conflicts show every value with its source; participants can mark a flag resolved or not an issue with a reason. `/risk-sentinel` lists open items across agreements.
 - **Recommendation ranking:** AI ranking of a renter's shortlist, alongside the explainable rule-based match scores.
 - **Oversight:** AI usage and cost are recorded (`AIUsageEvent`). Admins review reported Copilot answers and AI evaluation results.
+- **GovernanceIQ:** `web/src/server/services/governanceIQ.service.js` turns those records into 14 controls with evidence and alerts, over 7, 30 or 90 days, as a page and a PDF.
 
 AI output is assistance and must be checked against the source documents; it is not legal advice.
 
 **Rate limits.** When Claude answers `429` (rate limit) or `529` (overloaded), the API responds `503` with a "busy, try again shortly" message instead of failing. Limits depend on your Anthropic account's usage tier.
 
-The evaluation suite (`web/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus, in English and Bangla), evidence-conflict detection, and Copilot answer quality.
+The evaluation suite (`web/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus, in English and Bangla), evidence-conflict detection, legal compliance rules (24 English and Bangla agreement cases, with one known miss kept in the set), and Copilot answer quality.
 
 ```bash
 npm run eval                           # offline tasks
@@ -666,7 +670,14 @@ The demo uses one synthetic dispute and the real legal corpus. Run these from `w
    npm run seed-demo -- --renter ... --landlord ... --confirm --reset   # replace an earlier demo
    ```
 
-5. **Walkthrough.** Keep a recording as a fallback.
+5. **Walkthrough.** The `[DEMO]` agreement asks for three months' rent as advance and a salami, lets the landlord raise the rent or end the tenancy at will, and has four rent payments without receipts. Everything below works without an AI key except where noted. Sign in as the renter and open the agreement:
+   1. **ComplianceOS:** the **Legal checks** tab shows three possible conflicts with the Premises Rent Control Act (advance, salami, eviction at will), two to review (rent raised at will, receipts) and one pass (notice). Open a check to show the values used, the clause and the approved section text. With R2 file storage set up, attach a receipt to a payment, then **Check again**.
+   2. **ContractMind:** **Risk check** → **Run risk check** (with an AI key, the AI review runs too). The legal findings sit with the rule findings, each with its decision trace and a link to suggest fairer wording for the clause.
+   3. **Legal Copilot:** on **Legal checks**, **Ask Legal Copilot**, then send "Is my agreement legal under the rent law?" and the Bangla starter. Without an AI key, the answer comes from the legal checks and says so.
+   4. **Risk Sentinel:** the legal items lead the list, each saying why it is ranked there. Mark one as not an issue, with a reason.
+   5. **GovernanceIQ:** sign in as an admin, open **GovernanceIQ**, show a control's evidence and the alerts, and download the PDF.
+
+   The disputed leak and the conflicting rent payments are on the agreement's **Evidence graph** page. Keep a recording as a fallback.
 
 All demo names, places and amounts are invented. Don't seed a database that holds real user data.
 

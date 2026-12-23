@@ -50,7 +50,7 @@ Two admins are needed because an admin can't approve a legal source they created
 ## 1. Public pages (signed out)
 
 - [ ] **1.1** Open the home page. Scroll through all sections, then click **Legal AI** in the top menu.
-      **Expect:** it jumps to the Legal AI section, and the text says sources are "reviewed and approved" by Neve (no mention of legal reviewers).
+      **Expect:** it jumps to "Five challenges, one platform": cards for ContractMind, ComplianceOS, Legal Copilot, GovernanceIQ, Risk Sentinel and the evidence graph. The text says sources are "reviewed and approved" by Neve (no mention of legal reviewers), and the GovernanceIQ card has no **Open** link.
 - [ ] **1.2** Click **Find Homes**.
       **Expect:** a list of listings, with filters.
 - [ ] **1.3** Apply filters (city, budget, bedrooms), then **Apply filters**.

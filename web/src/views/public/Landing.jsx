@@ -17,41 +17,49 @@ const PROPERTY_TYPES = [
 ];
 
 // The legal intelligence features, in the order a dispute usually unfolds.
+// The five JusticeSphere challenges, then the evidence layer under them.
 const LEGAL_AI = [
     {
         tag: "ContractMind",
         title: "Agreement risk check",
-        text: "Reads your agreement in English or Bangla, including scans, extracts clauses and obligations, and flags ambiguous, missing, one-sided or contradictory terms. Each finding quotes the clause and explains why it was flagged.",
+        text: "Reads your agreement in English or Bangla, including scans, extracts clauses and obligations, and flags ambiguous, missing, one-sided or contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and explains why it was flagged.",
         note: "A prompt to check, not a verdict",
         to: "/agreements",
     },
     {
+        tag: "ComplianceOS",
+        title: "Check the agreement against the law",
+        text: "Every agreement is checked against the Premises Rent Control Act and the Transfer of Property Act: advance of one month at most, no salami, a receipt for every rent payment, no eviction at will, rent increases and notice. Each result shows the values used and the section it rests on.",
+        note: "Fixed rules, no AI: same records, same result",
+        to: "/compliance",
+    },
+    {
         tag: "Legal Copilot",
         title: "Ask the law, get citations",
-        text: "Ask about rent, advances, repairs or eviction in English or Bangla. Answers cite only legal sources Neve has reviewed and approved: the Premises Rent Control Act, 1991 and the leases chapter of the Transfer of Property Act, 1882.",
+        text: "Ask about rent, advances, repairs or eviction in English or Bangla. Answers cite only legal sources Neve has reviewed and approved. Attach your agreement and ask whether it's legal: the answer starts from its legal checks.",
         note: "Legal information, not legal advice",
         to: "/copilot",
     },
     {
-        tag: "Evidence graph",
-        title: "See how the records connect",
-        text: "Links clauses, payments, maintenance requests, condition records, photos and messages, and marks what supports, contradicts or is missing from each one.",
-        note: "Shows the records; doesn't decide fault",
-        to: "/agreements",
-    },
-    {
-        tag: "Contradiction detection",
-        title: "Catch records that disagree",
-        text: "Compares the listing, the agreement, payment records, meter readings and maintenance updates. Every conflict shows each value and where it came from.",
-        note: "Differences can be legitimate, so they can be reviewed",
-        to: "/agreements",
+        tag: "GovernanceIQ",
+        title: "Neve checks its own AI and data",
+        text: "Test scores and drops, how often people overrule the AI, two-person approval of legal sources, tamper-evident audit logs, retention, backups and incidents: 14 controls, each with the records behind it, and a PDF report.",
+        note: "Run by Neve's admins",
+        to: null,
     },
     {
         tag: "Risk Sentinel",
         title: "One list of what needs attention",
-        text: "A prioritized view across your tenancies. Each item says why it's ranked where it is, links to its source, and can be resolved or dismissed with a recorded reason.",
+        text: "Possible legal conflicts, contract risks and evidence conflicts across your tenancies, ranked by what's at stake. Each item says why it's ranked where it is, links to its source, and can be resolved or dismissed with a recorded reason.",
         note: "Priorities explained; decisions stay with people",
         to: "/risk-sentinel",
+    },
+    {
+        tag: "Evidence graph",
+        title: "See how the records connect, and where they disagree",
+        text: "Links clauses, payments, maintenance requests, condition records, photos and messages. Compares the listing, the agreement, payments, meter readings and maintenance updates, and shows each conflicting value with its source.",
+        note: "Shows the records; doesn't decide fault",
+        to: "/agreements",
     },
 ];
 
@@ -281,7 +289,7 @@ export default function Landing() {
             {/* Legal intelligence: the core of Neve */}
             <section id="legal-ai" className="mx-auto max-w-7xl scroll-mt-8 px-4 pt-24 md:px-8">
                 <p data-reveal="up" className="eyebrow">
-                    Legal intelligence
+                    Five challenges, one platform
                 </p>
                 <h2 data-reveal="up" style={delay(100)} className="mt-4 max-w-4xl text-4xl leading-tight md:text-5xl">
                     Understand the agreement, the law and the evidence,{" "}
@@ -299,25 +307,27 @@ export default function Landing() {
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
                                 <span className="text-xs text-muted">{feature.note}</span>
-                                <Link href={feature.to} className="text-sm font-medium text-ink hover:text-taupe-deep">
-                                    Open →
-                                </Link>
+                                {feature.to && (
+                                    <Link href={feature.to} className="text-sm font-medium text-ink hover:text-taupe-deep">
+                                        Open →
+                                    </Link>
+                                )}
                             </div>
                         </Card>
                     ))}
                     <div
                         data-reveal="up"
                         style={delay(LEGAL_AI.length * 100)}
-                        className="flex flex-col justify-between gap-6 rounded-2xl bg-night p-7 text-white"
+                        className="flex flex-col justify-between gap-6 rounded-2xl bg-night p-7 text-white md:col-span-2 md:flex-row md:items-center lg:col-span-3"
                     >
-                        <div>
+                        <div className="max-w-3xl">
                             <p className="text-xs uppercase tracking-widest text-white/50">Built to be checked</p>
                             <p className="mt-3 text-sm leading-relaxed text-white/75">
                                 Personal details are masked before AI calls, legal sources are approved by people, and every review is audited. Neve never issues
                                 a verdict.
                             </p>
                         </div>
-                        <ButtonLink to="/sign-up" variant="light" className="self-start">
+                        <ButtonLink to="/sign-up" variant="light" className="shrink-0 self-start md:self-center">
                             Create a free account
                         </ButtonLink>
                     </div>
