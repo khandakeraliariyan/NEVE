@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { env } from "../config/env.js";
+import { hasBangla } from "../../lib/language.js";
 import { ExtractionError } from "./agreementExtraction.service.js";
 import { checkLegalCompliance } from "./legalRules.service.js";
 import { searchSections } from "./legalSource.service.js";
@@ -39,7 +40,7 @@ You get:
 - The conversation so far and a new question.
 
 How to answer:
-- Always answer in English, even when the question is in Bangla. Write terms and followUpQuestions in English too. Some sections are written in Bangla: explain what they say in English instead of quoting the Bangla words.
+- Always answer in English, and write terms and followUpQuestions in English too. If a clause or section is not in English, explain what it says in English instead of quoting it.
 - Answer the question directly first, in short paragraphs a non-lawyer can follow. Explain legal terms you use.
 - Every statement about what the law says must be backed by a provided section. List those sections in citedSectionIds. Never cite, quote or name a law or section that wasn't provided, and never invent one.
 - When you explain what the agreement says, list the clauses you relied on in citedClauseIds.
@@ -62,6 +63,7 @@ export function validateQuestion(body) {
     const question = typeof body?.question === "string" ? body.question.trim() : "";
     if (!question) return { error: "question is required." };
     if (question.length > MAX_QUESTION_LENGTH) return { error: `question must be at most ${MAX_QUESTION_LENGTH} characters.` };
+    if (hasBangla(question)) return { error: "Please write your question in English: Legal Copilot reads and answers English only." };
     return { value: question };
 }
 
@@ -225,19 +227,14 @@ const LEGALITY_QUESTION = new RegExp(
         "\\bcompl(?:y|ies|iance|iant)\\b",
         "\\b(?:against|break(?:s|ing)?|follow(?:s|ing)?) the (?:rent )?law\\b",
         "\\bcan (?:my|the|a|our) (?:landlord|owner|house ?owner)\\b",
-        "আইন",
-        "বৈধ",
-        "বেআইনি",
-        "অনুমতি",
-        "(?:বাড়িওয়ালা|মালিক).*পারে",
-    ].join("|").normalize("NFC"),
+    ].join("|"),
     "i"
 );
 
 // Whether a question asks if the agreement, or something in it, is legal or
-// allowed. In Bangla too.
+// allowed.
 export function isLegalityQuestion(question = "") {
-    return LEGALITY_QUESTION.test(String(question).normalize("NFC"));
+    return LEGALITY_QUESTION.test(String(question));
 }
 
 const CHECK_FOLLOW_UPS = {

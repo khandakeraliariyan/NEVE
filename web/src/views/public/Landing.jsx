@@ -22,7 +22,7 @@ const LEGAL_AI = [
     {
         tag: "ContractMind",
         title: "Agreement risk check",
-        text: "Reads your agreement in English or Bangla, including scans, extracts clauses and obligations, and flags ambiguous, missing, one-sided or contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and explains why it was flagged.",
+        text: "Reads your agreement in English, including scans, extracts clauses and obligations, and flags ambiguous, missing, one-sided or contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and explains why it was flagged.",
         note: "A prompt to check, not a verdict",
         to: "/agreements",
     },
@@ -131,7 +131,7 @@ const FAQS = [
 const STEPS = [
     {
         title: "Upload your agreement",
-        text: "Add the tenancy agreement as a file or a scan, in English or Bangla. It stays private to you and the people you share it with.",
+        text: "Add the tenancy agreement in English, as a file or a scan. It stays private to you and the people you share it with.",
         to: "/agreements",
         cta: "Open agreements",
     },
@@ -240,7 +240,7 @@ export default function Landing() {
                                     </li>
                                 ))}
                             </ul>
-                            <p className="mt-4 text-xs text-white/50">English and Bangla · cited sources · human review</p>
+                            <p className="mt-4 text-xs text-white/50">Cited sources · human review</p>
                         </div>
                     </div>
 

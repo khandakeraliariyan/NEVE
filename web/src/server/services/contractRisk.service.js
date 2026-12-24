@@ -25,9 +25,9 @@ export const EXPECTED_CLAUSES = [
 ];
 
 const NUMBER = /(?:৳|tk\.?|taka|bdt)?\s*\d[\d,]*(?:\.\d+)?/giu;
-const PERIOD = /(\d+|one|two|three|six|এক|দুই|তিন)\s*(day|days|week|weeks|month|months|দিন|মাস)/iu;
-const REFUND = /refund|return|repay|give back|ফেরত/iu;
-const DUE_DAY = /\b(\d{1,2})(st|nd|rd|th)?\b.*\b(day|date|of (each|every) month)|by the|before the|within|প্রতি মাসের|তারিখ/iu;
+const PERIOD = /(\d+|one|two|three|six)\s*(day|days|week|weeks|month|months)/iu;
+const REFUND = /refund|return|repay|give back/iu;
+const DUE_DAY = /\b(\d{1,2})(st|nd|rd|th)?\b.*\b(day|date|of (each|every) month)|by the|before the|within/iu;
 const ONE_SIDED = [
     { pattern: /without (any )?(prior )?notice/iu, title: "Action without notice", why: "The clause allows action without notice, which can leave the other party no time to respond." },
     { pattern: /(sole|absolute) discretion/iu, title: "Decided at one party's discretion", why: "One party alone decides, which leaves the other with little certainty." },
@@ -360,7 +360,7 @@ Rules:
 - Don't repeat the rule-check findings you're given.
 - Only cite sectionIds from the provided sections, and only when the section is really about the issue. Never cite, name or invent other law.
 - In title, explanation and suggestedAction, refer to clauses by heading and to law by title and section number. Never write a clauseId or sectionId there; IDs belong only in clauseIds and citedSectionIds.
-- Write title, explanation, suggestedAction and questions in English, also when the agreement is in Bangla.
+- Write title, explanation, suggestedAction and questions in English.
 - Don't say a clause is illegal, void or unenforceable, and don't decide who is right. Say what to check and why, and suggest a practical action and up to three questions the parties could ask each other.
 - severity: high when money, housing security or the end of the tenancy is at stake; medium for most unclear terms; low for drafting points.
 - Return at most 12 findings, most important first. Return none when nothing stands out.

@@ -31,53 +31,47 @@ const law = (sourceKey, sectionNumber, provision, says) => ({ sourceKey, act: AC
 
 // --- Reading text ------------------------------------------------------------
 
-// Bangla letters such as ড় and য় have two Unicode spellings. Text and
-// patterns are both put in NFC form so either spelling matches.
-const nfc = (value) => String(value ?? "").normalize("NFC");
-const re = (source, flags = "iu") => new RegExp(nfc(source), flags);
-
-const asciiDigits = (value) => nfc(value).replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6));
+const textOf = (value) => String(value ?? "");
+const re = (source, flags = "iu") => new RegExp(source, flags);
 
 const NUMBER_WORDS = {
     one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
-    [nfc("এক")]: 1, [nfc("দুই")]: 2, [nfc("তিন")]: 3, [nfc("চার")]: 4, [nfc("পাঁচ")]: 5, [nfc("ছয়")]: 6, [nfc("ছয়")]: 6,
-    [nfc("সাত")]: 7, [nfc("আট")]: 8, [nfc("নয়")]: 9, [nfc("দশ")]: 10, [nfc("এগারো")]: 11, [nfc("বারো")]: 12,
 };
 const COUNT_WORD = Object.keys(NUMBER_WORDS).sort((a, b) => b.length - a.length).join("|");
-// "3", "three", "3 (three)", "three (3)", "তিন", "৩" (Bangla digits are converted first).
+// "3", "three", "3 (three)", "three (3)".
 const COUNT = `(?<![\\p{L}\\p{M}\\p{N}])(\\d{1,2}|${COUNT_WORD})(?:\\s*\\(\\s*(?:\\d{1,2}|${COUNT_WORD})\\s*\\))?`;
-const toCount = (word) => (/^\d+$/.test(word) ? Number(word) : NUMBER_WORDS[nfc(word).toLowerCase()] ?? null);
+const toCount = (word) => (/^\d+$/.test(word) ? Number(word) : NUMBER_WORDS[word.toLowerCase()] ?? null);
 
-const ADVANCE_WORD = "advance|অগ্রিম|অগ্রীম|এডভান্স|অ্যাডভান্স";
+const ADVANCE_WORD = "advance";
 const MONTHS_THEN_ADVANCE = re(
-    `${COUNT}\\s*(?:months?['’]?s?|মাসের|মাস)\\s*(?:of\\s+)?(?:the\\s+)?(?:monthly\\s+)?(?:rent|rents|ভাড়া|ভাড়ার)?\\s*(?:সমপরিমাণ\\s*)?(?:টাকা\\s*)?(?:as|in|for)?\\s*(?:an?\\s+)?(?:${ADVANCE_WORD})`,
+    `${COUNT}\\s*(?:months?['’]?s?)\\s*(?:of\\s+)?(?:the\\s+)?(?:monthly\\s+)?(?:rent|rents)?\\s*(?:as|in|for)?\\s*(?:an?\\s+)?(?:${ADVANCE_WORD})`,
     "giu"
 );
 const ADVANCE_THEN_MONTHS = re(
-    `(?:${ADVANCE_WORD})[^.\\n।]{0,30}?(?:of|equal to|equivalent to|for|amounting to|হিসেবে|হিসাবে|বাবদ)\\s+${COUNT}\\s*(?:months?|মাসের|মাস)`,
+    `(?:${ADVANCE_WORD})[^.\\n]{0,30}?(?:of|equal to|equivalent to|for|amounting to)\\s+${COUNT}\\s*months?`,
     "giu"
 );
-const AMOUNT = "(?:৳|tk\\.?|taka|bdt|টাকা)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)";
-const ADVANCE_THEN_AMOUNT = re(`(?:${ADVANCE_WORD})([^\\n।]{0,40})`, "giu");
+const AMOUNT = "(?:৳|tk\\.?|taka|bdt)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)";
+const ADVANCE_THEN_AMOUNT = re(`(?:${ADVANCE_WORD})([^\\n]{0,40})`, "giu");
 const AMOUNT_THEN_ADVANCE = re(
-    `(?:৳|tk\\.?|taka|bdt)?\\s*(\\d[\\d,]{2,}(?:\\.\\d+)?)\\s*(?:/-)?\\s*(?:taka|tk|টাকা)?\\s*(?:as|in|হিসেবে|হিসাবে|বাবদ)?\\s*(?:an?\\s+)?(?:${ADVANCE_WORD})`,
+    `(?:৳|tk\\.?|taka|bdt)?\\s*(\\d[\\d,]{2,}(?:\\.\\d+)?)\\s*(?:/-)?\\s*(?:taka|tk)?\\s*(?:as|in)?\\s*(?:an?\\s+)?(?:${ADVANCE_WORD})`,
     "giu"
 );
 const NUMBER_IN = re(AMOUNT, "giu");
 // Where an amount stops being about the advance: "advance of one month and a
 // salami of Tk 50,000" gives the salami amount, not the advance.
-const OTHER_SUM = re("\\b(?:and|plus|with|while|besides)\\b|salami|premium|deposit|security|service charge|এবং|সালামী|সালামি|জামানত|প্রিমিয়াম|সার্ভিস চার্জ");
+const OTHER_SUM = re("\\b(?:and|plus|with|while|besides)\\b|salami|premium|deposit|security|service charge");
 
 const amountsIn = (text) =>
-    [...asciiDigits(text).matchAll(NUMBER_IN)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => Number.isFinite(n) && n >= 500);
+    [...textOf(text).matchAll(NUMBER_IN)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => Number.isFinite(n) && n >= 500);
 
 // Negation next to a keyword: "no salami", "no salami, premium or key money",
-// "সালামী নেওয়া হবে না". Only the words just before the keyword (up to a
+// "salami will not be charged". Only the words just before the keyword (up to a
 // semicolon) and just after it (up to a comma or semicolon) count, so "a
 // salami of Tk 1,00,000, which is not refundable" still asks for salami.
 const NEGATION_BEFORE = re("\\b(?:no|not|never|nor|without|neither|cannot)\\b|n't\\b");
 const NEGATION_AFTER = re(
-    "^\\s*(?:\\S+\\s+){0,4}?(?:is|are|shall|will|may|must|can|should)\\s+not\\b|^\\s*(?:\\S+\\s+){0,3}?(?:prohibited|forbidden|not\\s+(?:be\\s+)?(?:charged|payable|paid|taken|required|demanded|allowed))\\b|হবে না|হইবে না|যাবে না|যাইবে না|লাগবে না|লাগিবে না|পারবেন না|পারিবেন না|নিষিদ্ধ|নাই|নেই|ছাড়া|ব্যতীত"
+    "^\\s*(?:\\S+\\s+){0,4}?(?:is|are|shall|will|may|must|can|should)\\s+not\\b|^\\s*(?:\\S+\\s+){0,3}?(?:prohibited|forbidden|not\\s+(?:be\\s+)?(?:charged|payable|paid|taken|required|demanded|allowed))\\b"
 );
 const CLAUSE_BREAK = /;|,\s/u;
 function negatedAt(sentence, index, length) {
@@ -87,14 +81,14 @@ function negatedAt(sentence, index, length) {
 }
 // Sentences, without splitting after abbreviations such as "Tk." or "No.".
 const sentencesOf = (text) =>
-    nfc(text)
-        .split(/(?<=[.!?।])(?<!\b(?:[Tt]k|[Nn]o|[Rr]s|[Mm]rs?|[Dd]r|[Ss]ec|[Cc]l)\.)\s+|\n+/u)
+    textOf(text)
+        .split(/(?<=[.!?])(?<!\b(?:[Tt]k|[Nn]o|[Rr]s|[Mm]rs?|[Dd]r|[Ss]ec|[Cc]l)\.)\s+|\n+/u)
         .filter((s) => s.trim());
 const globalOf = (pattern) => new RegExp(pattern.source, pattern.flags.includes("g") ? pattern.flags : `${pattern.flags}g`);
 // Sentences where the pattern appears at least once without a negation next to it.
 const affirmed = (text, pattern) =>
     sentencesOf(text).filter((sentence) => [...sentence.matchAll(globalOf(pattern))].some((m) => !negatedAt(sentence, m.index, m[0].length)));
-const firstMatch = (text, pattern) => (nfc(text).match(pattern)?.[0] ?? "").trim();
+const firstMatch = (text, pattern) => (textOf(text).match(pattern)?.[0] ?? "").trim();
 
 const taka = (value) => `BDT ${Number(value).toLocaleString("en-US")}`;
 const months = (value) => {
@@ -120,7 +114,7 @@ export function advanceTerms(agreement) {
     const clauseMonths = [];
     const clauseAmounts = [];
     for (const clause of activeClauses(agreement)) {
-        const text = asciiDigits(clause.text);
+        const text = textOf(clause.text);
         for (const pattern of [MONTHS_THEN_ADVANCE, ADVANCE_THEN_MONTHS]) {
             for (const match of text.matchAll(pattern)) {
                 const count = toCount(match[1]);
@@ -128,7 +122,7 @@ export function advanceTerms(agreement) {
             }
         }
         for (const match of text.matchAll(ADVANCE_THEN_AMOUNT)) {
-            const amount = amountsIn(match[1].split(/\.\s+(?=[A-Z\u0980-\u09FF])/u)[0].split(OTHER_SUM)[0])[0];
+            const amount = amountsIn(match[1].split(/\.\s+(?=[A-Z])/u)[0].split(OTHER_SUM)[0])[0];
             if (amount) clauseAmounts.push({ amount, clauseId: clause._id, quote: `${match[0].trim()}` });
         }
         for (const match of text.matchAll(AMOUNT_THEN_ADVANCE)) {
@@ -205,8 +199,8 @@ function checkAdvanceLimit(agreement) {
     };
 }
 
-const SALAMI = re("salami|selami|premium|key money|pagri|সালামী|সালামি|সেলামী|সেলামি|প্রিমিয়াম|পাগড়ি|পাগড়ী");
-const SECURITY_DEPOSIT = re("security deposit|security money|security amount|জামানত|সিকিউরিটি");
+const SALAMI = re("salami|selami|premium|key money|pagri");
+const SECURITY_DEPOSIT = re("security deposit|security money|security amount");
 
 function checkPremiumSalami(agreement) {
     const clauses = activeClauses(agreement);
@@ -254,13 +248,13 @@ function checkPremiumSalami(agreement) {
 }
 
 const NO_RECEIPT = re(
-    "\\b(?:no|not)\\s+(?:rent\\s+)?receipts?\\s+(?:will|shall|is|are)\\s+(?:be\\s+)?(?:given|issued|provided)|\\breceipts?\\s+(?:will|shall)\\s+not\\s+be\\s+(?:given|issued|provided)|\\bwithout\\s+(?:any\\s+)?(?:rent\\s+)?receipts?\\s+(?:being\\s+)?(?:given|issued)|রশিদ\\s*(?:দেওয়া|দেয়া|প্রদান করা)\\s*(?:হবে|হইবে)\\s*না"
+    "\\b(?:no|not)\\s+(?:rent\\s+)?receipts?\\s+(?:will|shall|is|are)\\s+(?:be\\s+)?(?:given|issued|provided)|\\breceipts?\\s+(?:will|shall)\\s+not\\s+be\\s+(?:given|issued|provided)|\\bwithout\\s+(?:any\\s+)?(?:rent\\s+)?receipts?\\s+(?:being\\s+)?(?:given|issued)"
 );
 
 function checkRentReceipts(agreement) {
     const rentPayments = (agreement.payments ?? []).filter((p) => p.paymentType === "rent");
     const missing = rentPayments.filter((p) => !p.receiptFile);
-    const refusal = activeClauses(agreement).filter((c) => NO_RECEIPT.test(nfc(c.text)));
+    const refusal = activeClauses(agreement).filter((c) => NO_RECEIPT.test(textOf(c.text)));
     const values = [
         { label: "Rent payments recorded", value: String(rentPayments.length) },
         { label: "With a receipt attached", value: String(rentPayments.length - missing.length) },
@@ -314,10 +308,10 @@ function checkRentReceipts(agreement) {
     };
 }
 
-const INCREASE = re("increase|increment|raise|enhance|revise|revision|escalat|বৃদ্ধি|বাড়ানো|বাড়াবে|বাড়ানো|বাড়িবে|বাড়ানো হবে");
-const RENT_WORD = re("rent|ভাড়া");
+const INCREASE = re("increase|increment|raise|enhance|revise|revision|escalat");
+const RENT_WORD = re("rent");
 const DISCRETION = re(
-    "discretion|at any time|any time|whenever|as (?:the )?(?:landlord|owner) (?:thinks|deems|decides|wishes|sees fit)|without (?:any )?(?:prior )?notice|যেকোনো সময়|যে কোন সময়|যে কোনো সময়|যখন খুশি|ইচ্ছামত|ইচ্ছামতো|ইচ্ছা অনুযায়ী|প্রয়োজনমত|প্রয়োজনমতো"
+    "discretion|at any time|any time|whenever|as (?:the )?(?:landlord|owner) (?:thinks|deems|decides|wishes|sees fit)|without (?:any )?(?:prior )?notice"
 );
 
 function checkRentIncrease(agreement) {
@@ -359,14 +353,14 @@ function checkRentIncrease(agreement) {
 }
 
 const EVICT = re(
-    "evict|vacate|leave the (?:premises|flat|house|property|apartment)|quit|terminate|end the (?:tenancy|agreement|lease)|cancel the (?:tenancy|agreement|lease)|উচ্ছেদ|ছেড়ে দিতে|ছাড়িয়া দিতে|ছেড়ে দিবে|ছেড়ে দেবে|খালি করে|খালি করিয়া|খালি করতে|বাতিল"
+    "evict|vacate|leave the (?:premises|flat|house|property|apartment)|quit|terminate|end the (?:tenancy|agreement|lease)|cancel the (?:tenancy|agreement|lease)"
 );
 const AT_WILL = re(
-    "at any time|any time|without (?:any )?(?:prior )?notice|without (?:giving )?(?:any )?(?:reason|cause)|(?:sole|absolute) discretion|whenever|on demand|immediately (?:upon|on) (?:request|demand)|যেকোনো সময়|যে কোন সময়|যে কোনো সময়|নোটিশ ছাড়া|নোটিশ ছাড়াই|বিনা নোটিশে|কারণ ছাড়া|কারণ ছাড়াই|কোন কারণ দর্শানো ছাড়া|ইচ্ছামত|ইচ্ছামতো|চাহিবামাত্র|চাওয়া মাত্র|চাওয়ামাত্র"
+    "at any time|any time|without (?:any )?(?:prior )?notice|without (?:giving )?(?:any )?(?:reason|cause)|(?:sole|absolute) discretion|whenever|on demand|immediately (?:upon|on) (?:request|demand)"
 );
-const WITHOUT_NOTICE = re("without (?:any )?(?:prior )?notice|নোটিশ ছাড়া|বিনা নোটিশে");
-const LANDLORD = re("landlord|owner|lessor|বাড়িওয়ালা|বাড়ীওয়ালা|বাড়ি-মালিক|বাড়ী-মালিক|বাড়িওয়ালী|মালিক");
-const TENANT_MUST_LEAVE = re("(?:tenant|lessee) (?:shall|must|will) (?:vacate|leave|quit)|ভাড়াটিয়া[^।]{0,40}(?:ছেড়ে দিতে বাধ্য|খালি করে দিবে|খালি করে দিতে বাধ্য)");
+const WITHOUT_NOTICE = re("without (?:any )?(?:prior )?notice");
+const LANDLORD = re("landlord|owner|lessor");
+const TENANT_MUST_LEAVE = re("(?:tenant|lessee) (?:shall|must|will) (?:vacate|leave|quit)");
 
 function checkEvictionProtection(agreement) {
     const clauses = activeClauses(agreement);
@@ -374,7 +368,7 @@ function checkEvictionProtection(agreement) {
     const atWill = clauses.flatMap((c) =>
         sentencesOf(c.text)
             .filter((s) => EVICT.test(s) && AT_WILL.test(s) && (LANDLORD.test(s) || TENANT_MUST_LEAVE.test(s)))
-            .filter((s) => WITHOUT_NOTICE.test(s) || !(NOTICE_WORD.test(s) && PERIOD.test(asciiDigits(s))))
+            .filter((s) => WITHOUT_NOTICE.test(s) || !(NOTICE_WORD.test(s) && PERIOD.test(textOf(s))))
             .map((sentence) => ({ clauseId: c._id, sentence }))
     );
     const values = atWill.map((a) => ({ label: "In a clause", value: `"${a.sentence.trim().slice(0, 200)}"` }));
@@ -404,14 +398,14 @@ function checkEvictionProtection(agreement) {
     };
 }
 
-const NOTICE_WORD = re("notice|নোটিশ|নোটিস|জানাতে|জানাইতে");
-const PERIOD = re(`${COUNT}\\s*(?:days?|weeks?|months?|দিন|সপ্তাহ|মাস)`);
+const NOTICE_WORD = re("notice");
+const PERIOD = re(`${COUNT}\\s*(?:days?|weeks?|months?)`);
 
 function checkNoticeDefault(agreement) {
     const clauses = activeClauses(agreement);
     if (!clauses.length) return noClauses("notice");
-    const noticeClauses = clauses.filter((c) => c.category === "notice" || NOTICE_WORD.test(nfc(c.text)));
-    const withPeriod = noticeClauses.filter((c) => sentencesOf(asciiDigits(c.text)).some((s) => NOTICE_WORD.test(s) && PERIOD.test(s)));
+    const noticeClauses = clauses.filter((c) => c.category === "notice" || NOTICE_WORD.test(textOf(c.text)));
+    const withPeriod = noticeClauses.filter((c) => sentencesOf(textOf(c.text)).some((s) => NOTICE_WORD.test(s) && PERIOD.test(s)));
     const says =
         "Section 106 of the Transfer of Property Act says that, unless a contract, local law or usage says otherwise, a lease for a purpose other than farming or manufacturing is month to month, and either side can end it with fifteen days' written, signed notice expiring with the end of a month of the tenancy.";
     if (withPeriod.length) {
@@ -421,7 +415,7 @@ function checkNoticeDefault(agreement) {
             summary: "The agreement sets its own notice period.",
             explanation: `${says} The agreement states its own notice period, so the default doesn't apply. For premises under the Premises Rent Control Act, section 18 still limits when a tenant can be made to leave.`,
             suggestedAction: "",
-            values: withPeriod.map((c) => ({ label: "Notice period in a clause", value: firstMatch(asciiDigits(c.text), PERIOD) })),
+            values: withPeriod.map((c) => ({ label: "Notice period in a clause", value: firstMatch(textOf(c.text), PERIOD) })),
             clauseIds: [],
             paymentIds: [],
         };

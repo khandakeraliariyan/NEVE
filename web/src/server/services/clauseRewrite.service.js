@@ -24,7 +24,7 @@ Balanced means: clear, specific, and fair to both parties; it keeps the clause's
 Rules:
 - Base legal points only on the provided sections. Cite them by their sectionId in citedSectionIds. Never cite a section that wasn't provided, and never invent law.
 - If no provided section applies, you may still improve clarity and balance, but say in concerns that the suggestion isn't backed by a reviewed legal source.
-- rewrite is the full suggested clause text, in English, also when the original clause is in Bangla.
+- rewrite is the full suggested clause text, in English.
 - rationale, changes and concerns are in English too.
 - rationale explains in plain language why the suggestion is more balanced.
 - changes lists each change in one short line.

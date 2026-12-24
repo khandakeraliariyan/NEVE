@@ -57,9 +57,6 @@ fails if a rule cites a section that isn't in this folder.
     once; the official text deems them in force from 2 January 1991.
   - Section 18(1): clauses (c) and (d) run together on one line, as on the
     source page. The wording is left as published.
-- Questions in Bangla reach the English texts through a glossary of statutory
-  terms and the section topic tags, so they can get broader, less precise
-  matches than English questions.
 - Section 1(2) gives the Act area-by-area and retrospective commencement. The
   file does not record which areas it is in force in; check the gazette
   notifications for the property's area.

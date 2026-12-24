@@ -74,7 +74,7 @@ function StartPanel({ agreementId, onStarted }) {
                 <textarea
                     className="field min-h-12"
                     maxLength={2000}
-                    placeholder="Ask a question…"
+                    placeholder="Ask a question in English…"
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     onKeyDown={(e) => {

@@ -44,7 +44,7 @@ export function ExtractionPanel({ agreement, agreementId, isParticipant, onDone 
                 <div className="max-w-2xl">
                     <h2 className="text-xl">Read the agreement with AI</h2>
                     <p className="mt-1 text-sm text-muted">
-                        Neve reads the uploaded document on its own server (scans and photos with OCR, in English or Bangla), removes ID numbers, phone
+                        Neve reads the uploaded document on its own server (scans and photos with OCR; English documents only), removes ID numbers, phone
                         numbers and email addresses, and only then asks the AI to find the clauses, dates and amounts.
                     </p>
                 </div>

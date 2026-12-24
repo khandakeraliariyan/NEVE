@@ -104,7 +104,7 @@ test("runs are compared only within one dataset and version, never across a task
     let trends = evaluationTrends(sameRun).filter((t) => t.task === "source_retrieval");
     assert.deepEqual(trends.map((t) => [t.name, t.latest.score, t.previous, t.regressed]), [
         ["Legal source retrieval (synthetic law)", 1, null, false],
-        ["Legal source retrieval (Bangladesh law, English and Bangla questions)", 0.89, null, false],
+        ["Legal source retrieval (Bangladesh law questions)", 0.89, null, false],
     ]);
     assert.equal(byId(buildGovernanceReport({ ...goodInputs(), evaluations: [...goodRuns().filter((r) => r.task !== "source_retrieval"), ...sameRun] }, { now })).ai_no_regression.status, "pass");
 
@@ -114,7 +114,7 @@ test("runs are compared only within one dataset and version, never across a task
     assert.deepEqual(trends.map((t) => [t.dataset, t.regressed]), [["neve-source-retrieval", false], ["neve-source-retrieval-bd", true]]);
     const control = byId(buildGovernanceReport({ ...goodInputs(), evaluations: later }, { now })).ai_no_regression;
     assert.equal(control.status, "fail");
-    assert.match(control.evidence, /^Legal source retrieval \(Bangladesh law, English and Bangla questions\) recall fell from 89% to 70%/);
+    assert.match(control.evidence, /^Legal source retrieval \(Bangladesh law questions\) recall fell from 89% to 70%/);
 
     // A new dataset version isn't compared with the old one.
     const bumped = [{ task: "risk_detection", datasetName: "neve-risk-detection", datasetVersion: 2, f1: 0.6, createdAt: daysAgo(0) }, { task: "risk_detection", datasetName: "neve-risk-detection", datasetVersion: 1, f1: 0.95, createdAt: daysAgo(3) }];

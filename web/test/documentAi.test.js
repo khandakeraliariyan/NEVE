@@ -96,6 +96,29 @@ test("unreadable files are refused with a clear message", async () => {
     await assert.rejects(extractDocumentText({ mimeType: "video/mp4", bytes: Buffer.from("x") }), (error) => error.status === 415);
 });
 
+test("documents in Bangla are refused: Neve reads English only", async () => {
+    await assert.rejects(
+        extractDocumentText({ mimeType: "text/plain", bytes: Buffer.from("এই চুক্তি বাড়িওয়ালা ও ভাড়াটিয়ার মধ্যে সম্পাদিত হলো। মাসিক ভাড়া ২৫,০০০ টাকা।") }),
+        (error) => error instanceof DocumentTextError && error.status === 422 && /in Bangla/.test(error.publicMessage)
+    );
+    // A Bangla name or two in an English agreement is fine, and so is the taka sign.
+    const english = await extractDocumentText({
+        mimeType: "text/plain",
+        bytes: Buffer.from("This agreement is between the landlord, করিম, and the tenant. The monthly rent is ৳25,000, payable by the 5th day of each month."),
+    });
+    assert.match(english.pages[0].text, /monthly rent is ৳25,000/);
+});
+
+test("a scan English OCR can't read, such as one in Bangla, is refused", async () => {
+    const bytes = await sharp({ create: { width: 200, height: 80, channels: 3, background: "#ffffff" } }).png().toBuffer();
+    // What English OCR made of a Bangla paragraph: noise, read with 23% confidence.
+    const worker = { recognize: async () => ({ data: { text: "93 }f% TST 8 Sroiftara Tay sais zee Hise It sre 24,000 BIT", confidence: 23 } }) };
+    await assert.rejects(
+        extractDocumentText({ mimeType: "image/png", bytes }, { getWorker: async () => worker }),
+        (error) => error instanceof DocumentTextError && /couldn't be read/.test(error.publicMessage) && /English only/.test(error.publicMessage)
+    );
+});
+
 // --- Masking --------------------------------------------------------------------
 
 test("NIDs, passports, phones and emails are masked; amounts and dates are not", () => {

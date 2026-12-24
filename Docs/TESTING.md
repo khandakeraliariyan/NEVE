@@ -323,12 +323,12 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 
 ### 5.2 Legal Copilot and Legal library
 
-- [ ] **5.2.1** **Legal library**: browse the approved sources and search for "deposit" (English) and "ভাড়া" (Bangla).
-      **Expect:** matching sections, in English for both searches. Only approved sources are shown.
+- [ ] **5.2.1** **Legal library**: browse the approved sources and search for "deposit".
+      **Expect:** matching sections. Only approved sources are shown.
 - [ ] **5.2.2** **Legal Copilot** → **New conversation** (general). Ask "How much advance rent can a landlord take?"
       **Expect:** an answer with citations to approved sections. Clicking a citation shows the section text and "approved [date]".
-- [ ] **5.2.3** New conversation linked to the agreement. Ask about the deposit clause in Bangla.
-      **Expect:** the answer is in English and cites both the agreement and the law.
+- [ ] **5.2.3** New conversation linked to the agreement. Ask about the deposit clause.
+      **Expect:** the answer cites both the agreement and the law.
 - [ ] **5.2.4** Report one answer as wrong.
       **Expect:** "A Neve admin sees your question and this answer, but not your agreement". The report reaches AI oversight (4.6.1).
 - [ ] **5.2.5** On any workspace page, open the floating **Legal Copilot** button.
@@ -339,7 +339,7 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
       **Expect:** Legal Copilot opens with "Is my agreement legal under the rent law?" in the box, not yet sent, and the agreement starters first ("Is my agreement legal under the rent law?", "Who is responsible for repairs under my agreement?", "What does 'security deposit' mean in my agreement?"). Send it.
       **Expect:** the answer names the advance and salami checks as possibly conflicting with sections 10(b) and 10(a), cites those sections and the clauses, and doesn't call anything "illegal".
 - [ ] **5.2.8** Ask the same question in Bangla.
-      **Expect:** the answer is in English and uses the same checks.
+      **Expect:** it isn't sent to the AI: "Please write your question in English: Legal Copilot reads and answers English only." The question stays in the box.
 - [ ] **5.2.9** Without `ANTHROPIC_API_KEY` set, ask "Is my agreement legal?" in a conversation linked to that agreement.
       **Expect:** an answer badged **From Neve's legal rule checks (AI unavailable)** that lists the checks by result, cites their sections and clauses, and suggests follow-up questions. A question that isn't about legality ("Who pays for repairs?") still gets keyword matches only.
 - [ ] **5.2.10** On a check that may conflict, open **Details** → **Ask Legal Copilot about this**.
@@ -348,7 +348,7 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 ### 5.3 Clauses (ContractMind)
 
 - [ ] **5.3.1** Agreement → **Clauses** → **Extract clauses**.
-      **Expect:** proposed clauses, each quoting the document. Scanned files are OCR'd.
+      **Expect:** proposed clauses, each quoting the document. Scanned files are OCR'd. A document in Bangla is refused: "This document is in Bangla. Neve reads documents in English only, so upload an English version."
 - [ ] **5.3.2** Confirm one clause, edit one, and **+ Add clause** by hand.
       **Expect:** each shows who added it and when.
 - [ ] **5.3.3** **Suggest sources for all clauses** or **Find sources to link**.

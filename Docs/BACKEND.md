@@ -182,9 +182,8 @@ same result, and they work without an AI key.
 - **Citations.** `resolveReferences` links each section to the approved
   `LegalSource` version that holds it (`approved: true`, with its text).
   A section with no approved version is still named, without text.
-- **Text.** Clauses are read in English and Bangla. Bangla is normalised to NFC
-  (ড় and য় have two spellings), Bangla digits become ASCII, and lakh-style
-  amounts ("1,00,000") are read. Negation near a keyword ("no salami will be
+- **Text.** Clauses are read in English, including lakh-style amounts
+  ("1,00,000"). Negation near a keyword ("no salami will be
   charged") turns a match off.
 - **Where the results go:**
 
@@ -197,8 +196,8 @@ same result, and they work without an AI key.
 
 - **Adding a rule:** write a check that returns the shape above, add it to
   `LEGAL_RULES` with `law(...)` entries for sections that exist in
-  `web/legal-corpus/` (`test/legalRules.test.js` checks this), add English and
-  Bangla cases to `web/eval/datasets/legal_compliance.json`, and run
+  `web/legal-corpus/` (`test/legalRules.test.js` checks this), add cases to
+  `web/eval/datasets/legal_compliance.json`, and run
   `npm run eval -- --check`.
 
 ## API areas
@@ -295,7 +294,10 @@ sends the request with `services/anthropicClient.service.js` (plain `fetch`).
   `ANTHROPIC_API_KEY`, AI features answer "not configured" and the rest works.
 - **Masked input.** Personal identifiers are removed first
   (`piiMasking.service.js`); uploaded files are turned into text on the server
-  (`documentText.service.js`, OCR for scans in English and Bangla) and masked.
+  (`documentText.service.js`, English OCR for scans) and masked. Neve reads
+  English only: text that is mostly Bangla, or a scan read below 40% OCR
+  confidence, is refused with a message saying so. Legal Copilot refuses
+  questions in Bangla (`validateQuestion`, using `src/lib/language.js`).
 - **Strict output.** Each answer must match a Zod schema sent as a strict JSON
   schema (structured outputs). Cut-off, refused or off-schema answers are thrown away.
 - **Short labels.** Prompts call records `C1`, `S1`, `P1`… instead of database
@@ -323,7 +325,7 @@ agreement, every question carries the agreement's legal check results (values,
 clauses and sections, masked like the clauses), and the approved sections behind
 the flagged checks are added to the question's sections (up to four), so the
 model can cite them. Without an AI key, a question about whether the agreement
-is legal (`isLegalityQuestion`, English and Bangla) is answered from the checks
+is legal (`isLegalityQuestion`) is answered from the checks
 alone (`legalCheckAnswer`, `grounding: "rules"`); other questions get keyword
 matches.
 
@@ -431,9 +433,9 @@ npm run eval -- --check
 Unit tests mock the database and storage. Useful ones: `routes.test.js`
 (every route under its prefix, no duplicates, total count),
 `auditTargets.test.js` (admin audit target types), the access tests for
-agreements, cases and legal sources, `legalRules.test.js` (every rule, in
-English and Bangla), `governanceIQ.test.js` (every control) and
+agreements, cases and legal sources, `legalRules.test.js` (every
+rule), `governanceIQ.test.js` (every control) and
 `demoScenario.test.js` (what the demo walkthrough shows).
 
-`npm run eval -- --check` includes the `legal_compliance` dataset (24 English and
-Bangla agreement cases) against `web/eval/baseline.json`.
+`npm run eval -- --check` includes the `legal_compliance` dataset (17 agreement
+cases) against `web/eval/baseline.json`.

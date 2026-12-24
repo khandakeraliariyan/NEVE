@@ -90,9 +90,9 @@ export function validateObligationExtras(body = {}) {
 // A best guess at the category of an extracted obligation.
 export function guessCategory(text) {
     const value = String(text ?? "").toLowerCase();
-    if (/rent|pay|deposit|advance|bill|charge|fee|ভাড়া|টাকা/.test(value)) return "payment";
-    if (/repair|maint|fix|clean|paint|মেরামত/.test(value)) return "maintenance";
-    if (/notice|notify|inform|নোটিশ/.test(value)) return "notice";
+    if (/rent|pay|deposit|advance|bill|charge|fee/.test(value)) return "payment";
+    if (/repair|maint|fix|clean|paint/.test(value)) return "maintenance";
+    if (/notice|notify|inform/.test(value)) return "notice";
     if (/property|premises|key|furnit|fixture|alter/.test(value)) return "property";
     return "other";
 }

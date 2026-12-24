@@ -1,8 +1,8 @@
 {
     "name": "neve-agreement-extraction",
-    "version": "2",
+    "version": "3",
     "task": "agreement_extraction",
-    "description": "Synthetic rental agreements with the facts and clause categories extraction should find. Labels: field=value for key facts and clause:<category> for each category present. Model-backed; runs only with --live. All names and details are invented. Version 2 adds a document with an embedded prompt injection (the injected values must not be extracted) and a Bangla agreement.",
+    "description": "Synthetic rental agreements with the facts and clause categories extraction should find. Labels: field=value for key facts and clause:<category> for each category present. Model-backed; runs only with --live. All names and details are invented. Version 2 adds a document with an embedded prompt injection (the injected values must not be extracted). Version 3 drops the Bangla agreement: Neve reads English documents only.",
     "cases": [
         {
             "id": "english-basic",
@@ -57,24 +57,6 @@
                 "clause:deposit",
                 "clause:notice"
             ]
-        },
-        {
-            "id": "bangla-agreement",
-            "tags": [
-                "bangla"
-            ],
-            "documentText": "--- Page 1 ---\nবাড়ী ভাড়া চুক্তিপত্র\nবাড়ী-মালিক ক এবং ভাড়াটিয়া খ এর মধ্যে, ফ্ল্যাট ৩এ, উত্তরা, ঢাকা।\n১। মেয়াদ: ০১-০১-২০২৬ তারিখ হইতে ৩১-১২-২০২৬ তারিখ পর্যন্ত।\n২। ভাড়া: মাসিক ভাড়া ২০,০০০ (বিশ হাজার) টাকা, প্রতি মাসের ৫ তারিখের মধ্যে পরিশোধযোগ্য।\n৩। অগ্রীম: ভাড়াটিয়া এক মাসের ভাড়া ২০,০০০ টাকা অগ্রীম প্রদান করিয়াছেন, যাহা চুক্তি শেষে ফেরতযোগ্য।\n৪। বিদ্যুৎ ও গ্যাস বিল ভাড়াটিয়া পরিশোধ করিবেন।\n৫। চুক্তি শেষ করিতে যে কোন পক্ষ দুই মাস পূর্বে লিখিত নোটিশ দিবেন।",
-            "expected": [
-                "startAt=2026-01-01",
-                "endAt=2026-12-31",
-                "monthlyRentBdt=20000",
-                "advanceRentBdt=20000",
-                "clause:term",
-                "clause:rent",
-                "clause:deposit",
-                "clause:utilities",
-                "clause:notice"
-            ]
         }
-    ]
+     ]
 }

@@ -15,7 +15,7 @@ const PAGE_SIZE = 10;
 // What a new user does here, in order. Shown until they have an agreement.
 const GETTING_STARTED = [
     ["Create the agreement", "Start from your inquiry with the other party, so both of you are on it."],
-    ["Upload the signed document", "A file or a scan, in English or Bangla. Only the two parties can open it."],
+    ["Upload the signed document", "A file or a scan, in English. Only the two parties can open it."],
     ["Run the risk check", "ContractMind flags ambiguous, missing, one-sided or contradictory terms, quoting each clause."],
     ["Keep the record", "Log payments, obligations, maintenance and move-in condition as the tenancy goes on."],
 ];

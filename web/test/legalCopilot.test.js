@@ -55,6 +55,25 @@ test("questions must be present and not too long", () => {
     assert.equal(titleFromQuestion("a ".repeat(100)).length, 78);
 });
 
+test("questions must be in English", () => {
+    assert.match(validateQuestion({ question: "আমার চুক্তি কি আইন মেনে চলে?" }).error, /in English/);
+    assert.match(validateQuestion({ question: "Is salami (সালামি) allowed?" }).error, /in English/);
+    // The taka sign is a currency symbol, not Bangla text.
+    assert.equal(validateQuestion({ question: "Can my landlord ask for ৳75,000 as advance?" }).value, "Can my landlord ask for ৳75,000 as advance?");
+});
+
+test("a question in Bangla is refused before anything is looked up or sent to AI", async () => {
+    const { askQuestion } = await import("../src/server/controllers/legalCopilot.controller.js");
+    const reply = {};
+    const res = {
+        status(code) { reply.status = code; return this; },
+        json(body) { reply.body = body; return this; },
+    };
+    await askQuestion({ body: { question: "বাড়িওয়ালা কি সালামি নিতে পারেন?" }, params: { conversationId: "unused" } }, res, (error) => { throw error; });
+    assert.equal(reply.status, 400);
+    assert.equal(reply.body.message, "Please write your question in English: Legal Copilot reads and answers English only.");
+});
+
 test("retrieval uses the previous question for follow-ups", () => {
     const direct = retrieveSections(sources, "How much deposit can a landlord take?");
     assert.equal(direct[0].sectionNumber, "10");
@@ -252,20 +271,17 @@ test("the model gets the checks with section and clause labels, masked", () => {
     assert.equal(answer.grounding, "sourced");
 });
 
-test("questions about whether something is legal are recognised, in English and Bangla", () => {
+test("questions about whether something is legal are recognised", () => {
     for (const q of [
         "Is my agreement legal?",
         "Is the salami clause allowed?",
         "Can my landlord ask for 3 months' advance?",
         "Does this follow the rent law?",
         "Is this enforceable",
-        "আমার চুক্তি কি আইন মেনে চলে?",
-        "বাড়িওয়ালা কি সালামি নিতে পারেন?".normalize("NFD"),
-        "এটা কি বৈধ?",
     ]) {
         assert.equal(isLegalityQuestion(q), true, q);
     }
-    for (const q of ["Who pays for repairs?", "What does 'security deposit' mean?", "When is rent due?", "ভাড়া কবে দিতে হয়?"]) {
+    for (const q of ["Who pays for repairs?", "What does 'security deposit' mean?", "When is rent due?"]) {
         assert.equal(isLegalityQuestion(q), false, q);
     }
 });
@@ -289,11 +305,6 @@ test("without AI, a legality question is answered from the checks, citing their 
     assert.deepEqual(answer.clauseRefs.map((c) => c.heading), ["Advance", "Salami", "Termination"]);
     assert.deepEqual(answer.followUpQuestions, ["How much advance rent can a landlord ask for?", "What is salami, and can a landlord ask for it?", "When can a landlord make a tenant leave?"]);
     assert.equal(answer.suggestProfessional, true);
-
-    // Neve answers in English, also when the question is in Bangla.
-    const bangla = legalCheckAnswer(checks, { sections, agreement: riskyAgreement, question: "আমার চুক্তি কি আইন মেনে চলে?" });
-    assert.match(bangla.content, /^AI answers aren't available right now/);
-    assert.equal(bangla.followUpQuestions[0], "How much advance rent can a landlord ask for?");
 });
 
 test("without AI, an agreement with nothing flagged says so and cites nothing from the checks", () => {

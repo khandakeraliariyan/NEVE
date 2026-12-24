@@ -60,32 +60,25 @@ test("every corpus file in the repository is valid", async () => {
     }
 });
 
-test("Bangla legal text is tokenized into whole words, in either spelling of ড়", async () => {
+test("legal text is tokenized into stemmed words, and a question's topic is inferred", async () => {
     const { inferTopics, searchSections, tokenize } = await import("../src/server/services/legalSource.service.js");
-    assert.deepEqual(tokenize("অগ্রীম ভাড়া এবং জামানত"), ["অগ্রীম", "ভাড়া", "জামানত"]);
-    const decomposed = "ভাড\u09BCা";
-    const precomposed = "ভা\u09DCা";
-    assert.deepEqual(tokenize(decomposed), tokenize(precomposed));
-    assert.ok(inferTopics("অগ্রীম ভাড়া কত মাসের?").includes("deposit"));
+    assert.deepEqual(tokenize("Advance rents and deposits"), ["advance", "rent", "deposit"]);
+    assert.ok(inferTopics("How many months of advance rent can be taken?").includes("deposit"));
 
     const sources = [{
         _id: "s1", sourceKey: "k", version: 1, title: "Act",
         sections: [
-            { _id: "a", sectionNumber: "10", heading: "প্রিমিয়াম ইত্যাদির দাবী নিষিদ্ধ", text: "অগ্রীম ভাড়া হিসাবে এক মাসের ভাড়ার অতিরিক্ত টাকা দাবী বা গ্রহণ করিতে পারিবেন না৷", topics: ["deposit"] },
-            { _id: "b", sectionNumber: "21", heading: "ভাড়াটিয়া কর্তৃক মেরামত", text: "মেরামত", topics: ["maintenance"] },
+            { _id: "a", sectionNumber: "10", heading: "Premium etc. not to be claimed", text: "No landlord shall claim or receive any rent in advance for more than one month.", topics: ["deposit"] },
+            { _id: "b", sectionNumber: "21", heading: "Repairs by the tenant", text: "The tenant may make the repairs.", topics: ["maintenance"] },
         ],
     }];
-    assert.equal(searchSections(sources, { query: "অগ্রীম ভাড়া কত মাসের দেওয়া লাগে?" })[0].sectionNumber, "10");
     assert.equal(searchSections(sources, { query: "How much advance rent can the landlord take?" })[0].sectionNumber, "10");
+    assert.equal(searchSections(sources, { query: "Who repairs the flat?" })[0].sectionNumber, "21");
 });
 
-test("questions in one language also search the other language's legal terms", async () => {
+test("questions also search the statutes' own words for the same idea", async () => {
     const { expandQuery, tokenize } = await import("../src/server/services/legalSource.service.js");
-    assert.deepEqual(tokenize("উচ্ছেদের"), ["উচ্ছেদ"]);
-    assert.deepEqual(tokenize("ভাড়ার রশিদ"), tokenize("ভাড়া রশিদ"));
-    const english = expandQuery("Does the landlord have to give a rent receipt?");
-    assert.ok(english.has(tokenize("রশিদ")[0]));
-    assert.ok(!english.has(tokenize("ভাড়াটিয়া")[0]), "generic party words are not expanded");
-    const bangla = expandQuery("মেরামত না করলে কী হবে?");
-    assert.ok(bangla.has("repair"));
+    assert.ok(expandQuery("Can my landlord cut off the water?").has(tokenize("discontinues")[0]));
+    assert.ok(expandQuery("Is there a time limit to complain?").has("limitation"));
+    assert.ok(!expandQuery("Does the landlord have to give a rent receipt?").has("tenant"), "generic party words are not expanded");
 });

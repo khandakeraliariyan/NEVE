@@ -6,9 +6,9 @@ It is built for the five **JusticeSphere AI** challenges (Legal, Compliance & Tr
 
 | Challenge | Where in NEVE | What it does |
 |---|---|---|
-| **ContractMind** | An agreement's **Clauses** and **Risk check** pages | Extracts clauses and obligations from agreements in English or Bangla (with OCR) and flags ambiguous, missing, one-sided and contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and shows why it was flagged, with a decision trace. Legal findings come from fixed rules, not AI, and link to fairer wording for the clause. |
+| **ContractMind** | An agreement's **Clauses** and **Risk check** pages | Extracts clauses and obligations from agreements in English (with OCR for scans) and flags ambiguous, missing, one-sided and contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and shows why it was flagged, with a decision trace. Legal findings come from fixed rules, not AI, and link to fairer wording for the clause. |
 | **ComplianceOS** | `/compliance`, and an agreement's **Legal checks** tab | Checks every agreement against six rules from the Premises Rent Control Act, 1991 and section 106 of the Transfer of Property Act, 1882: an advance of one month at most, no salami or premium, a receipt for every rent payment, rent increases within the standard rent, no eviction at will, and the default notice period. Each result says *may conflict*, *needs review*, *can't be checked* or *passes*, with the values used and the approved section text. It also tracks obligations and deadlines, and receipts for rent payments. |
-| **Legal Copilot** | `/copilot`, and a panel on workspace pages | Answers tenancy questions in English (also when asked in Bangla), only from legal sources Neve's admins reviewed and approved. Citations are validated, so it can't cite a section it wasn't given. With an agreement attached, "Is my agreement legal?" is answered from the agreement's legal checks; without an AI model, from the checks alone. |
+| **Legal Copilot** | `/copilot`, and a panel on workspace pages | Answers tenancy questions asked in English, only from legal sources Neve's admins reviewed and approved. Citations are validated, so it can't cite a section it wasn't given. With an agreement attached, "Is my agreement legal?" is answered from the agreement's legal checks; without an AI model, from the checks alone. |
 | **GovernanceIQ** | `/admin/governance` | Checks 14 controls over Neve's own AI, legal sources and data: evaluation scores and regressions, how often people dismiss AI findings, reported answers reviewed, two-person approval of legal sources, citations to replaced law, verified hash chains on the audit and access logs, retention, backups and open incidents. Each control shows its evidence, failures become alerts with what to do, and the report downloads as a PDF. |
 | **Risk Sentinel** | `/risk-sentinel` | One list of what needs attention across tenancies: possible legal conflicts, contract risks, evidence conflicts and missing records. Items are ranked by what is at stake, say why they are ranked there and link to their source. Each can be resolved or dismissed with a recorded reason. |
 
@@ -189,13 +189,13 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 
 | Area | Technologies |
 |---|---|
-| Web application | Next.js 16 (App Router), React 19, Tailwind CSS 4; Plus Jakarta Sans headings, Inter text and Noto Sans Bengali for Bangla |
+| Web application | Next.js 16 (App Router), React 19, Tailwind CSS 4; Plus Jakarta Sans headings and Inter text |
 | Maps | Leaflet and React Leaflet, over an OpenFreeMap base map drawn with MapLibre GL so place names show in English |
 | Authentication | Firebase Authentication in the browser; Firebase Admin in the API; scrypt-hashed passwords and signed JWT cookies for admins |
 | API | Next.js 16 route handlers (`web/src/app/api`) in the same app, with the server code in `web/src/server` |
 | Data | MongoDB and Mongoose 9 |
 | Private file storage | Cloudflare R2 via the S3-compatible API |
-| Documents | Tesseract.js OCR (English and Bangla), pdf.js, sharp and @napi-rs/canvas for images and PDF reports |
+| Documents | Tesseract.js OCR (English), pdf.js, sharp and @napi-rs/canvas for images and PDF reports |
 | AI features | Claude via the Anthropic API (plain `fetch`, no SDK); optional, with a configurable model per feature |
 | Email | Resend or SendGrid over HTTP |
 | Maps data | OpenStreetMap Overpass (nearby places) and OSRM (walking and driving times) |
@@ -612,10 +612,10 @@ Admins change these at runtime under **Admin → Settings**, without editing env
 
 AI features run on Claude and are optional. When `ANTHROPIC_API_KEY` is missing, they report "not configured" and the rest of the app keeps working.
 
-- **Agreement analysis:** text extraction from uploaded agreements (OCR for scans, in English and Bangla), plus clause, obligation, and contract-risk extraction.
+- **Agreement analysis:** text extraction from uploaded agreements (OCR for scans), plus clause, obligation, and contract-risk extraction. Neve reads English only: a document in Bangla, or a scan English OCR can't read, is refused with a message saying so.
 - **Contract risk findings:** each finding shows the original clause wording, why it was flagged, and a decision trace (method, passages, legal sources, limits, human review).
-- **Legal rule checks (no AI):** `web/src/server/services/legalRules.service.js` checks an agreement's amounts, clauses and payments against six rules from the Premises Rent Control Act, 1991 (sections 7, 10, 13, 15, 16, 18 and 23) and section 106 of the Transfer of Property Act, 1882. It reads English and Bangla clauses, including Bangla digits, and handles negation ("no salami will be charged"). Each result cites the approved section, so the same records always give the same result. The checks feed ComplianceOS, ContractMind, Risk Sentinel and Legal Copilot.
-- **Legal Copilot:** answers questions in English using the stored legal sources, with citations. Retrieval handles questions in English and Bangla: Bangla questions reach the English texts through a glossary of statutory terms. `web/legal-corpus/` holds a published English translation of the Premises Rent Control Act, 1991 (unofficial: the Bangla text is the enacted law) and the official English text of Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
+- **Legal rule checks (no AI):** `web/src/server/services/legalRules.service.js` checks an agreement's amounts, clauses and payments against six rules from the Premises Rent Control Act, 1991 (sections 7, 10, 13, 15, 16, 18 and 23) and section 106 of the Transfer of Property Act, 1882. It reads English clauses, including lakh-style amounts, and handles negation ("no salami will be charged"). Each result cites the approved section, so the same records always give the same result. The checks feed ComplianceOS, ContractMind, Risk Sentinel and Legal Copilot.
+- **Legal Copilot:** answers questions asked in English using the stored legal sources, with citations; a question in Bangla is refused with a request to ask in English. Retrieval adds the statutes' own words to a question through a glossary of statutory terms. `web/legal-corpus/` holds a published English translation of the Premises Rent Control Act, 1991 (unofficial: the Bangla text is the enacted law) and the official English text of Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
 - **Evidence graph and Risk Sentinel:** maintenance requests, condition records and the listing are compared with the agreement and payments. Conflicts show every value with its source; participants can mark a flag resolved or not an issue with a reason. `/risk-sentinel` lists open items across agreements.
 - **Recommendation ranking:** AI ranking of a renter's shortlist, alongside the explainable rule-based match scores.
 - **Oversight:** AI usage and cost are recorded (`AIUsageEvent`). Admins review reported Copilot answers and AI evaluation results.
@@ -625,7 +625,7 @@ AI output is assistance and must be checked against the source documents; it is 
 
 **Rate limits.** When Claude answers `429` (rate limit) or `529` (overloaded), the API responds `503` with a "busy, try again shortly" message instead of failing. Limits depend on your Anthropic account's usage tier.
 
-The evaluation suite (`web/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus, in English and Bangla), evidence-conflict detection, legal compliance rules (24 English and Bangla agreement cases, with one known miss kept in the set), and Copilot answer quality.
+The evaluation suite (`web/eval/`) scores AI tasks against small datasets. The tasks are agreement extraction, obligation extraction, risk detection, missing information, legal citation, source retrieval (synthetic law and the real corpus), evidence-conflict detection, legal compliance rules (17 agreement cases, with one known miss kept in the set), and Copilot answer quality.
 
 ```bash
 npm run eval                           # offline tasks

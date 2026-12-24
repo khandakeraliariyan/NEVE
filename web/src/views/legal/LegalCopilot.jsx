@@ -332,7 +332,7 @@ export function Conversation({ conversationId, onChanged = () => {}, compact = f
                 <textarea
                     className="field min-h-12 flex-1"
                     maxLength={2000}
-                    placeholder="Ask a question…"
+                    placeholder="Ask a question in English…"
                     value={question}
                     onChange={(e) => setQuestion(e.target.value)}
                     onKeyDown={(e) => {
@@ -414,8 +414,8 @@ function QuickAsk({ agreementId, initialQuestion, onStarted }) {
                 <h2 className="text-xl">Ask a question</h2>
                 <p className="mt-1 text-sm text-muted">
                     {agreementId
-                        ? "Answers are in English and use the clauses of the agreement you came from."
-                        : "Answers are in English. For questions about a specific agreement, start the conversation from the panel instead, so its clauses are used too."}
+                        ? "Ask in English. Answers use the clauses of the agreement you came from."
+                        : "Ask in English. For questions about a specific agreement, start the conversation from the panel instead, so its clauses are used too."}
                 </p>
             </div>
             <form

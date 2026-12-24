@@ -4,17 +4,24 @@ import path from "node:path";
 
 import sharp from "sharp";
 
+import { banglaShare } from "../../lib/language.js";
+
 // Turns an uploaded agreement or evidence file into plain text, page by page,
 // on Neve's own server, so the text can be masked before any AI model sees
 // it. Text PDFs are read directly; scanned PDF pages and photos are read
-// with OCR (Tesseract, English and Bangla).
+// with OCR (Tesseract). Neve reads English documents only.
 
 export const MAX_PAGES = 30;
 // A PDF page with less text than this is treated as a scan and OCR'd.
 const MIN_TEXT_CHARS = 25;
 // A whole document with less readable text than this is refused.
 const MIN_DOCUMENT_CHARS = 10;
-const OCR_LANGUAGES = ["eng", "ben"];
+const OCR_LANGUAGES = ["eng"];
+// A document whose text is more than this share Bangla is refused.
+const MAX_BANGLA_SHARE = 0.2;
+// English OCR turns Bangla, or a blurred photo, into noise it is unsure of: a
+// scan read below this average confidence is refused rather than guessed at.
+const MIN_SCAN_CONFIDENCE = 40;
 const RENDER_SCALE = 2;
 const MAX_IMAGE_SIDE = 2400;
 
@@ -30,7 +37,7 @@ export class DocumentTextError extends Error {
 
 let workerPromise = null;
 
-// Both language files in one folder, which Tesseract needs.
+// The language files in their own folder, which Tesseract needs.
 async function languageFolder() {
     const folder = path.join(os.tmpdir(), "neve-tessdata");
     await mkdir(folder, { recursive: true });
@@ -182,6 +189,25 @@ export async function extractDocumentText({ mimeType, bytes }, deps = {}) {
             422,
             "No readable text was found in this file. If it's a photo or scan, upload a sharper, well-lit, straight copy."
         );
+    }
+    if (banglaShare(result.pages.map((page) => page.text).join("\n")) > MAX_BANGLA_SHARE) {
+        throw new DocumentTextError(
+            "Document text is in Bangla.",
+            422,
+            "This document is in Bangla. Neve reads documents in English only, so upload an English version."
+        );
+    }
+    const withText = result.pages.filter((page) => page.text.trim());
+    if (withText.every((page) => page.method === "ocr")) {
+        const characters = withText.reduce((sum, page) => sum + page.text.length, 0);
+        const confidence = withText.reduce((sum, page) => sum + (page.confidence ?? 0) * page.text.length, 0) / characters;
+        if (confidence < MIN_SCAN_CONFIDENCE) {
+            throw new DocumentTextError(
+                `OCR confidence ${Math.round(confidence)} is too low.`,
+                422,
+                "This scan couldn't be read. Neve reads documents in English only; if it is in English, upload a sharper, well-lit, straight copy."
+            );
+        }
     }
     return {
         ...result,

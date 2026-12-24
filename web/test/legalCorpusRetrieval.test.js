@@ -119,13 +119,6 @@ test("every corpus section is found by searching its own heading", async () => {
   }
 });
 
-test("the three spellings of the Bangla final t match each other", async () => {
-  const { tokenize } =
-    await import("../src/server/services/legalSource.service.js");
-  assert.deepEqual(tokenize("ফেরত্"), tokenize("ফেরত"));
-  assert.deepEqual(tokenize("ফেরৎ"), tokenize("ফেরত"));
-});
-
 test("a follow-up on a new topic still gets its own sections", async () => {
   const sources = await corpusSources();
   const history = [

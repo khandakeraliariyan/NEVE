@@ -159,8 +159,6 @@ export function checkTransition(source, action, actor) {
 const STOP_WORDS = new Set([
     "the", "and", "for", "that", "with", "this", "shall", "will", "any", "are", "from",
     "has", "have", "not", "may", "such", "its", "his", "her", "their", "all", "per", "who",
-    // Common Bangla function words in statutes.
-    ...["এবং", "অথবা", "কোন", "হইবে", "হইলে", "হইতে", "করিতে", "করিয়া", "উক্ত", "তবে", "এই", "সেই", "যাহা", "জন্য", "দ্বারা", "অধীন", "পারিবেন", "থাকে", "থাকিলে", "বলিয়া", "নহে"].map((word) => word.normalize("NFC")),
 ]);
 
 export function validateFlagInput(body, reasons) {
@@ -170,20 +168,8 @@ export function validateFlagInput(body, reasons) {
     return { value: { reason: body.reason, note: body.note.trim(), sectionId: body.sectionId ?? null } };
 }
 
-// Common Bangla case and plural endings: "উচ্ছেদের" -> "উচ্ছেদ", "ভাড়ার" -> "ভাড়া".
-// "দের" is left out: it would also cut words whose root ends in "দ" ("উচ্ছেদের").
-const BANGLA_SUFFIXES = ["গুলোর", "গুলো", "গণের", "য়ের", "টির", "ের", "কে", "টি", "গণ", "র"].map((suffix) => suffix.normalize("NFC"));
-const BANGLA_WORD = /^[ঀ-৿]+$/u;
-
-// A light English stemmer, so "increased", "increases" and "increase" match,
-// and Bangla case endings are dropped the same way on both sides.
+// A light English stemmer, so "increased", "increases" and "increase" match.
 export function stem(word) {
-    if (BANGLA_WORD.test(word)) {
-        for (const suffix of BANGLA_SUFFIXES) {
-            if (word.endsWith(suffix) && word.length - suffix.length >= 3) return word.slice(0, -suffix.length);
-        }
-        return word;
-    }
     if (!/^[a-z]+$/.test(word) || word.length <= 4) return word;
     for (const suffix of ["ments", "ment", "ings", "ing", "ies", "ied", "ed", "es", "s"]) {
         if (word.endsWith(suffix) && word.length - suffix.length >= 3) {
@@ -194,15 +180,11 @@ export function stem(word) {
     return word;
 }
 
-// Combining marks (\p{M}) belong to the word: Bangla vowel signs and the
-// virama are marks, so splitting on them would cut every Bangla word apart.
-// NFC makes the two spellings of letters such as "ড়" compare equal.
-// The statutes write the final "t" three ways (ত্, ৎ and ত, as in ফেরত্ / ফেরৎ /
-// ফেরত); the same mapping is applied to questions and texts, so they match.
+// NFC and keeping combining marks (\p{M}) with their letter make an accented
+// letter match however it was typed.
 export function tokenize(value) {
     return String(value ?? "")
         .normalize("NFC")
-        .replace(/ৎ|ত্/g, "ত")
         .toLowerCase()
         .split(/[^\p{L}\p{M}\p{N}]+/u)
         .filter((word) => word.length > 2 && !STOP_WORDS.has(word))
@@ -212,14 +194,14 @@ export function tokenize(value) {
 // Everyday words that point at a clause topic, for questions that don't
 // say which topic they are about.
 const TOPIC_WORDS = {
-    rent: ["rent", "pay", "payment", "receipt", "increas", "raise", "late", "fine", "ভাড়া", "রশিদ"],
-    deposit: ["deposit", "advance", "refund", "return", "back", "deduct", "premium", "salami", "অগ্রিম", "অগ্রীম", "জামানত", "সালামী", "প্রিমিয়াম"],
-    term: ["term", "renew", "renewal", "expir", "lease", "length", "period", "মেয়াদ", "নবায়ন"],
-    notice: ["notice", "leav", "vacat", "evict", "terminat", "move", "quit", "notify", "নোটিশ", "উচ্ছেদ"],
-    maintenance: ["repair", "fix", "leak", "broken", "damag", "mainten", "plumb", "clean", "মেরামত"],
-    utilities: ["bill", "electric", "electricity", "gas", "water", "utility", "utiliti", "service", "charge", "বিদ্যুত", "বিদ্যুৎ", "গ্যাস", "পানি"],
+    rent: ["rent", "pay", "payment", "receipt", "increas", "raise", "late", "fine"],
+    deposit: ["deposit", "advance", "refund", "return", "back", "deduct", "premium", "salami"],
+    term: ["term", "renew", "renewal", "expir", "lease", "length", "period"],
+    notice: ["notice", "leav", "vacat", "evict", "terminat", "move", "quit", "notify"],
+    maintenance: ["repair", "fix", "leak", "broken", "damag", "mainten", "plumb", "clean"],
+    utilities: ["bill", "electric", "electricity", "gas", "water", "utility", "utiliti", "service", "charge"],
 };
-const TOPIC_CUES = Object.entries(TOPIC_WORDS).map(([topic, cues]) => [topic, cues.map((cue) => cue.normalize("NFC"))]);
+const TOPIC_CUES = Object.entries(TOPIC_WORDS);
 
 export function inferTopics(query) {
     const words = tokenize(query);
@@ -230,78 +212,35 @@ export function inferTopics(query) {
 
 // "Landlord" and "tenant" are left out on purpose: they appear in almost
 // every section, so expanding them only adds noise.
-// Words for the same legal idea, taken from the tenancy statutes' own
-// vocabulary (the Premises Rent Control Act's definitions and section
-// headings, and Transfer of Property Act Chapter V). `cues` are English word
-// starts in a question; `syn` are the statutes' own English words added for
-// those questions ("cut off" -> "discontinues", "time limit" -> "limitation").
-// `en` are English words added for questions asked in Bangla, and `bn`
-// Bangla terms, so Bangla-language sources can still be searched.
+// Words for the same legal idea in the tenancy statutes' own vocabulary (the
+// Premises Rent Control Act's definitions and section headings, and Transfer of
+// Property Act Chapter V). `cues` are word starts, or phrases, in a question;
+// `syn` are the statutes' words added for them ("cut off" -> "discontinues",
+// "time limit" -> "limitation"). Cues are matched against stemmed words:
+// "address" becomes "addres".
 const GLOSSARY = [
-    { cues: ["advance"], en: ["advance"], bn: ["অগ্রীম", "অগ্রিম"] },
-    { cues: ["deposit", "security"], en: ["deposit"], bn: ["জামানত"] },
-    { cues: ["premium", "salami"], en: ["premium"], bn: ["প্রিমিয়াম", "সালামী"] },
-    { cues: ["receipt"], en: ["receipt"], bn: ["রশিদ"] },
-    { cues: ["evict", "eject", "recover possession"], en: ["ejectment", "possession"], bn: ["উচ্ছেদ", "দখল"], syn: ["ejectment", "possession"] },
-    { cues: ["possession", "vacant", "hand over"], en: ["possession"], bn: ["দখল", "খালি"] },
-    { cues: ["repair", "fix", "mainten"], en: ["repairs", "repair"], bn: ["মেরামত"] },
-    { cues: ["standard"], en: ["standard"], bn: ["মানসম্মত"] },
-    { cues: ["increas", "raise", "hike"], en: ["increase"], bn: ["বৃদ্ধি"] },
-    { cues: ["extra", "excess", "overcharg", "more than", "above the standard"], en: ["excess"], bn: ["অতিরিক্ত", "অধিক", "মানসম্মত"], syn: ["excess"] },
-    { cues: ["electric"], en: [], bn: ["বিদ্যুত", "বিদ্যুৎ"] },
-    { cues: ["supply", "facilit", "amenit", "easement", "cut off"], en: ["supply", "service", "easement"], bn: ["সরবরাহ", "সুবিধা", "সুখাধিকার"], syn: ["service", "discontinues", "easement"] },
-    { cues: ["refund", "repay"], en: ["refund"], bn: ["ফেরত"] },
-    { cues: ["furniture"], en: [], bn: ["আসবাবপত্র"] },
-    { cues: ["penalt", "fine", "offence", "punish"], en: ["penalty", "fine"], bn: ["দণ্ড", "অর্থদণ্ড", "দণ্ডনীয়"], syn: ["penalty", "fine"] },
-    { cues: ["notice", "quit"], en: ["notice"], bn: ["নোটিশ"] },
-    { cues: ["sublet", "sub-let", "under-let"], en: ["under-letting", "sublet"], bn: ["উপ-ভাড়া"] },
-    { cues: ["controller"], en: [], bn: ["নিয়ন্ত্রক"] },
-    { cues: ["lease", "tenancy", "term"], en: ["lease"], bn: ["মেয়াদ"] },
-    // Procedure and enforcement under the Premises Rent Control Act.
-    { cues: ["defin", "meaning", "mean"], en: ["defined", "definition"], bn: ["সংজ্ঞা"] },
-    { cues: ["appoint"], en: [], bn: ["নিয়োগ"] },
-    { cues: ["hearing", "application", "apply to the controller"], en: [], bn: ["শুনানী", "দরখাস্ত"] },
-    { cues: ["inspect", "enter", "entry"], en: ["entry", "inspection"], bn: ["প্রবেশ", "পরিদর্শন"] },
-    { cues: ["develop", "construct", "rebuild", "long term", "long-term"], en: [], bn: ["উন্নয়ন", "নির্মাণ", "দীর্ঘ"] },
-    { cues: ["buy", "purchas"], en: [], bn: ["ক্রয়"] },
-    { cues: ["get back", "money back", "reclaim", "recover"], en: ["refund"], bn: ["ফেরত"] },
-    { cues: ["attach", "seiz", "warrant"], en: ["distress", "warrant"], bn: ["ক্রোক", "পরোয়ানা"], syn: ["distress"] },
-    { cues: ["refus", "won't accept", "not accept", "doesn't accept", "does not accept"], en: [], bn: ["জমা", "গ্রহণ"] },
-    { cues: ["money order", "money-order", "post"], en: [], bn: ["মনি-অর্ডার", "ডাক"] },
-    // Cues are matched against stemmed words: "address" becomes "addres".
-    { cues: ["wrong", "addres"], en: ["incorrect", "address"], bn: ["নাম", "ঠিকানা", "ভুল"], syn: ["incorrect"] },
-    { cues: ["complain", "file a case"], en: ["complaint"], bn: ["অভিযোগ", "দায়ের"], syn: ["complaint"] },
-    { cues: ["time limit", "deadline", "limitation", "how long do i have"], en: ["limitation"], bn: ["তামাদি"], syn: ["limitation"] },
-    { cues: ["appeal", "review", "challenge"], en: ["appeal"], bn: ["আপীল", "পুনর্বিবেচনা"] },
-    { cues: ["certified copy", "copy of the order"], en: [], bn: ["সত্যায়িত", "নকল"] },
-    { cues: ["exempt", "rajuk", "government house", "government-owned", "owned by the government"], en: ["exemption"], bn: ["অব্যাহতি", "রাজধানী", "সরকার"] },
-    { cues: ["make rules", "rule-making", "rules under"], en: [], bn: ["বিধি", "প্রণয়ন"] },
-    { cues: ["repeal", "ordinance"], en: [], bn: ["রহিত", "রহিতকরণ", "অধ্যাদেশ"] },
-    // Ideas only the Transfer of Property Act and the English text use.
-    { cues: ["sell", "sold", "sale", "new owner", "buyer"], en: [], bn: [], syn: ["transfer", "transferee"] },
-    { cues: ["agricultur", "farm"], en: ["agricultural"], bn: [] },
-    { cues: ["stay on", "stays on", "staying on", "hold over", "holding over", "after the lease ends", "remain in possession"], en: [], bn: [], syn: ["holding", "remains", "determination"] },
-    { cues: ["refix", "re-fix", "fixed again"], en: ["refixed"], bn: ["পুনঃ", "পুনঃনির্ধারণ"], syn: ["refixed"] },
-].map((group) => ({
-    cues: group.cues,
-    en: group.en.flatMap(tokenize),
-    bn: group.bn.flatMap(tokenize),
-    syn: (group.syn ?? []).flatMap(tokenize),
-}));
+    { cues: ["evict", "eject", "recover possession"], syn: ["ejectment", "possession"] },
+    { cues: ["extra", "excess", "overcharg", "more than", "above the standard"], syn: ["excess"] },
+    { cues: ["supply", "facilit", "amenit", "easement", "cut off"], syn: ["service", "discontinues", "easement"] },
+    { cues: ["penalt", "fine", "offence", "punish"], syn: ["penalty", "fine"] },
+    { cues: ["attach", "seiz", "warrant"], syn: ["distress"] },
+    { cues: ["wrong", "addres"], syn: ["incorrect"] },
+    { cues: ["complain", "file a case"], syn: ["complaint"] },
+    { cues: ["time limit", "deadline", "limitation", "how long do i have"], syn: ["limitation"] },
+    { cues: ["sell", "sold", "sale", "new owner", "buyer"], syn: ["transfer", "transferee"] },
+    { cues: ["stay on", "stays on", "staying on", "hold over", "holding over", "after the lease ends", "remain in possession"], syn: ["holding", "remains", "determination"] },
+    { cues: ["refix", "re-fix", "fixed again"], syn: ["refixed"] },
+].map((group) => ({ cues: group.cues, syn: group.syn.flatMap(tokenize) }));
 
-// The query's own words plus glossary words in the other language.
+// The query's own words plus the statutes' words for the same ideas.
 export function expandQuery(query) {
-    const text = String(query ?? "").normalize("NFC").toLowerCase();
+    const text = String(query ?? "").toLowerCase();
     const words = tokenize(query);
     const terms = new Set(words);
     for (const group of GLOSSARY) {
-        const english = group.cues.some((cue) => (cue.includes(" ") ? text.includes(cue) : words.some((word) => word.startsWith(cue))));
-        const bangla = group.bn.some((term) => terms.has(term));
-        if (english) {
-            group.bn.forEach((term) => terms.add(term));
+        if (group.cues.some((cue) => (cue.includes(" ") ? text.includes(cue) : words.some((word) => word.startsWith(cue))))) {
             group.syn.forEach((term) => terms.add(term));
         }
-        if (bangla) group.en.forEach((term) => terms.add(term));
     }
     return terms;
 }

@@ -63,7 +63,7 @@ const control = (id, area, title, status, evidence, action = "") => ({ id, area,
 // Names for datasets, when one task has more than one.
 const DATASET_NAMES = {
     "neve-source-retrieval": "synthetic law",
-    "neve-source-retrieval-bd": "Bangladesh law, English and Bangla questions",
+    "neve-source-retrieval-bd": "Bangladesh law questions",
 };
 
 // One trend per governed task and dataset: the latest run, and the run before

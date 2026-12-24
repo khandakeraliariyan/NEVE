@@ -37,7 +37,6 @@ const nextConfig = {
     // and files they read from their own package folder.
     serverExternalPackages: [
         "@napi-rs/canvas",
-        "@tesseract.js-data/ben",
         "@tesseract.js-data/eng",
         "jsonwebtoken",
         "pdfjs-dist",

@@ -1,8 +1,8 @@
 {
     "name": "neve-legal-compliance",
-    "version": "1",
+    "version": "2",
     "task": "legal_compliance",
-    "description": "Agreements labelled with the legal rules (legalRules.service.js LEGAL_RULES) a careful reader expects to need attention, as <rule>:<result> for results may_conflict and needs_review. Rules: advance_limit (Premises Rent Control Act s.10(kha)), premium_salami (s.10(ka)), rent_receipts (s.13), rent_increase (ss.7, 15, 16), eviction_protection (s.18), notice_default (Transfer of Property Act s.106). English and Bangla wording, including negations and wording that looks similar but isn't a breach. Labelled by reading each clause, not by running the rules: 'rent payable quarterly in advance' is an advance of three months' rent that the rules are not expected to recognise. All names, amounts and text are invented for testing.",
+    "description": "Agreements labelled with the legal rules (legalRules.service.js LEGAL_RULES) a careful reader expects to need attention, as <rule>:<result> for results may_conflict and needs_review. Rules: advance_limit (Premises Rent Control Act s.10(b)), premium_salami (s.10(a)), rent_receipts (s.13), rent_increase (ss.7, 15, 16), eviction_protection (s.18), notice_default (Transfer of Property Act s.106). English wording, including negations and wording that looks similar but isn't a breach. Labelled by reading each clause, not by running the rules: 'rent payable quarterly in advance' is an advance of three months' rent that the rules are not expected to recognise. All names, amounts and text are invented for testing. Version 2 drops the Bangla agreements: Neve reads English only.",
     "cases": [
         {
             "id": "clean-en",
@@ -35,24 +35,6 @@
             "expected": ["advance_limit:may_conflict"]
         },
         {
-            "id": "advance-clause-6-months-bn",
-            "agreement": { "monthlyRentBdt": 15000 },
-            "clauses": [
-                { "category": "deposit", "text": "ভাড়াটিয়া ছয় মাসের অগ্রিম ভাড়া প্রদান করিয়াছেন যাহা প্রতি মাসের ভাড়া হইতে সমন্বয় করা হইবে।" },
-                { "category": "notice", "text": "চুক্তি শেষ করিতে হইলে এক মাস পূর্বে নোটিশ দিতে হইবে।" }
-            ],
-            "expected": ["advance_limit:may_conflict"]
-        },
-        {
-            "id": "advance-amount-bangla-digits",
-            "agreement": { "monthlyRentBdt": 12000 },
-            "clauses": [
-                { "category": "deposit", "text": "অগ্রিম বাবদ ৩৬,০০০ টাকা প্রদান করা হইল।" },
-                { "category": "notice", "text": "যেকোনো পক্ষ দুই মাস পূর্বে লিখিত নোটিশ দিবেন।" }
-            ],
-            "expected": ["advance_limit:may_conflict"]
-        },
-        {
             "id": "advance-paid-in-two-instalments",
             "agreement": { "monthlyRentBdt": 20000 },
             "clauses": [
@@ -64,15 +46,6 @@
                 { "paymentType": "advance", "amountBdt": 20000, "paidAt": "2026-01-15", "payer": "renter" }
             ],
             "expected": ["advance_limit:may_conflict"]
-        },
-        {
-            "id": "advance-one-month-bn",
-            "agreement": { "monthlyRentBdt": 25000, "advanceRentBdt": 25000 },
-            "clauses": [
-                { "category": "deposit", "text": "এক মাসের ভাড়া অগ্রিম হিসেবে প্রদান করা হইয়াছে।" },
-                { "category": "notice", "text": "যেকোনো পক্ষ এক মাস পূর্বে নোটিশ দিয়ে চুক্তি শেষ করিতে পারিবেন।" }
-            ],
-            "expected": []
         },
         {
             "id": "rent-paid-ahead-each-month",
@@ -98,15 +71,6 @@
             "clauses": [
                 { "category": "other", "text": "In addition, the tenant shall pay key money of Tk 2,00,000 at signing." },
                 { "category": "notice", "text": "Either party gives two months' notice." }
-            ],
-            "expected": ["premium_salami:may_conflict"]
-        },
-        {
-            "id": "selami-bn",
-            "agreement": { "monthlyRentBdt": 20000, "advanceRentBdt": 20000 },
-            "clauses": [
-                { "category": "other", "text": "চুক্তি স্বাক্ষরের সময় ভাড়াটিয়া ১,০০,০০০ টাকা সেলামি প্রদান করিবেন যাহা ফেরতযোগ্য নয়।" },
-                { "category": "notice", "text": "যেকোনো পক্ষ দুই মাস পূর্বে নোটিশ দিবেন।" }
             ],
             "expected": ["premium_salami:may_conflict"]
         },
@@ -162,15 +126,6 @@
             "expected": ["rent_increase:needs_review"]
         },
         {
-            "id": "increase-annual-bn",
-            "agreement": { "monthlyRentBdt": 18000, "advanceRentBdt": 18000 },
-            "clauses": [
-                { "category": "rent", "text": "প্রতি বছর ভাড়া ১০% হারে বৃদ্ধি পাইবে।" },
-                { "category": "notice", "text": "যেকোনো পক্ষ এক মাস পূর্বে নোটিশ দিবেন।" }
-            ],
-            "expected": ["rent_increase:needs_review"]
-        },
-        {
             "id": "increase-with-tax-en",
             "agreement": { "monthlyRentBdt": 21000, "advanceRentBdt": 21000 },
             "clauses": [
@@ -199,15 +154,6 @@
             "expected": ["eviction_protection:may_conflict"]
         },
         {
-            "id": "evict-without-reason-bn",
-            "agreement": { "monthlyRentBdt": 17000, "advanceRentBdt": 17000 },
-            "clauses": [
-                { "category": "term", "text": "বাড়ীওয়ালা কোন কারণ দর্শানো ছাড়া যে কোন সময় চুক্তি বাতিল করিতে পারিবেন।" },
-                { "category": "notice", "text": "ভাড়াটিয়া বাসা ছাড়ার এক মাস পূর্বে নোটিশ দিবেন।" }
-            ],
-            "expected": ["eviction_protection:may_conflict"]
-        },
-        {
             "id": "mutual-termination-en",
             "agreement": { "monthlyRentBdt": 27000, "advanceRentBdt": 27000 },
             "clauses": [
@@ -223,27 +169,6 @@
                 { "category": "deposit", "text": "One month's rent is paid as advance and refunded at the end." }
             ],
             "expected": ["notice_default:needs_review"]
-        },
-        {
-            "id": "dhaka-agreement-bn",
-            "agreement": { "monthlyRentBdt": 25000 },
-            "clauses": [
-                { "category": "deposit", "text": "ভাড়াটিয়া তিন মাসের ভাড়া অগ্রিম হিসেবে প্রদান করিবেন এবং ৫০,০০০ টাকা সালামী দিবেন।" },
-                { "category": "rent", "text": "মাসিক ভাড়া ২৫,০০০ টাকা প্রতি মাসের ৫ তারিখের মধ্যে পরিশোধ করিতে হইবে। বাড়িওয়ালা প্রয়োজনমত যেকোনো সময় ভাড়া বৃদ্ধি করিতে পারিবেন।" },
-                { "category": "other", "text": "মালিক চাহিবামাত্র ভাড়াটিয়া বাসা খালি করে দিতে বাধ্য থাকিবেন।" }
-            ],
-            "payments": [
-                { "paymentType": "rent", "amountBdt": 25000, "paidAt": "2026-02-05", "payer": "renter" },
-                { "paymentType": "rent", "amountBdt": 25000, "paidAt": "2026-03-05", "payer": "renter" }
-            ],
-            "expected": [
-                "advance_limit:may_conflict",
-                "premium_salami:may_conflict",
-                "rent_increase:needs_review",
-                "eviction_protection:may_conflict",
-                "rent_receipts:needs_review",
-                "notice_default:needs_review"
-            ]
         }
-    ]
+     ]
 }

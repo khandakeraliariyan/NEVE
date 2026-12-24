@@ -17,7 +17,7 @@ no CORS. All paths below are inside `web/src/`.
 | Firebase Auth (client SDK) | Sign-in for renters and landlords |
 | Leaflet and react-leaflet | Maps (search map, pin picker, neighbourhood) |
 | MapLibre GL and `@maplibre/maplibre-gl-leaflet` | Draws the OpenFreeMap base map under Leaflet, with place names in English |
-| `next/font` (Inter, Plus Jakarta Sans, Noto Sans Bengali) | Fonts, including Bangla text |
+| `next/font` (Inter, Plus Jakarta Sans) | Fonts |
 
 ## Folder layout
 
@@ -292,8 +292,8 @@ After a change, call `risk.reload()`. Pass `{ enabled: false }` to wait.
 - Don't render raw `<script>` tags in components; use `next/script`.
 - `NEXT_PUBLIC_*` settings are built into the page code: rebuild after changing them.
 - Leaflet needs `window`, so map components load only in the browser.
-- Write all interface text in English. People can still enter Bangla (agreement
-  text, questions), and the Bengali font in the font stack displays it.
+- Write all interface text in English. Neve reads English only: documents in
+  Bangla and Copilot questions in Bangla are refused with a message.
 
 ## Testing the frontend
 

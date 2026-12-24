@@ -88,13 +88,11 @@ test("advance: one month, or none, passes", () => {
     assert.equal(result.summary, "No advance is taken.");
 });
 
-test("advance: months written in English and Bangla clauses, including Bangla digits", () => {
+test("advance: months written in a clause, in words or digits", () => {
     for (const text of [
         "The tenant shall pay three (3) months' rent as advance.",
         "The tenant pays an advance equal to 3 months of rent.",
-        "ভাড়াটিয়া তিন মাসের ভাড়া অগ্রিম হিসেবে প্রদান করিবেন।",
-        "ভাড়াটিয়া ৩ মাসের অগ্রিম প্রদান করিবেন।",
-        "অগ্রিম বাবদ ৩ মাসের ভাড়া জমা দিতে হইবে।",
+        "An advance of three months' rent is payable.",
     ]) {
         const agreement = clearAgreement();
         agreement.advanceRentBdt = null;
@@ -147,7 +145,6 @@ test("salami: asking for salami or a premium may conflict, even when the sentenc
     for (const text of [
         "The tenant shall pay a salami of Tk 1,00,000, which is not refundable.",
         "A premium of Tk 50,000 is payable before moving in.",
-        "ভাড়াটিয়া চুক্তির সময় ৫০,০০০ টাকা সালামী প্রদান করিবেন।",
     ]) {
         const agreement = clearAgreement();
         agreement.clauses.push(clause("other", text));
@@ -159,7 +156,7 @@ test("salami: asking for salami or a premium may conflict, even when the sentenc
 });
 
 test("salami: wording that rules it out passes", () => {
-    for (const text of ["No salami or premium shall be charged.", "The landlord will not take any salami.", "কোন সালামী নেওয়া হবে না।"]) {
+    for (const text of ["No salami or premium shall be charged.", "The landlord will not take any salami.", "Salami will not be charged."]) {
         const agreement = clearAgreement();
         agreement.clauses = [clause("deposit", text)];
         assert.equal(check(agreement, "premium_salami").result, "pass", text);
@@ -173,9 +170,9 @@ test("salami: a separate security deposit needs review", () => {
     assert.equal(result.result, "needs_review");
     assert.match(result.explanation, /10\(b\)/);
 
-    const bangla = clearAgreement();
-    bangla.clauses.push(clause("deposit", "জামানত হিসেবে ৪০,০০০ টাকা জমা থাকিবে।"));
-    assert.equal(check(bangla, "premium_salami").result, "needs_review");
+    const inClause = clearAgreement();
+    inClause.clauses.push(clause("deposit", "A security deposit of Tk 40,000 will be kept by the landlord."));
+    assert.equal(check(inClause, "premium_salami").result, "needs_review");
 });
 
 test("salami: no clauses and no deposit can't be checked", () => {
@@ -202,7 +199,7 @@ test("receipts: every rent payment with a receipt passes; none recorded is unkno
 });
 
 test("receipts: a clause refusing receipts may conflict", () => {
-    for (const text of ["Receipts will not be given for rent paid in cash.", "ভাড়া পরিশোধের কোন রশিদ দেওয়া হইবে না।"]) {
+    for (const text of ["Receipts will not be given for rent paid in cash.", "No rent receipt will be issued."]) {
         const agreement = clearAgreement();
         agreement.clauses.push(clause("rent", text));
         assert.equal(check(agreement, "rent_receipts").result, "may_conflict", text);
@@ -228,24 +225,13 @@ test("rent increase: at the landlord's discretion is high, a schedule is medium,
     assert.equal(check(clearAgreement(), "rent_increase").result, "pass");
 });
 
-test("rent increase: Bangla wording", () => {
-    const discretionary = clearAgreement();
-    discretionary.clauses = [clause("rent", "বাড়িওয়ালা প্রয়োজনমত যেকোনো সময় ভাড়া বৃদ্ধি করিতে পারিবেন।")];
-    assert.equal(check(discretionary, "rent_increase").severity, "high");
-
-    const banned = clearAgreement();
-    banned.clauses = [clause("rent", "চুক্তির মেয়াদে ভাড়া বৃদ্ধি করা যাবে না।")];
-    assert.equal(check(banned, "rent_increase").result, "pass");
-});
-
 // --- Eviction at will: section 18 ------------------------------------------------
 
 test("eviction: the landlord ending the tenancy at will may conflict", () => {
     for (const text of [
         "The landlord may ask the tenant to vacate the flat at any time without notice.",
         "The owner can terminate the agreement without giving any reason.",
-        "মালিক চাহিবামাত্র ভাড়াটিয়া বাসা খালি করে দিতে বাধ্য থাকিবেন।",
-        "বাড়িওয়ালা যেকোনো সময় ভাড়াটিয়াকে বাসা ছেড়ে দিতে বলিতে পারিবেন।",
+        "The tenant shall vacate the flat on demand of the landlord.",
     ]) {
         const agreement = clearAgreement();
         agreement.clauses.push(clause("notice", text));
@@ -277,8 +263,8 @@ test("notice: no notice period means the section 106 default applies", () => {
     assert.match(result.summary, /15 days/);
 });
 
-test("notice: a period in English or Bangla passes", () => {
-    for (const text of ["Either party gives 2 months written notice.", "যেকোনো পক্ষ ২ মাস পূর্বে লিখিত নোটিশ দিয়ে চুক্তি শেষ করিতে পারিবেন।"]) {
+test("notice: a written notice period passes", () => {
+    for (const text of ["Either party gives 2 months written notice.", "Either party may end the agreement by giving two months' notice in writing."]) {
         const agreement = clearAgreement();
         agreement.clauses = [clause("notice", text)];
         assert.equal(check(agreement, "notice_default").result, "pass", text);
@@ -295,7 +281,7 @@ test("rejected clauses are ignored", () => {
 
 test("citations link to the approved source version, and name unapproved ones", () => {
     const sectionId = id();
-    const sources = [{ _id: id(), sourceKey: PRCA, version: 2, title: "Premises Rent Control Act, 1991", sections: [{ _id: sectionId, sectionNumber: "10", heading: "Premium", text: "১০৷ ..." }] }];
+    const sources = [{ _id: id(), sourceKey: PRCA, version: 2, title: "Premises Rent Control Act, 1991", sections: [{ _id: sectionId, sectionNumber: "10", heading: "Premium", text: "10. ..." }] }];
     const [found, missingSection] = resolveReferences(LEGAL_RULES[0].law, sources);
     assert.equal(found.approved, true);
     assert.equal(found.sectionId, String(sectionId));
