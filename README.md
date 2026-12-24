@@ -197,8 +197,8 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 | Private file storage | Cloudflare R2 via the S3-compatible API |
 | Documents | Tesseract.js OCR (English), pdf.js, sharp and @napi-rs/canvas for images and PDF reports |
 | AI features | Claude via the Anthropic API (plain `fetch`, no SDK); optional, with a configurable model per feature |
-| Email | Resend or SendGrid over HTTP |
-| Maps data | OpenStreetMap Overpass (nearby places) and OSRM (walking and driving times) |
+| Email | Resend or SendGrid over HTTP, or SMTP (such as Gmail) through nodemailer |
+| Maps data | OpenStreetMap Overpass (nearby places), Nominatim (address lookup) and OSRM (walking and driving times) |
 | Validation and API protection | Zod, security headers and per-IP rate limits (`web/src/server/http`, `web/src/server/middleware`) |
 
 ## Project structure
@@ -296,7 +296,7 @@ All settings are validated in `web/src/server/config/env.js` when the API loads 
 | `R2_REGION` | `auto` | S3 region value for R2. |
 | `UPLOAD_URL_TTL_SECONDS` | `300` | Lifetime of signed upload URLs (60–3600). |
 | `MAX_PROPERTY_IMAGE_SIZE_MB` | `5` | Listing photos and profile photos. |
-| `MAX_PROPERTY_VIDEO_SIZE_MB` | `50` | Listing videos. |
+| `MAX_PROPERTY_VIDEO_SIZE_MB` | `50` | Listing videos. The API still accepts them, but the listing pages no longer offer or show videos. |
 | `MAX_FLOOR_PLAN_SIZE_MB` | `10` | Floor plans. |
 | `MAX_TENANCY_EVIDENCE_SIZE_MB` | `15` | Tenancy evidence, verification documents, and legal sources. |
 
@@ -328,7 +328,7 @@ All settings are validated in `web/src/server/config/env.js` when the API loads 
 
 | Setting | Default | Description |
 |---|---|---|
-| `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` | One URL or a comma-separated list of fallback servers. |
+| `OVERPASS_API_URL` | five public servers, `https://overpass-api.de/api/interpreter` first | One URL or a comma-separated list; each is tried in turn when the one before it fails or is slow. |
 | `OVERPASS_TIMEOUT_SECONDS` | `25` | Overpass request timeout (5–120). |
 | `ROUTING_WALKING_URL` | `https://routing.openstreetmap.de/routed-foot` | OSRM walking service. |
 | `ROUTING_DRIVING_URL` | `https://routing.openstreetmap.de/routed-car` | OSRM driving service. |
@@ -421,7 +421,7 @@ All routes are under `/api/v1`. The health check is `GET /api/v1/health`; `GET /
 | Area | Paths under `/api/v1` |
 |---|---|
 | Accounts | `/auth` (including `/auth/admin/login`, `/auth/admin/logout`, `/auth/admin/setup`), `/users`, `/verification`, `/privacy`, `/notifications` |
-| Properties and discovery | `/properties`, `/property-images`, `/property-trust`, `/property-reports`, `/nearby-places`, `/listing-consistency`, `/duplicate-listings`, `/reviews` |
+| Properties and discovery | `/properties`, `/property-images`, `/property-trust`, `/property-reports`, `/nearby-places`, `/geocode`, `/listing-consistency`, `/duplicate-listings`, `/reviews` |
 | Renter workflows | `/saved-properties`, `/saved-searches`, `/renter-preferences`, `/recommendations`, `/matching`, `/inquiries`, `/viewings` |
 | Landlord workspace | `/landlord/dashboard` |
 | Tenancy and evidence | `/tenancy`, `/evidence-graph`, `/uploads` |
@@ -437,7 +437,7 @@ Responses are JSON with a `success` flag. Errors include a `message`, and some i
 - 20 on `/auth` and `/users`;
 - a separate budget of 120 for `/uploads`, enough for a full listing's media.
 
-AI endpoints have their own lower limits: 10 for agreement extraction, risk analysis and legal suggestions; 10 for AI ranking; and 40 for Legal Copilot questions.
+AI endpoints have their own lower limits: 10 for agreement extraction, risk analysis and legal suggestions; 10 for AI ranking; and 40 for Legal Copilot questions. Address lookup (`/geocode`) allows 60.
 
 **Uploads** take three steps:
 1. `POST /uploads/presign` returns a signed URL.
@@ -456,7 +456,7 @@ All paths are inside `web/src/`.
 
 | Layer | Where | Job |
 |---|---|---|
-| Route files | `app/api/v1/<area>/[[...path]]/route.js` | Next.js entry points, one per area (43 in all, plus a catch-all 404). Each declares its area's routes with `Router()` and lists the middleware and controller for each route. |
+| Route files | `app/api/v1/<area>/[[...path]]/route.js` | Next.js entry points, one per area (45 in all, plus a catch-all 404). Each declares its area's routes with `Router()` and lists the middleware and controller for each route. |
 | HTTP layer | `server/http/` | Turns Next.js requests into the `(req, res, next)` calls the rest of the code uses: `router.js` (`Router()`), `route.js` (`apiRoutes()`, `route()`, error handling, security headers), `request.js` and `response.js` (the `req`/`res` objects). |
 | Middleware | `server/middleware/` | Sign-in check, roles, admin-controlled permissions, input validation, rate limits, form bodies. |
 | Controllers | `server/controllers/` | Read the request, load the record, check the caller may access *that* record, call services, shape the response. |
@@ -581,7 +581,7 @@ MongoDB collections are defined as Mongoose models in `web/src/server/models/`.
 | Tenancy | `TenancyAgreement`, `TenancyInvitation`, `TenancyDocument`, `TenancyCase`, `TenancyEvidenceLink`, `TenancyRecordLink`, `EvidenceLink`, `ConditionReport`, `MaintenanceRequest`, `CommunicationReport`, `ContractRiskAnalysis`, `DocumentDeletionRequest` |
 | Legal | `LegalSource`, `LegalLinkSuggestion`, `CopilotConversation` |
 | Notifications | `Notification`, `NotificationDelivery`, `EmailTemplate` |
-| Platform and operations | `PlatformSetting`, `AdminAuditLog`, `SystemError`, `SystemJobRun`, `AIUsageEvent`, `AIEvaluationRun` |
+| Platform and operations | `PlatformSetting`, `AdminAuditLog`, `SystemError`, `SystemJobRun`, `RateLimitCounter`, `AIUsageEvent`, `AIEvaluationRun` |
 
 ## Background jobs
 
@@ -748,7 +748,7 @@ Set these in Vercel → project → Settings → Environment Variables (Producti
 | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | Claude key, and optionally a model other than `claude-sonnet-5-5` |
 | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_REGION=auto` | Cloudflare R2 |
 | `EMAIL_PROVIDER`, `EMAIL_API_KEY`, `EMAIL_FROM` | Resend or SendGrid, or `EMAIL_PROVIDER=smtp` with `SMTP_USER` and `SMTP_PASSWORD` for Gmail |
-| `OVERPASS_API_URL` | `https://overpass-api.de/api/interpreter` (comma-separate fallbacks) |
+| `OVERPASS_API_URL` | optional: leave it out to use the built-in list of five public servers, or set your own (comma-separated) |
 | `NEXT_PUBLIC_FIREBASE_API_KEY`, `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`, `NEXT_PUBLIC_FIREBASE_PROJECT_ID`, `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web app values; redeploy after changing them |
 
 Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_URL` or `NEXT_PUBLIC_API_BASE_URL` on Vercel; remove them if an older setup left them.
@@ -769,7 +769,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 543 unit tests; no database or network needed
+npm test                      # 549 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -779,14 +779,14 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, the unit tests, the offli
 
 Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
-### Latest checks (23 December 2026)
+### Latest checks (24 December 2026)
 
-After the five JusticeSphere challenges were completed (legal rule checks, ComplianceOS, ContractMind legal findings, Risk Sentinel legal items, GovernanceIQ, Legal Copilot on the legal checks):
+After the five JusticeSphere challenges were completed and Neve became English only:
 
 | Check | Result |
 |---|---|
-| Unit tests | 543 of 543 pass |
-| Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 0.98 |
+| Unit tests | 549 of 549 pass |
+| Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 0.957 |
 | Lint | 0 errors |
 | Production build | succeeds |
 | API endpoints | 302, each under its own route file's prefix and declared once (`test/routes.test.js`) |
@@ -830,4 +830,5 @@ NEVE is a feature-rich MVP/prototype with broad frontend and backend workflows. 
 | [Legal corpus](web/legal-corpus/README.md) | The legal texts, where they come from, and how to add more |
 | [Manual test plan](Docs/TESTING.md) | Step-by-step test of every feature for each role |
 | [Frontend guide](Docs/FRONTEND.md) | Pages, routing, sign-in, components and how pages call the API |
+| [Project documentation (PDF)](Docs/NEVE-Project-Documentation.pdf) | The whole project in one document: product, design, setup, operations and quality. Printed from [its HTML source](Docs/NEVE-Project-Documentation.html), which says how to rebuild it |
 | [Backend guide](Docs/BACKEND.md) | API structure, request flow, roles and access, data model, AI calls, jobs and scripts |

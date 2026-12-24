@@ -242,13 +242,13 @@ Mongoose models live in `server/models/` and are registered with
 
 | Area | Models |
 |---|---|
-| Users and access | `User`, `VerificationRequest`, `AccountAppeal`, `SecurityIncident`, `SensitiveAccessLog` |
+| Users and access | `User`, `UserSession`, `VerificationRequest`, `AccountAppeal`, `SecurityIncident`, `SensitiveAccessLog` |
 | Listings | `Property`, `PropertyClaim`, `PropertyReport`, `PropertyViewEvent`, `ListingWarning`, `Review`, `ReviewReport`, `NearbyPlaceCache`, `UploadedFile`, `EvidenceLink` |
-| Renter activity | `SavedProperty`, `SavedSearch`, `RenterPreference`, `Inquiry`, `InquiryMessage`, viewing requests |
+| Renter activity | `SavedProperty`, `SavedSearch`, `RenterPreference`, `Inquiry`, `InquiryMessage`, `ViewingRequest` |
 | Tenancy | `TenancyAgreement`, `TenancyInvitation`, `TenancyDocument`, `TenancyCase`, `TenancyEvidenceLink`, `TenancyRecordLink`, `ConditionReport`, `MaintenanceRequest`, `CommunicationReport`, `ContractRiskAnalysis`, `DocumentDeletionRequest` |
 | Legal and AI | `LegalSource`, `LegalLinkSuggestion`, `CopilotConversation`, `AIUsageEvent`, `AIEvaluationRun` |
 | Notifications | `Notification`, `NotificationDelivery`, `EmailTemplate` |
-| Platform | `PlatformSetting`, `AdminAuditLog`, `SystemError`, `SystemJobRun` |
+| Platform | `PlatformSetting`, `AdminAuditLog`, `SystemError`, `SystemJobRun`, `RateLimitCounter` |
 
 Things worth knowing:
 

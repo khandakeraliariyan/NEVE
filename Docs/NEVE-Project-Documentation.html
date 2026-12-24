@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<!-- Source of NEVE-Project-Documentation.pdf. Edit this file, then print it to PDF from the repository root (use absolute paths):
+     chrome --headless --no-pdf-header-footer --generate-pdf-document-outline --print-to-pdf=<repo>/Docs/NEVE-Project-Documentation.pdf <repo>/Docs/NEVE-Project-Documentation.html -->
+<html lang="en"><head><meta charset="utf-8"><title>NEVE Project Documentation</title><style>
+@page{size:A4;margin:16mm 18mm 18mm;@bottom-center{content:"NEVE Project Documentation \00B7  page " counter(page);font:8pt "Segoe UI",sans-serif;color:#7d8a85}}
+@page:first{@bottom-center{content:none}}
+*{box-sizing:border-box}html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font:9.5pt/1.5 "Segoe UI","Noto Sans",Arial,sans-serif;color:#1d2925}
+.ch{break-before:page}a{color:inherit;text-decoration:none}
+h1{font-size:20pt;font-weight:600;color:#1f5c46;margin:0 0 14pt;padding-bottom:6pt;border-bottom:2pt solid #1f5c46;line-height:1.25}h1 .n{color:#8fb3a4;margin-right:3pt}
+h2{font-size:13pt;font-weight:600;color:#1f5c46;margin:16pt 0 5pt;line-height:1.3}h3{font-size:10.6pt;font-weight:600;margin:11pt 0 3pt}
+h1,h2,h3{break-after:avoid}p{margin:0 0 7pt;orphans:3;widows:3}.lead{color:#5b6964;font-size:10pt}
+ul,ol{margin:0 0 8pt;padding-left:17pt}li{margin:0 0 3pt;break-inside:avoid}
+code{font:8.3pt Consolas,"Courier New",monospace;background:#eef4f1;border-radius:2pt;padding:.5pt 2.5pt;white-space:nowrap;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+code.l{white-space:normal}
+h2+p:has(+table),p:has(+figure),p:has(+ul),p:has(+ol),p:has(+pre),ol:has(+pre){break-after:avoid}#s10 h2,#s12 h2{margin-top:11pt}#s10 li,#s12 li{margin-bottom:1pt}#s12 pre{margin:2pt 0 5pt;padding:4pt 8pt}#s12 td{padding:3pt 6pt}#s10{line-height:1.45}
+pre{font:7.9pt/1.5 Consolas,"Courier New",monospace;background:#f5f8f6;border:.5pt solid #dfe7e3;border-left:2pt solid #1f5c46;padding:6pt 8pt;margin:3pt 0 9pt;white-space:pre-wrap;break-inside:avoid}pre.tree{font-size:7.7pt;line-height:1.42}
+table{width:100%;border-collapse:collapse;table-layout:fixed;margin:3pt 0 10pt;font-size:8.6pt;line-height:1.45}
+thead{display:table-header-group}tr{break-inside:avoid}th{background:#1f5c46;color:#fff;text-align:left;font-weight:600;padding:4.5pt 6pt}
+td{padding:4pt 6pt;border-bottom:.6pt solid #d5dfda;vertical-align:top;overflow-wrap:break-word}td:first-child{font-weight:600}tbody tr:nth-child(even){background:#f7faf8}td code{font-size:7.9pt}
+.note{background:#eef4f1;border-left:2.5pt solid #1f5c46;padding:6pt 9pt;margin:6pt 0 10pt;break-inside:avoid}.warn{background:#fdf6e6;border-color:#c8961e}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:7pt;margin:4pt 0 10pt}.cards div{border:.5pt solid #dfe7e3;border-top:2pt solid #1f5c46;padding:6pt 8pt;break-inside:avoid}.cards b{color:#1f5c46;font-weight:600}.cards p{margin:2pt 0 0;font-size:8.7pt;color:#4a5853}
+figure{margin:8pt 0 12pt;break-inside:avoid;text-align:center}figure svg{width:100%}figcaption{font-size:8.5pt;color:#66736e;margin-top:5pt}
+svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="6"]{text-anchor:start}svg .t{font-weight:600}svg .s{fill:#55635e}svg .a{stroke:#1f5c46;stroke-width:1.1}
+.b{fill:#fff;stroke:#1f5c46}.w{fill:#fff;stroke:#a9c5b9}.o{fill:#eef4f1;stroke:#1f5c46;stroke-width:1.3}.g{fill:#1f5c46;stroke:#1f5c46}svg .gt{fill:#fff}.r{fill:#fdeeec;stroke:#b8433a}
+.toc p{margin:0}.t1{font-weight:600;padding-top:5.5pt}.t1 span{display:inline-block;width:18pt;color:#1f5c46}.t2{padding-left:18pt;font-size:8.8pt;color:#5b6964;line-height:1.5}
+.cover{height:255mm;display:flex;flex-direction:column;justify-content:space-between}.hero{background:#1f5c46;color:#fff;border-radius:3pt;padding:34mm 14mm 18mm}.hero .brand{font-size:36pt;font-weight:700;letter-spacing:4pt;line-height:1.1}.hero .sub{font-size:16pt;font-weight:300;margin:9pt 0 14pt}.hero p{max-width:120mm;margin:0;color:#dfeae5}
+.meta{border-top:.6pt solid #d5dfda;padding-top:8pt;display:grid;grid-template-columns:32mm 1fr;row-gap:4pt;font-size:8.8pt;margin:0}.meta dt{color:#5b6964}.meta dd{margin:0}
+@media screen{body{max-width:190mm;margin:10mm auto;padding:0 10mm}.ch{margin-top:18mm}}
+</style></head><body>
+<div class="cover"><div class="hero"><div class="brand">NEVE</div><div class="sub">Project Documentation</div><p>An evidence-based legal intelligence platform for renting in Bangladesh: agreement risk checks, legal rule checks, cited answers from tenancy law, connected tenancy records, AI governance and rental discovery, in one Next.js application.</p></div>
+<dl class="meta"><dt>Covers</dt><dd>Product, architecture, frontend, backend, data, AI, security, configuration, operations, deployment and testing</dd><dt>Codebase state</dt><dd>Branch <code>main</code>, commit <code>646534d</code></dd><dt>Date</dt><dd>24 December 2026</dd><dt>Companion guides</dt><dd><code>README.md</code>, <code>Docs/FRONTEND.md</code>, <code>Docs/BACKEND.md</code>, <code>Docs/TESTING.md</code></dd></dl></div>
+<nav class="ch toc"><h1>Contents</h1><p class="t1"><a href="#s1"><span>1</span>Introduction</a></p>
+<p class="t2"><a href="#s1-1">Purpose of this document</a></p><p class="t2"><a href="#s1-2">What NEVE is</a></p><p class="t2"><a href="#s1-3">The problem it addresses</a></p><p class="t2"><a href="#s1-4">Design principle: clarity over opinion</a></p><p class="t2"><a href="#s1-5">The five JusticeSphere challenges</a></p><p class="t1"><a href="#s2"><span>2</span>Users and roles</a></p>
+<p class="t1"><a href="#s3"><span>3</span>Feature guide</a></p>
+<p class="t2"><a href="#s3-1">Rental discovery and comparison</a></p><p class="t2"><a href="#s3-2">Costs and neighbourhoods</a></p><p class="t2"><a href="#s3-3">Renter workflows</a></p><p class="t2"><a href="#s3-4">Landlord workspace</a></p><p class="t2"><a href="#s3-5">Tenancy management</a></p><p class="t2"><a href="#s3-6">Administration</a></p><p class="t2"><a href="#s3-7">End-to-end workflow</a></p><p class="t1"><a href="#s4"><span>4</span>Legal intelligence in depth</a></p>
+<p class="t2"><a href="#s4-1">ContractMind</a></p><p class="t2"><a href="#s4-2">ComplianceOS</a></p><p class="t2"><a href="#s4-3">Legal Copilot</a></p><p class="t2"><a href="#s4-4">Legal sources and the review workflow</a></p><p class="t2"><a href="#s4-5">Evidence graph and contradiction detection</a></p><p class="t2"><a href="#s4-6">Risk Sentinel</a></p><p class="t2"><a href="#s4-7">GovernanceIQ</a></p><p class="t2"><a href="#s4-8">Recommendations and matching</a></p><p class="t1"><a href="#s5"><span>5</span>System architecture</a></p>
+<p class="t1"><a href="#s6"><span>6</span>Frontend</a></p>
+<p class="t1"><a href="#s7"><span>7</span>Backend and API</a></p>
+<p class="t1"><a href="#s8"><span>8</span>Data model</a></p>
+<p class="t1"><a href="#s9"><span>9</span>AI integration and evaluation</a></p>
+<p class="t1"><a href="#s10"><span>10</span>Security and privacy</a></p>
+<p class="t1"><a href="#s11"><span>11</span>Configuration reference</a></p>
+<p class="t1"><a href="#s12"><span>12</span>Installation, scripts and demo data</a></p>
+<p class="t1"><a href="#s13"><span>13</span>Background jobs and platform settings</a></p>
+<p class="t1"><a href="#s14"><span>14</span>Deployment</a></p>
+<p class="t1"><a href="#s15"><span>15</span>Testing and quality</a></p>
+<p class="t1"><a href="#s16"><span>16</span>Troubleshooting</a></p>
+<p class="t1"><a href="#s17"><span>17</span>Project status and limitations</a></p>
+<p class="t1"><a href="#sA"><span>A</span>Appendix: glossary</a></p>
+</nav>
+<section class="ch" id="s1"><h1><span class="n">1</span> Introduction</h1>
+<h2 id="s1-1">1.1 Purpose of this document</h2>
+<p>This document describes the whole NEVE project in one place. It explains what the product does and for whom, how the application is built, how to configure, run and deploy it, and how its quality is checked. It is written for developers joining the project, reviewers and evaluators of the platform, and operators who will deploy and run it.</p>
+<p>Sections 1 to 4 describe the product. Sections 5 to 10 describe the technical design. Sections 11 to 17 cover setup, operations and quality. The appendix defines the terms the platform uses.</p>
+<h2 id="s1-2">1.2 What NEVE is</h2>
+<p>NEVE is an <strong>evidence-based legal intelligence platform for renting in Bangladesh</strong>. It checks tenancy agreements against the rent law and for risky terms, answers questions from Bangladesh's rental law with citations, connects the records of a tenancy, and flags what is disputed or missing. It also includes rental discovery, with listings, itemized costs and neighbourhood information, which is how many people first arrive.</p>
+<p>Technically, NEVE is a single Next.js 16 application in the <code>web/</code> folder. The same app renders the pages and serves a REST API under <code>/api/v1</code>. Data is stored in MongoDB, renters and landlords sign in with Firebase, private files live in Cloudflare R2, and AI features run on Claude through the Anthropic API.</p>
+<p>NEVE works in English only. Pages, answers, reports, place names and prices (such as "BDT 25,000") are in English, and documents or Copilot questions in Bangla are refused with a message asking for English.</p>
+<h2 id="s1-3">1.3 The problem it addresses</h2>
+<p>A rental decision involves more than the advertised rent. The important details are spread across a listing, messages, an agreement, payment records, photos and maintenance requests. Some facts are confirmed by one party and disputed by the other, and some are missing altogether. Tenants and landlords in Bangladesh rarely have an easy way to check an agreement against the law, or to see where their records disagree.</p>
+<p>NEVE brings these details together. It helps people inspect the information they have, shows where estimates or AI suggestions are used, and keeps related records connected. It is an information and workflow platform. It does not guarantee that a listing is accurate, decide who is at fault, or replace legal advice.</p>
+<h2 id="s1-4">1.4 Design principle: clarity over opinion</h2>
+<p>The platform shows what is <strong>documented, disputed, uncertain or missing</strong> rather than reducing a consequential decision to a single unexplained verdict. This principle shows up throughout the code:</p>
+<ul>
+<li><strong>Every finding links to its source.</strong> A risk finding quotes the clause, a legal check names the section and the values it used, a conflict shows each value with where it came from, and a Copilot answer cites the law section.</li>
+<li><strong>People make the decisions.</strong> AI proposals count only once a participant accepts them, and flags are resolved or dismissed by a person with a recorded reason.</li>
+<li><strong>Differences are questions, not accusations.</strong> Legal checks say "may conflict", never "illegal". A gap between the listing price and the agreement is shown as something to check, since the listing may have changed since signing.</li>
+<li><strong>AI is optional.</strong> Without an API key, AI features say "not configured" and everything else keeps working, including the legal rule checks and a keyword-only fallback for legal search.</li>
+</ul>
+<h2 id="s1-5">1.5 The five JusticeSphere challenges</h2>
+<p>NEVE is built for the five JusticeSphere AI challenges. Each challenge is one feature of the same platform, working on the same tenancy records.</p>
+<table><colgroup><col style="width:17%"><col style="width:24%"><col style="width:59%"></colgroup><thead><tr><th>Challenge</th><th>Where</th><th>What it does</th></tr></thead><tbody>
+<tr><td>ContractMind</td><td>An agreement's Clauses and Risk check pages</td><td>Extracts clauses and obligations from agreements in English, with OCR for scans. Flags ambiguous, missing, one-sided and contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and carries a decision trace.</td></tr>
+<tr><td>ComplianceOS</td><td><code>/compliance</code> and an agreement's Legal checks tab</td><td>Checks every agreement against six rules from the Premises Rent Control Act, 1991 and the Transfer of Property Act, 1882, without AI. Also tracks obligations, deadlines and receipts for rent payments.</td></tr>
+<tr><td>Legal Copilot</td><td><code>/copilot</code> and a panel on workspace pages</td><td>Answers tenancy questions in English, only from legal sources that NEVE admins have reviewed and approved. Citations are validated, so it cannot cite a section it was not given.</td></tr>
+<tr><td>GovernanceIQ</td><td><code>/admin/governance</code></td><td>Checks 14 controls over NEVE's own AI, legal sources and data, with evidence, alerts and a PDF report.</td></tr>
+<tr><td>Risk Sentinel</td><td><code>/risk-sentinel</code></td><td>One ranked list of what needs attention across a person's tenancies. Each item says why it is ranked there, links to its source, and can be resolved or dismissed with a recorded reason.</td></tr>
+</tbody></table>
+<p>Under all five, the <strong>evidence graph</strong> and <strong>contradiction detection</strong> connect the records of a tenancy and show every conflicting value with its source.</p>
+</section>
+<section class="ch" id="s2"><h1><span class="n">2</span> Users and roles</h1>
+<p class="lead">NEVE has three roles. Each has its own workspace and its own way of signing in.</p>
+<table><colgroup><col style="width:16%"><col style="width:28%"><col style="width:56%"></colgroup><thead><tr><th>Role</th><th>Signs in with</th><th>Main activities</th></tr></thead><tbody>
+<tr><td>Renter</td><td>Firebase: email and password, or Google</td><td>Discover and compare properties, save homes and searches, get recommendations, send inquiries, request viewings, write reviews, and manage tenancy records, agreements and disputes.</td></tr>
+<tr><td>Landlord</td><td>Firebase: email and password, or Google</td><td>Create and manage listings and media, answer inquiries and viewing requests, respond to claims and warnings, and take part in tenancy workflows.</td></tr>
+<tr><td>Administrator</td><td>Separate admin portal with a password; no self sign-up</td><td>Moderation, identity verification, users and staff, security, platform settings, audit records, legal-source review, AI oversight, AI usage, AI evaluation and GovernanceIQ.</td></tr>
+</tbody></table>
+<p>After their first Firebase sign-in, a new user chooses renter or landlord on the <strong>Complete your profile</strong> page. Admins are created from the command line or invited by another admin, and they set their password through a one-time setup link.</p>
+<div class="note">The frontend uses roles only to shape navigation. The API is the authority: every request reloads the user's current role from the database and also checks access to the specific record involved.</div>
+<h3>Workspace navigation</h3>
+<p>Navigation is built per role in <code>web/src/nav.js</code>. Renters and landlords see a <strong>Legal intelligence</strong> group right after the dashboard, with Risk Sentinel, Legal Copilot and the Legal library. Next comes <strong>Tenancy</strong>, with agreements and evidence, ComplianceOS, and invitations. Discovery or portfolio pages, communications and account pages follow. Admins see Trust and safety, People and content, and <strong>System governance</strong>, which starts with GovernanceIQ. After sign-in, renters land on <code>/renter</code>, landlords on <code>/dashboard</code> and admins on <code>/admin</code>.</p>
+</section>
+<section class="ch" id="s3"><h1><span class="n">3</span> Feature guide</h1>
+<p class="lead">This section describes what each part of the product lets people do. Section 4 goes deeper into the legal intelligence features.</p>
+<h2 id="s3-1">3.1 Rental discovery and comparison</h2>
+<ul>
+<li><strong>Search and browse</strong> listings by city, budget, bedrooms, property type and other filters, or search within 5 km of the map centre. Active filters show as chips that can be removed one at a time.</li>
+<li><strong>Listing details</strong> show photos in a full-screen viewer, floor plans, a location map, rent and costs, amenities, furnishing, the landlord card and reviews. Shared links carry the listing's title, description and preview image.</li>
+<li><strong>Compare</strong> lets a renter add listings to a compare tray and see them side by side, show only the differences, compare rent per square foot, and share the comparison as a link.</li>
+<li><strong>Public profiles</strong> show a person's name, badges and landlord statistics, but never their email or phone number. Users choose which details appear.</li>
+<li><strong>Trust signals</strong> include listing consistency checks, duplicate listing and duplicate photo detection, and renter reports. They prompt review and are never a judgement that fraud occurred.</li>
+</ul>
+<h2 id="s3-2">3.2 Costs and neighbourhoods</h2>
+<ul>
+<li><strong>True cost</strong> shows monthly cost, move-in cash and total lease cost. It combines rent with the deposit, advance rent, service charges, utilities and other fees. Each value is marked as landlord-supplied or estimated, and the page states that it is not a quote.</li>
+<li><strong>Neighbourhood</strong> lists nearby places from OpenStreetMap through the Overpass API, loaded when a listing is published and cached in the database. Travel times for walking and driving come from OSRM routing services.</li>
+<li><strong>Maps in English.</strong> The base map comes from OpenFreeMap with English or Latin-letter labels. A nearby place named only in Bangla shows its kind, such as "Bank".</li>
+<li><strong>Graceful failure.</strong> Several Overpass servers are tried in turn. If all are down, the page shows a clear "unavailable, try again" message rather than an error.</li>
+</ul>
+<h2 id="s3-3">3.3 Renter workflows</h2>
+<div class="cards">
+<div><b>Saved homes and searches</b><p>Favourite listings, sorted and filtered across all saved homes, save a search with its filters, and get alerts when new listings match.</p></div>
+<div><b>Smart recommendations</b><p>Set preferences for budget, area, rooms, commute and household. Matches come with explained scores; an optional AI ranking reorders the shortlist with reasons.</p></div>
+<div><b>Inquiries</b><p>Message threads with the landlord about a listing, refreshed live, with search and notifications on both sides.</p></div>
+<div><b>Viewings</b><p>Request, confirm, reschedule and complete viewings, with countdowns and an add-to-calendar option. A completed viewing allows a review.</p></div>
+<div><b>Reviews and reports</b><p>Review a property after a viewing, and report a listing or a review for moderation.</p></div>
+<div><b>Verification</b><p>Verify email, and submit an ID document with an ID number and date of birth for identity verification.</p></div>
+</div>
+<h2 id="s3-4">3.4 Landlord workspace</h2>
+<ul>
+<li><strong>Listings:</strong> create, edit, publish and pause listings, find the typed area on the map or place the pin by hand, and enter itemized utilities and fees.</li>
+<li><strong>Media:</strong> upload photos and floor plans directly to private storage through signed URLs.</li>
+<li><strong>Inquiries and viewings:</strong> answer renters and manage viewing requests from one place.</li>
+<li><strong>Claims and warnings:</strong> see listing claims made by renters and automatic consistency warnings, and respond to them.</li>
+<li><strong>Dashboard:</strong> a strip of what needs attention, the portfolio overview, and performance figures such as listing views and inquiry rate over a chosen period.</li>
+<li><strong>Appeals:</strong> a suspended listing or account can be appealed to the admins.</li>
+</ul>
+<h2 id="s3-5">3.5 Tenancy management</h2>
+<p>Renters and landlords share an agreement once one party invites the other. The agreement page has five tabs, and links to its own pages for the records behind it:</p>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Tab or page</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Overview tab</td><td>Key terms: dates, rent, deposit, advance and notice period.</td></tr>
+<tr><td>Legal checks tab</td><td>The ComplianceOS results for this agreement, with the values, clauses and approved law section behind each. The tab label counts the checks that need attention.</td></tr>
+<tr><td>Obligations tab</td><td>Who must do what and by when, with overdue and due-soon items flagged by the calendar day in Bangladesh.</td></tr>
+<tr><td>Payments tab</td><td>Rent, deposit and advance payments. A receipt can be attached to each payment once, and is never replaced.</td></tr>
+<tr><td>Activity tab</td><td>The agreement's hash-chained history and its integrity check.</td></tr>
+<tr><td>Documents</td><td>A private vault for the agreement file and other documents, with deletion requests that respect retention rules.</td></tr>
+<tr><td>Clauses</td><td>Clauses and obligations extracted by AI or entered by hand, each accepted or rejected by a participant. Annotations, legal links and clause rewrite suggestions sit alongside.</td></tr>
+<tr><td>Risk check</td><td>The ContractMind findings, with severity, quoted wording, basis and decision trace.</td></tr>
+<tr><td>Evidence graph</td><td>The evidence graph, link suggestions, flag review, and a downloadable PDF evidence report.</td></tr>
+<tr><td>Condition</td><td>Move-in and move-out condition reports with photos, and a side-by-side comparison.</td></tr>
+<tr><td>Maintenance</td><td>Repair requests with status, assignee and updates. Either party can dispute an update.</td></tr>
+<tr><td>Cases</td><td>Dispute cases that gather related records. Statements stay private to their author until shared.</td></tr>
+</tbody></table>
+<p>Outside the agreement, <strong>ComplianceOS</strong> lists legal checks, obligations and deadlines across agreements, and <strong>Risk Sentinel</strong> collects open items across every agreement.</p>
+<h2 id="s3-6">3.6 Administration</h2>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Admin area</th><th>What admins do there</th></tr></thead><tbody>
+<tr><td>GovernanceIQ</td><td>Check 14 controls over the AI, legal sources and data for a chosen period, follow the alerts, and download the report as PDF.</td></tr>
+<tr><td>Platform health</td><td>Overview of users, listings, queues and service status, with what needs attention first.</td></tr>
+<tr><td>Users and appeals</td><td>Search users, suspend or restore accounts, invite staff, and decide account appeals.</td></tr>
+<tr><td>Verifications</td><td>Review identity and ownership verification requests. Viewing encrypted ID data is logged.</td></tr>
+<tr><td>Moderation</td><td>Handle reported listings, reviews and communications, and suspend listings.</td></tr>
+<tr><td>Legal sources</td><td>Draft, review, approve and retire legal sources. One admin drafts and a different admin approves.</td></tr>
+<tr><td>AI oversight</td><td>Review Copilot answers that users reported, and track answer quality.</td></tr>
+<tr><td>AI usage and evaluations</td><td>See calls, tokens and cost per feature and model, and browse stored evaluation runs.</td></tr>
+<tr><td>Audit logs and security</td><td>Browse the hash-chained admin audit log, verify its integrity, and manage security incidents.</td></tr>
+<tr><td>Data retention</td><td>Handle privacy requests and document deletion requests.</td></tr>
+<tr><td>System, errors, settings</td><td>Run and monitor background jobs and email deliveries, inspect server errors, and change platform settings and email templates.</td></tr>
+</tbody></table>
+<h2 id="s3-7">3.7 End-to-end workflow</h2>
+<ol start="1">
+<li><strong>Explore.</strong> A renter searches for properties, inspects listings, and compares likely costs and nearby amenities.</li>
+<li><strong>Make contact.</strong> The renter saves a home, sends an inquiry or requests a viewing, and the landlord responds.</li>
+<li><strong>Prepare the tenancy.</strong> One party creates an agreement and invites the other, then uploads the agreement document. AI extraction proposes clauses and obligations for people to check, the legal checks compare the terms with the rent law, and ContractMind flags risky wording.</li>
+<li><strong>Keep records.</strong> During the tenancy the parties record payments and receipts, meter readings, condition reports, maintenance requests and messages.</li>
+<li><strong>Review a question.</strong> If a concern arises, Legal Copilot answers from approved law, the evidence graph shows what supports or contradicts each fact, and a dispute case gathers the records. The system never decides fault.</li>
+</ol>
+<p>This is an illustration, not a required sequence. The available actions depend on the user's role, the configuration and the records already present.</p>
+</section>
+<section class="ch" id="s4"><h1><span class="n">4</span> Legal intelligence in depth</h1>
+<p class="lead">How each core feature works, what it checks, and how it keeps people in control.</p>
+<h2 id="s4-1">4.1 ContractMind: the agreement risk check</h2>
+<h3>Extraction</h3>
+<p>An uploaded agreement is turned into text on the server. Text PDFs are read with pdf.js, and scans and photos go through Tesseract OCR in English. A document that is mostly in Bangla is refused with a request for an English version, and so is a scan read below 40% OCR confidence. Personal identifiers are masked, and Claude then extracts clauses, obligations and key facts such as rent, deposit, advance and dates. Each extracted clause is matched back against the document text, and each fact keeps the source text it was read from. Extracted clauses start as proposals that a participant accepts or rejects.</p>
+<h3>Risk findings</h3>
+<p>The risk check combines deterministic rules with an AI review. The rules are implemented in <code>contractRisk.service.js</code> and always run. Findings are typed as follows:</p>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Finding type</th><th>Raised when</th></tr></thead><tbody>
+<tr><td>May conflict with the law</td><td>A legal rule check (section 4.2) flags the agreement's wording. Only the rules can raise this type; the AI review cannot.</td></tr>
+<tr><td>Missing clause</td><td>No active clause covers rent, deposit or advance, tenancy term, notice, maintenance and repairs, or utilities.</td></tr>
+<tr><td>Missing information</td><td>The agreement has no active clauses, or key agreement fields are empty.</td></tr>
+<tr><td>Ambiguous clause</td><td>A clause has an ambiguity note, written during extraction or by a participant.</td></tr>
+<tr><td>Unclear payment terms</td><td>No amount of 500 Taka or more appears in a rent clause, or no due day is stated.</td></tr>
+<tr><td>Unclear deposit return</td><td>No refund or return wording appears in any deposit clause.</td></tr>
+<tr><td>Ending the tenancy</td><td>No period in days, weeks or months appears in any notice clause.</td></tr>
+<tr><td>One-sided term</td><td>Wording such as "without notice", "sole discretion", "at any time", "forfeit" or "non-refundable", or a broad exclusion of responsibility.</td></tr>
+<tr><td>Contradiction</td><td>Rent clauses mention different amounts, the recorded rent appears in no rent clause, or a value read from the document differs from the recorded value.</td></tr>
+</tbody></table>
+<p>Severity is high, medium or low. Every finding carries the quoted clause, an explanation of why it matters, the rule basis that shows exactly what was checked, and any approved legal references. A <strong>decision trace</strong> records the method, the passages used, the legal sources, the limits of the check and the human review status. Participants can acknowledge, resolve or dismiss a finding. Clause rewrite suggestions propose fairer wording for a flagged clause, and an analysis report can be downloaded as PDF.</p>
+<h2 id="s4-2">4.2 ComplianceOS: the legal rule checks</h2>
+<p><code>legalRules.service.js</code> checks each agreement's amounts, clauses and payments against six rules. No AI is involved, so the same records always give the same result and the checks work without an API key.</p>
+<table><colgroup><col style="width:20%"><col style="width:32%"><col style="width:48%"></colgroup><thead><tr><th>Rule</th><th>Law</th><th>What it looks at</th></tr></thead><tbody>
+<tr><td>Advance rent</td><td>Rent Control Act, s.10(b), s.23(c)</td><td>An advance of more than one month's rent</td></tr>
+<tr><td>Salami or premium</td><td>Rent Control Act, s.10(a), s.23(b)</td><td>Salami, premium or key money, or a security deposit on top of rent</td></tr>
+<tr><td>Rent receipts</td><td>Rent Control Act, s.13</td><td>Rent payments without a receipt, or a clause refusing receipts</td></tr>
+<tr><td>Rent increases</td><td>Rent Control Act, s.7, s.15, s.16(2)</td><td>Clauses that let the rent rise, and whether at one party's discretion</td></tr>
+<tr><td>Eviction protection</td><td>Rent Control Act, s.18</td><td>Clauses that let the landlord end the tenancy at will</td></tr>
+<tr><td>Notice period</td><td>Transfer of Property Act, s.106</td><td>Whether a notice period is agreed; if not, 15 days applies</td></tr>
+</tbody></table>
+<p>Each check returns one of four results: <strong>may conflict</strong>, <strong>needs review</strong>, <strong>can't be checked</strong> or <strong>passes</strong>. It shows the values and clauses it used, a suggested action and the section text from the approved legal source. A section that no admin has approved yet is named without its text. Clauses are read in English, including lakh-style amounts such as "1,00,000", and negation such as "no salami will be charged" is recognised.</p>
+<p>The results also feed ContractMind, Risk Sentinel and Legal Copilot. Alongside them, ComplianceOS tracks obligations, recurring deadlines and receipts.</p>
+<h2 id="s4-3">4.3 Legal Copilot</h2>
+<p>Legal Copilot is a chat assistant for tenancy questions in English. A question in Bangla is refused before anything is looked up or sent to the AI. A conversation can be linked to an agreement, in which case Copilot also sees that agreement's accepted clauses and legal check results.</p>
+<ol start="1">
+<li><strong>Retrieve.</strong> The question is matched against the sections of approved legal sources. A glossary adds the statutes' own terms to everyday words. For a linked agreement, up to four sections behind its flagged legal checks are added.</li>
+<li><strong>Ask.</strong> Claude receives only those sections, labelled <code>S1</code>, <code>S2</code> and so on, plus the agreement clauses labelled <code>C1</code>, <code>C2</code> and the check results.</li>
+<li><strong>Validate.</strong> The answer must match a strict schema. Citations to sections that were not supplied are discarded, and labels are mapped back to real records.</li>
+<li><strong>Label the grounding.</strong> Each answer states how well it is backed, as shown below.</li>
+</ol>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Grounding label</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Sourced</td><td>Backed by approved legal sources.</td></tr>
+<tr><td>Partial</td><td>Partly backed by approved legal sources.</td></tr>
+<tr><td>Not covered</td><td>The approved sources do not cover the question.</td></tr>
+<tr><td>Rules</td><td>AI is unavailable, so a question such as "Is my agreement legal?" is answered from the legal rule checks alone.</td></tr>
+<tr><td>Keyword</td><td>AI is unavailable, so the matching sections are listed for the user to read.</td></tr>
+</tbody></table>
+<p>Answers can also explain legal terms, suggest follow-up questions, and recommend seeing a professional. Users can export a conversation and report a poor answer, which goes to the admins' AI oversight queue. Admins can switch Copilot off per role in platform settings.</p>
+<h2 id="s4-4">4.4 Legal sources and the review workflow</h2>
+<p>Only reviewed text is ever used. The <code>web/legal-corpus/</code> folder holds two sources in English, ready to import:</p>
+<table><colgroup><col style="width:42%"><col style="width:58%"></colgroup><thead><tr><th>Source</th><th>Text</th></tr></thead><tbody>
+<tr><td>Premises Rent Control Act, 1991, Act No. 3 of 1991, all 36 sections</td><td>Unofficial English translation, as published by the South Asia Institute, Heidelberg University. The enacted Bangla text prevails, so the translation must be compared with it before approval.</td></tr>
+<tr><td>Transfer of Property Act, 1882, Chapter V on leases, sections 105 to 117</td><td>Official English text, from an archived copy of the official page that must be compared with the live page before approval.</td></tr>
+</tbody></table>
+<p>Sources move through a fixed set of states. The admin who created a source cannot approve it, so approval always needs a second admin. A unique index allows only one approved version per source.</p>
+<figure><svg viewBox="0 0 660 118" role="img" aria-label="Legal source lifecycle"><defs><marker id="m1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1f5c46"/></marker></defs><rect class="b" x="40" y="22" width="84" height="32" rx="5"/><text class="t bt" x="82.0" y="42.0" font-size="11">draft</text><rect class="b" x="210" y="22" width="96" height="32" rx="5"/><text class="t bt" x="258.0" y="42.0" font-size="11">in_review</text><rect class="g" x="390" y="22" width="96" height="32" rx="5"/><text class="t gt" x="438.0" y="42.0" font-size="11">approved</text><rect class="b" x="560" y="22" width="84" height="32" rx="5"/><text class="t bt" x="602.0" y="42.0" font-size="11">retired</text><rect class="r" x="210" y="82" width="96" height="30" rx="5"/><text class="t rt" x="258.0" y="101.0" font-size="11">rejected</text><line class="a" x1="124" y1="31" x2="208" y2="31" marker-end="url(#m1)"/><line class="a" x1="210" y1="46" x2="126" y2="46" marker-end="url(#m1)"/><line class="a" x1="306" y1="38" x2="388" y2="38" marker-end="url(#m1)"/><line class="a" x1="486" y1="38" x2="558" y2="38" marker-end="url(#m1)"/><line class="a" x1="258" y1="54" x2="258" y2="80" marker-end="url(#m1)"/><text class="s" x="167" y="24" font-size="9">submit</text><text class="s" x="167" y="62" font-size="9">request changes</text><text class="s" x="347" y="31" font-size="9">approve</text><text class="s" x="522" y="31" font-size="9">retire</text><text class="s" x="278" y="71" font-size="9">reject</text></svg><figcaption>Figure 1. Legal source lifecycle. Approval requires a second admin.</figcaption></figure>
+<p>Approved sources feed Legal Copilot, the Legal library, the legal rule checks, legal links on clauses and the references on contract-risk findings. When a new version is approved, admins are notified, and Copilot answers or agreements that cite an older version are queued for an admin to check.</p>
+<h2 id="s4-5">4.5 Evidence graph and contradiction detection</h2>
+<p>The evidence graph treats each tenancy record as a node: clauses, obligations, payments, meter readings, maintenance requests, condition reports, documents, photos, messages and legal sections. Links between nodes say that one record <strong>supports</strong>, <strong>contradicts</strong> or relates to another. AI can suggest links, but a suggestion counts only after a participant accepts it. A link records a relationship and does not prove that the linked claim is true.</p>
+<p>The contradiction checks run over the stored records and raise flags such as these:</p>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Flag</th><th>What is compared</th></tr></thead><tbody>
+<tr><td>Listing and agreement differ</td><td>The listing's advertised rent, deposit and advance against the agreement record and the values read from the agreement document.</td></tr>
+<tr><td>Extracted value mismatch</td><td>A value read from the agreement document against the value a participant recorded.</td></tr>
+<tr><td>Payment amount mismatch</td><td>Recorded deposit or advance payments against the agreed amount.</td></tr>
+<tr><td>Conflicting payment records</td><td>The two parties' own records of the same payment.</td></tr>
+<tr><td>Meter reading decreased or missing</td><td>Electricity, gas and water readings over time.</td></tr>
+<tr><td>Disputed maintenance</td><td>A maintenance update that a participant disputes.</td></tr>
+<tr><td>Missing records</td><td>Evidence the agreement implies should exist but has not been provided.</td></tr>
+</tbody></table>
+<p>Every conflict lists each value with its source. A participant can mark a flag resolved or not an issue, and must give a reason. Reviews keep their history, and a stable key lets a review survive when the analysis is recomputed. The evidence report collects all of this into a downloadable PDF.</p>
+<h2 id="s4-6">4.6 Risk Sentinel</h2>
+<p>Risk Sentinel gathers every open item across a person's agreements into one list, computed from stored records and the checks above. The legal checks run live, so an item disappears as soon as the records no longer raise it. Items fall into seven categories:</p>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Category</th><th>Contains</th></tr></thead><tbody>
+<tr><td>May conflict with the law</td><td>Legal rule checks that may conflict or need review.</td></tr>
+<tr><td>Contract wording to check</td><td>Open ContractMind findings.</td></tr>
+<tr><td>May need legal review</td><td>High-severity findings that cite legal sources.</td></tr>
+<tr><td>Listing and agreement differ</td><td>Advertised amounts that differ from the agreement.</td></tr>
+<tr><td>Payment records differ</td><td>Payment conflicts and disputed payments.</td></tr>
+<tr><td>Other records differ</td><td>Extracted-value, meter and maintenance conflicts.</td></tr>
+<tr><td>Missing records or evidence</td><td>Records expected but not provided.</td></tr>
+</tbody></table>
+<p>Items are ordered by priority. Within a priority, terms that may conflict with the law come first, then other legal checks, contract findings, conflicts between records and missing records. Each item states why it is ranked there, such as money paid above a legal limit or housing security. A priority is a reading of what is at stake, not a legal conclusion. Items link back to their source and can be resolved or dismissed with a reason.</p>
+<h2 id="s4-7">4.7 GovernanceIQ</h2>
+<p>GovernanceIQ turns NEVE's own records into 14 controls that admins can check over 7, 30 or 90 days. Each control has a status of pass, attention, fail or unknown, evidence in plain words, and an action.</p>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Area</th><th>Controls</th></tr></thead><tbody>
+<tr><td>AI (5)</td><td>Evaluation tasks run in the last 30 days; no score dropped more than 2 points; people respond to AI findings and do not dismiss most of them; reported Copilot answers are reviewed; AI calls succeed.</td></tr>
+<tr><td>Legal sources (4)</td><td>Approved sources are in use; every approved version was approved by a second admin; none has waited more than 7 days for review; nothing cites a replaced version.</td></tr>
+<tr><td>Data (5)</td><td>The admin audit log's hash chain verifies; the sensitive-access log's chain verifies; the retention purge ran within 48 hours; a backup ran within 8 days; no high or critical security incident is open.</td></tr>
+</tbody></table>
+<p>Controls that fail or need attention become alerts, failures first. The report downloads as a PDF. A passing control shows that the records meet the check. It is not an external audit or a certification.</p>
+<h2 id="s4-8">4.8 Recommendations and matching</h2>
+<p>Recommendations use explainable, rule-based scores, so a renter can see why a home matched. An optional AI ranking then reorders the shortlist with written reasons.</p>
+<table><colgroup><col style="width:30%"><col style="width:20%"><col style="width:30%"><col style="width:20%"></colgroup><thead><tr><th>Factor</th><th>Weight</th><th>Factor</th><th>Weight</th></tr></thead><tbody>
+<tr><td>Budget</td><td>30</td><td>Furnishing</td><td>8</td></tr>
+<tr><td>Location</td><td>25</td><td>Amenities</td><td>10</td></tr>
+<tr><td>Bedrooms</td><td>15</td><td>Commute, if set</td><td>15</td></tr>
+<tr><td>Property type</td><td>12</td><td>Walking distance, if set</td><td>10</td></tr>
+<tr><td>Household needs, if set</td><td>12</td><td></td><td></td></tr>
+</tbody></table>
+<p>Commute, walking distance and household factors apply only when the renter sets those preferences. Household needs include step-free access, such as a lift or ramp.</p>
+</section>
+<section class="ch" id="s5"><h1><span class="n">5</span> System architecture</h1>
+<h2 id="s5-1">5.1 Overview</h2>
+<p>NEVE is one Next.js application. The pages and the API share an origin, so there is no CORS and the admin session cookie is first-party. The browser never connects to MongoDB. Files go straight from the browser to object storage through short-lived signed URLs that the API issues.</p>
+<figure><svg viewBox="0 0 660 290" role="img" aria-label="Runtime architecture"><defs><marker id="m2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1f5c46"/></marker></defs><rect class="b" x="245" y="4" width="170" height="40" rx="5"/><text class="t bt" x="330.0" y="21.5" font-size="11">Browser</text><text class="s bt" x="330.0" y="34.5" font-size="9">React pages, Firebase Auth SDK</text><line class="a" x1="330" y1="44" x2="330" y2="66" marker-end="url(#m2)"/><rect class="o" x="135" y="68" width="390" height="132" rx="7"/><text class="t" x="330" y="86" font-size="11" fill="#1f5c46">Next.js app (web/)</text><rect class="w" x="150" y="96" width="165" height="92" rx="5"/><text class="t wt" x="232.5" y="126.5" font-size="11">Pages</text><text class="s wt" x="232.5" y="139.5" font-size="9">(public) (auth) (workspace)</text><text class="s wt" x="232.5" y="152.5" font-size="9">views/, components/</text><text class="s wt" x="232.5" y="165.5" font-size="9">lib/api.js client</text><rect class="w" x="345" y="96" width="165" height="92" rx="5"/><text class="t wt" x="427.5" y="120.0" font-size="11">API /api/v1</text><text class="s wt" x="427.5" y="133.0" font-size="9">45 route files, 302 endpoints</text><text class="s wt" x="427.5" y="146.0" font-size="9">middleware, controllers</text><text class="s wt" x="427.5" y="159.0" font-size="9">services, models, legal rules</text><text class="s wt" x="427.5" y="172.0" font-size="9">background jobs</text><rect class="b" x="6" y="240" width="103" height="42" rx="5"/><text class="t bt" x="57.5" y="258.5" font-size="11">MongoDB</text><text class="s bt" x="57.5" y="271.5" font-size="8.5">Mongoose 9</text><line class="a" x1="380" y1="200" x2="57" y2="238" marker-end="url(#m2)"/><rect class="b" x="115" y="240" width="103" height="42" rx="5"/><text class="t bt" x="166.5" y="258.5" font-size="11">Firebase</text><text class="s bt" x="166.5" y="271.5" font-size="8.5">Admin SDK</text><line class="a" x1="399" y1="200" x2="166" y2="238" marker-end="url(#m2)"/><rect class="b" x="224" y="240" width="103" height="42" rx="5"/><text class="t bt" x="275.5" y="258.5" font-size="11">Cloudflare R2</text><text class="s bt" x="275.5" y="271.5" font-size="8.5">files, backups</text><line class="a" x1="418" y1="200" x2="286" y2="238" marker-end="url(#m2)"/><rect class="b" x="333" y="240" width="103" height="42" rx="5"/><text class="t bt" x="384.5" y="258.5" font-size="11">Claude</text><text class="s bt" x="384.5" y="271.5" font-size="8.5">Anthropic API</text><line class="a" x1="437" y1="200" x2="384" y2="238" marker-end="url(#m2)"/><rect class="b" x="442" y="240" width="103" height="42" rx="5"/><text class="t bt" x="493.5" y="258.5" font-size="11">Email</text><text class="s bt" x="493.5" y="271.5" font-size="7.8">Resend, SendGrid, SMTP</text><line class="a" x1="456" y1="200" x2="493" y2="238" marker-end="url(#m2)"/><rect class="b" x="551" y="240" width="103" height="42" rx="5"/><text class="t bt" x="602.5" y="258.5" font-size="11">OpenStreetMap</text><text class="s bt" x="602.5" y="271.5" font-size="7.8">places, address, routes</text><line class="a" x1="475" y1="200" x2="602" y2="238" marker-end="url(#m2)"/><path d="M245 24C60 24 60 150 118 205S230 226 258 238" fill="none" stroke="#c8961e" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#m2y)"/><defs><marker id="m2y" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c8961e"/></marker></defs><text x="6" y="120" font-size="9" fill="#8a6410">direct upload</text><text x="6" y="132" font-size="9" fill="#8a6410">with signed URL</text></svg><figcaption>Figure 2. Runtime architecture. The API talks to the external services; the browser also signs in with Firebase, uploads files through signed URLs and loads map tiles.</figcaption></figure>
+<h2 id="s5-2">5.2 Technology stack</h2>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Area</th><th>Technologies</th></tr></thead><tbody>
+<tr><td>Web application</td><td>Next.js 16 with the App Router, React 19 and Tailwind CSS 4. Fonts are Plus Jakarta Sans and Inter.</td></tr>
+<tr><td>Maps</td><td>Leaflet and React Leaflet, over an OpenFreeMap base map drawn with MapLibre GL. OpenStreetMap image tiles are the fallback.</td></tr>
+<tr><td>Authentication</td><td>Firebase Authentication in the browser and Firebase Admin in the API. Admins use scrypt-hashed passwords and signed JWT cookies.</td></tr>
+<tr><td>API</td><td>Next.js route handlers with a small Express-style layer for routers, middleware and controllers.</td></tr>
+<tr><td>Data and files</td><td>MongoDB with Mongoose 9. Files are in Cloudflare R2, through the S3-compatible API.</td></tr>
+<tr><td>Documents</td><td>Tesseract.js OCR for English, pdf.js, sharp, and @napi-rs/canvas for images and PDF reports.</td></tr>
+<tr><td>AI</td><td>Claude through the Anthropic API, called with plain <code>fetch</code>. The default model is <code>claude-sonnet-5-5</code>.</td></tr>
+<tr><td>Map data</td><td>OpenStreetMap through Overpass (nearby places) and Nominatim (address lookup), and OSRM for travel times.</td></tr>
+<tr><td>Email</td><td>Resend or SendGrid over HTTP, or SMTP through nodemailer.</td></tr>
+<tr><td>Validation</td><td>Zod for request input and AI output schemas.</td></tr>
+<tr><td>Testing</td><td>Node's built-in test runner, ESLint, Selenium for browser smoke tests, and GitHub Actions.</td></tr>
+</tbody></table>
+<h2 id="s5-3">5.3 Repository structure</h2>
+<pre class="tree">NEVE/
+├── README.md                 main guide
+├── .github/workflows/ci.yml  lint, tests, evaluation check and build
+├── Docs/                     frontend and backend guides, manual test plan, this document
+└── web/                      the Next.js app: pages and API
+    ├── package.json          one app: pages, API, tests and scripts
+    ├── next.config.mjs       page security headers, server packages
+    ├── vercel.json           framework, region and the daily cron
+    ├── public/               static assets
+    ├── src/
+    │   ├── app/              routes: (public) (auth) (workspace) and api/
+    │   ├── views/            page-level UI by area
+    │   ├── components/       shared UI components
+    │   ├── context/          AuthContext: sign-in state and admin sessions
+    │   ├── hooks/            useApi, useSaved
+    │   ├── lib/              API client, Firebase, admin session, helpers
+    │   ├── nav.js            role-aware navigation
+    │   ├── instrumentation.js  database connection and timers on a long-running server
+    │   └── server/           API code: http, middleware, controllers, services, models
+    ├── test/                 91 unit test files (offline)
+    ├── e2e/                  Selenium smoke tests
+    ├── scripts/              admin, import, seed, backup and migration scripts
+    ├── eval/                 AI evaluation runner, 10 datasets and the baseline
+    ├── legal-corpus/         Bangladesh tenancy law in English, ready to import
+    ├── assets/fonts/         Noto Sans and Noto Sans Bengali for PDF reports
+    └── secrets/              Firebase service-account file (gitignored)</pre>
+<p>The Bengali font is kept so that Bangla typed into fields such as names still prints in PDF reports.</p>
+<h2 id="s5-4">5.4 Codebase at a glance</h2>
+<table><colgroup><col style="width:30%"><col style="width:20%"><col style="width:30%"><col style="width:20%"></colgroup><thead><tr><th>Item</th><th>Count</th><th>Item</th><th>Count</th></tr></thead><tbody>
+<tr><td>API route files</td><td>45</td><td>Mongoose models</td><td>46</td></tr>
+<tr><td>API endpoints</td><td>302</td><td>Service files</td><td>81</td></tr>
+<tr><td>Controllers</td><td>72</td><td>Page view components</td><td>82</td></tr>
+<tr><td>Unit test files</td><td>91</td><td>Unit tests</td><td>549</td></tr>
+</tbody></table>
+</section>
+<section class="ch" id="s6"><h1><span class="n">6</span> Frontend</h1>
+<h2 id="s6-1">6.1 Routes</h2>
+<p>Routes live in <code>web/src/app/</code> in three route groups. The group name in parentheses does not appear in the URL.</p>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Group</th><th>Routes</th></tr></thead><tbody>
+<tr><td>(public)</td><td><code>/</code>, <code>/properties</code>, <code>/properties/[id]</code> with <code>/neighborhood</code> and <code>/true-cost</code>, <code>/compare</code>, <code>/users/[id]</code>, <code>/privacy</code></td></tr>
+<tr><td>(auth)</td><td><code>/sign-in</code>, <code>/sign-up</code>, <code>/complete-profile</code>, <code>/admin/sign-in</code>, <code>/admin/setup</code></td></tr>
+<tr><td>Shared workspace</td><td><code>/dashboard</code>, <code>/notifications</code>, <code>/settings</code>, <code>/verification</code>, <code>/invitations</code>, <code>/copilot</code>, <code>/legal-library</code>, <code>/compliance</code></td></tr>
+<tr><td>Renter</td><td><code>/renter</code>, <code>/saved</code>, <code>/saved-searches</code>, <code>/recommendations</code>, <code>/inquiries</code>, <code>/viewings</code></td></tr>
+<tr><td>Landlord</td><td><code>/listings</code>, <code>/listings/new</code>, <code>/listings/[id]/edit</code>, <code>/listings/[id]/media</code>, <code>/listings/[id]/claims</code>, <code>/listings/viewings</code>, <code>/listings/warnings</code></td></tr>
+<tr><td>Tenancy</td><td><code>/agreements</code>, <code>/agreements/[agreementId]</code> with <code>/documents</code>, <code>/clauses</code>, <code>/risks</code>, <code>/evidence</code>, <code>/condition</code>, <code>/condition/compare</code>, <code>/maintenance</code>, <code>/cases</code>; <code>/cases/[caseId]</code>; <code>/risk-sentinel</code></td></tr>
+<tr><td>Admin</td><td><code>/admin</code> with <code>/governance</code>, <code>/users</code>, <code>/verifications</code>, <code>/moderation</code>, <code>/appeals</code>, <code>/legal-sources</code>, <code>/audit-logs</code>, <code>/security</code>, <code>/data-retention</code>, <code>/settings</code>, <code>/system</code>, <code>/system-errors</code>, <code>/ai-usage</code>, <code>/ai-oversight</code>, <code>/ai-evaluations</code></td></tr>
+</tbody></table>
+<p>Links between the legal features carry URL parameters, so a finding leads to its source. <code>/agreements/[agreementId]?tab=legal</code> opens the Legal checks tab, <code>/clauses#clause-&lt;id&gt;</code> scrolls to a clause, and <code class="l">/<wbr>copilot?agreementId=&lt;id&gt;&amp;q=&lt;question&gt;</code> fills in a question without sending it.</p>
+<h2 id="s6-2">6.2 Page structure</h2>
+<p>Files in <code>app/</code> stay thin. A page file sets the title, wraps the view in <code>RequireAuth</code> with the allowed roles, and renders a component from <code>views/</code>, where the real UI lives.</p>
+<pre>// app/(workspace)/copilot/page.jsx
+export const metadata = { title: "Legal Copilot" };
+
+export default function Page() {
+    return (
+        &lt;RequireAuth roles={ROLES.TENANCY}&gt;
+            &lt;Suspense fallback={&lt;Loading /&gt;}&gt;
+                &lt;LegalCopilot /&gt;
+            &lt;/Suspense&gt;
+        &lt;/RequireAuth&gt;
+    );
+}</pre>
+<h2 id="s6-3">6.3 Signing in on the frontend</h2>
+<p><code>AuthProvider</code> in <code>context/AuthContext.jsx</code> tracks the session and loads the NEVE profile from <code>GET /api/v1/auth/me</code>. Its status is one of loading, signed out, needs profile, ready or error. <code>RequireAuth</code> uses that status:</p>
+<ol start="1">
+<li>While loading, it shows "Checking your account...".</li>
+<li>When signed out, it redirects to <code>/sign-in</code>, or to <code>/admin/sign-in</code> for admin pages, and returns to the same page after sign-in.</li>
+<li>When the profile is missing, it redirects to <code>/complete-profile</code>.</li>
+<li>For a suspended account, it shows the appeal screen.</li>
+<li>For the wrong role, it shows "Access denied". Otherwise it renders the page.</li>
+</ol>
+<p>When the API reports a revoked session, the API client fires a session-revoked event and the app signs the user out.</p>
+<h2 id="s6-4">6.4 Calling the API</h2>
+<p>All requests go through <code>lib/api.js</code>. It adds credentials, builds query strings and turns errors into <code>ApiError</code> objects with a status, message, field errors and code. It also handles three-step file uploads, signed links to private files, and authenticated downloads of PDFs and exports. The <code>useApi</code> hook runs a loader and tracks its state, and only the newest request may update that state.</p>
+<pre>const risk = useApi(() =&gt; api.get(`/tenancy/agreements/${agreementId}/risk-analysis`), [agreementId]);
+if (risk.loading &amp;&amp; !risk.data) return &lt;Loading text="Loading risk analysis..." /&gt;;
+if (risk.error) return &lt;ErrorBox error={risk.error} onRetry={risk.reload} /&gt;;</pre>
+<h2 id="s6-5">6.5 Components and styling</h2>
+<ul>
+<li><strong>UI kit</strong> in <code>components/ui.jsx</code>: buttons, cards, badges, page headers, loading, error and empty states, disclaimers, form fields, tabs, pagination and stat tiles.</li>
+<li><strong>Layouts:</strong> a public layout with header, footer and announcement banner, and a workspace layout with the role sidebar.</li>
+<li><strong>Feature components:</strong> the floating Copilot launcher, property cards, the compare bar, cost tables, maps and pin pickers, and viewing actions.</li>
+<li><strong>Styling:</strong> Tailwind CSS 4 with theme tokens in <code>index.css</code>, such as <code>forest</code> for the primary colour and <code>ink</code>, <code>muted</code>, <code>panel</code> and <code>line</code>. Scroll reveal respects reduced-motion settings.</li>
+<li><strong>Maps:</strong> Leaflet needs a browser, so map components load only on the client. <code>EnglishBaseMap</code> draws the base map with English labels.</li>
+<li><strong>Language:</strong> all interface text is in English.</li>
+</ul>
+<h2 id="s6-6">6.6 Adding a page</h2>
+<ol start="1">
+<li>Write the view in <code>views/&lt;area&gt;/</code> as a client component. Load data with <code>useApi</code>, and show loading, error and empty states.</li>
+<li>Add the route file, set its title, and wrap the view in <code>RequireAuth</code> with the right roles.</li>
+<li>Add the page to <code>nav.js</code> for the roles that should see it.</li>
+<li>Make sure the API checks access, since the page guard only affects display.</li>
+<li>Run the linter and a production build, and click through the page.</li>
+</ol>
+</section>
+<section class="ch" id="s7"><h1><span class="n">7</span> Backend and API</h1>
+<h2 id="s7-1">7.1 Layers</h2>
+<table><colgroup><col style="width:15%"><col style="width:32%"><col style="width:53%"></colgroup><thead><tr><th>Layer</th><th>Location in web/src/</th><th>Responsibility</th></tr></thead><tbody>
+<tr><td>Route files</td><td><code class="l">app/<wbr>api/<wbr>v1/<wbr>&lt;area&gt;/<wbr>[[...path]]/<wbr>route.js</code></td><td>Entry points, one per area. Each declares routes with <code>Router()</code> and lists the middleware and controller for each.</td></tr>
+<tr><td>HTTP layer</td><td><code>server/http/</code></td><td>Turns Next.js requests into Express-style calls, and adds security headers and central error handling.</td></tr>
+<tr><td>Middleware</td><td><code>server/middleware/</code></td><td>Sign-in, roles, admin-controlled permissions, validation, rate limits and form bodies.</td></tr>
+<tr><td>Controllers</td><td><code>server/controllers/</code></td><td>Read the request, load the record, check the caller may access it, call services and shape the response.</td></tr>
+<tr><td>Services</td><td><code>server/services/</code></td><td>Business logic as plain functions that tests call directly.</td></tr>
+<tr><td>Models</td><td><code>server/models/</code></td><td>Mongoose schemas.</td></tr>
+<tr><td>Config</td><td><code>server/config/</code></td><td>Validated settings, database, Firebase Admin, R2 and fonts.</td></tr>
+<tr><td>Startup</td><td><code>instrumentation.js</code></td><td>Connects to MongoDB and starts background jobs on a long-running server.</td></tr>
+</tbody></table>
+<h2 id="s7-2">7.2 How a request is handled</h2>
+<figure><svg viewBox="0 0 660 78" role="img" aria-label="Request pipeline"><defs><marker id="m3" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1f5c46"/></marker></defs><rect class="b" x="4" y="4" width="97" height="50" rx="5"/><text class="t bt" x="52.5" y="26.5" font-size="10.5">Route file</text><text class="s bt" x="52.5" y="39.5" font-size="8.5">picked by URL</text><line class="a" x1="101" y1="29" x2="114" y2="29" marker-end="url(#m3)"/><rect class="b" x="115" y="4" width="97" height="50" rx="5"/><text class="t bt" x="163.5" y="26.5" font-size="10.5">Match route</text><text class="s bt" x="163.5" y="39.5" font-size="8.5">first match wins</text><line class="a" x1="212" y1="29" x2="225" y2="29" marker-end="url(#m3)"/><rect class="b" x="226" y="4" width="97" height="50" rx="5"/><text class="t bt" x="274.5" y="20.0" font-size="10.5">Shared steps</text><text class="s bt" x="274.5" y="33.0" font-size="8.5">headers, rate limit,</text><text class="s bt" x="274.5" y="46.0" font-size="8.5">DB, JSON body</text><line class="a" x1="323" y1="29" x2="336" y2="29" marker-end="url(#m3)"/><rect class="b" x="337" y="4" width="97" height="50" rx="5"/><text class="t bt" x="385.5" y="20.0" font-size="10.5">Middleware</text><text class="s bt" x="385.5" y="33.0" font-size="8.5">auth, roles,</text><text class="s bt" x="385.5" y="46.0" font-size="8.5">validation</text><line class="a" x1="434" y1="29" x2="447" y2="29" marker-end="url(#m3)"/><rect class="b" x="448" y="4" width="97" height="50" rx="5"/><text class="t bt" x="496.5" y="20.0" font-size="10.5">Controller</text><text class="s bt" x="496.5" y="33.0" font-size="8.5">record access,</text><text class="s bt" x="496.5" y="46.0" font-size="8.5">service call</text><line class="a" x1="545" y1="29" x2="558" y2="29" marker-end="url(#m3)"/><rect class="g" x="559" y="4" width="97" height="50" rx="5"/><text class="t gt" x="607.5" y="26.5" font-size="10.5">JSON response</text><text class="s gt" x="607.5" y="39.5" font-size="8.5">success flag</text><text class="s" x="330" y="72" font-size="9">Any error goes to one handler: 4xx keeps its message; anything else is a generic 500, saved as a SystemError.</text></svg><figcaption>Figure 3. Request pipeline.</figcaption></figure>
+<ol start="1">
+<li><strong>Next.js picks the route file</strong> from the URL folder. Unknown areas go to a catch-all that answers a JSON 404.</li>
+<li><strong>The route file finds the endpoint.</strong> Routes are compared in the order declared, so specific paths such as <code>/mine</code> must come before <code>/:id</code>.</li>
+<li><strong>Shared steps run for every endpoint:</strong> security headers, the general rate limit, the database connection and platform settings, and JSON parsing up to 1 MB. An unreachable database gives <code>503</code>, invalid JSON gives <code>400</code> and an oversized body gives <code>413</code>.</li>
+<li><strong>The route's middleware runs in order.</strong> Each step calls the next one or answers <code>401</code> or <code>403</code>.</li>
+<li><strong>The controller</strong> loads the record, checks access, calls the service and answers with <code>{ success: true, ... }</code>.</li>
+<li><strong>Errors</strong> reach one handler. Clients never see stack traces; admins see 500 errors under Admin, System errors.</li>
+</ol>
+<h2 id="s7-3">7.3 A route file</h2>
+<pre>const router = Router();
+
+// public
+router.get("/properties/:propertyId", getPropertyReviews);
+// renters only
+router.post("/properties/:propertyId", authenticateUser, allowRoles("renter"), createReview);
+router.patch("/:reviewId", authenticateUser, allowRoles("renter"), updateReview);
+
+const handler = apiRoutes([{ prefix: "/api/v1/reviews", router }]);
+export const dynamic = "force-dynamic";   // never cache API responses
+export const maxDuration = 300;           // seconds, on Vercel
+export const GET = handler;    export const POST = handler;    export const PUT = handler;
+export const PATCH = handler;  export const DELETE = handler;  export const HEAD = handler;</pre>
+<p>Paths are relative to the prefix. A call to <code>router.use(...)</code> applies middleware to every route declared after it. Route files may export only handlers and route settings, which a unit test enforces.</p>
+<h2 id="s7-4">7.4 Middleware</h2>
+<table><colgroup><col style="width:29%"><col style="width:71%"></colgroup><thead><tr><th>Middleware</th><th>Purpose</th></tr></thead><tbody>
+<tr><td><code>authenticateUser</code></td><td>Requires a Firebase ID token, or for admins the session cookie plus the <code>X-Neve-Admin: 1</code> header.</td></tr>
+<tr><td><code>allowRoles(...)</code></td><td>Loads the user from MongoDB, checks the account is active and the session not revoked, and allows only the listed roles.</td></tr>
+<tr><td><code>allowSuspendedRoles(...)</code></td><td>Same as above, but lets suspended users through so they can appeal.</td></tr>
+<tr><td><code>requirePermission(...)</code></td><td>Refuses with <code>PERMISSION_DISABLED</code> when an admin has switched the feature off for that role.</td></tr>
+<tr><td><code>validateRequest(schema)</code></td><td>Checks body, params and query with Zod, and answers <code>400</code> with field errors.</td></tr>
+<tr><td>Rate limiters</td><td>Extra per-IP limits for sign-in, uploads and AI endpoints.</td></tr>
+<tr><td><code>urlencodedBody()</code></td><td>Parses HTML form posts for one-click email unsubscribe.</td></tr>
+</tbody></table>
+<h2 id="s7-5">7.5 Rate limits</h2>
+<p>Limits are counted per client IP over 15-minute windows.</p>
+<table><colgroup><col style="width:48%"><col style="width:27%"><col style="width:25%"></colgroup><thead><tr><th>Scope</th><th>Requests per 15 minutes</th><th>Counted</th></tr></thead><tbody>
+<tr><td>Whole API, set by <code>API_RATE_LIMIT</code></td><td>100</td><td>Per server instance</td></tr>
+<tr><td>Listing thumbnails, a separate budget</td><td>1,000</td><td>Per server instance</td></tr>
+<tr><td>Address lookup</td><td>60</td><td>Per server instance</td></tr>
+<tr><td>Accounts: <code>/auth</code> and <code>/users</code></td><td>20</td><td>Shared, in MongoDB</td></tr>
+<tr><td>Uploads, a separate budget</td><td>120</td><td>Shared, in MongoDB</td></tr>
+<tr><td>Legal Copilot questions</td><td>40</td><td>Shared, in MongoDB</td></tr>
+<tr><td>Agreement extraction, risk analysis and legal suggestions</td><td>10</td><td>Shared, in MongoDB</td></tr>
+<tr><td>AI ranking of recommendations</td><td>10</td><td>Shared, in MongoDB</td></tr>
+</tbody></table>
+<p>Shared limits hold across every serverless instance. If the database is unreachable, they fall back to counting per instance.</p>
+<h2 id="s7-6">7.6 Record-level access</h2>
+<p>A role check is never enough on its own. Controllers also check the specific record:</p>
+<ul>
+<li><strong>Agreements</strong> are visible only to their renter and landlord.</li>
+<li><strong>Dispute cases</strong> are visible only to the parties of the case's agreement, and statements stay private to their author until shared.</li>
+<li><strong>Listings</strong> can be edited only by the owning landlord. Edits cannot change ownership, status or media.</li>
+<li><strong>Files</strong> are open to the uploader, to the agreement's parties for tenancy evidence, to the listing owner for listing media, and to admins for legal-source documents.</li>
+<li>A record the caller cannot see answers <strong>404</strong>, so its existence is not revealed.</li>
+</ul>
+<h2 id="s7-7">7.7 File uploads</h2>
+<ol start="1">
+<li><code>POST /uploads/presign</code> returns a signed URL that enforces the purpose's file types and size limit.</li>
+<li>The browser sends the file with <code>PUT</code> directly to R2.</li>
+<li><code>PATCH /uploads/:fileId/complete</code> checks the stored file's size, type and content signature, deletes a file whose content does not match, and records its SHA-256 hash.</li>
+</ol>
+<p>Private files are opened through <code>GET /uploads/:fileId/access-url</code>, which returns a link that expires after 5 minutes.</p>
+<h2 id="s7-8">7.8 API areas</h2>
+<p>There are 302 endpoints in 45 route files, all under <code>/api/v1</code>. Responses are JSON with a <code>success</code> flag. Errors include a <code>message</code> and sometimes a machine-readable <code>code</code> such as <code>SESSION_REVOKED</code>, <code>PERMISSION_DISABLED</code> or <code>CSRF_CHECK_FAILED</code>.</p>
+<table><colgroup><col style="width:28%"><col style="width:18%"><col style="width:54%"></colgroup><thead><tr><th>Area</th><th>Who</th><th>Covers</th></tr></thead><tbody>
+<tr><td><code>health</code>, <code>platform</code></td><td>Public</td><td>Health check, configuration status without secrets, announcement and privacy policy.</td></tr>
+<tr><td><code>auth</code>, <code>users</code></td><td>Signed in</td><td>Current user, admin login, logout and setup, profiles, photos, sessions, login history, appeals and public profiles.</td></tr>
+<tr><td><code>verification</code>, <code>privacy</code>, <code>notifications</code></td><td>Signed in</td><td>Email and identity verification, data export, account and document deletion, notifications and preferences.</td></tr>
+<tr><td><code>uploads</code></td><td>Signed in</td><td>Presign, complete and signed access links.</td></tr>
+<tr><td><code>properties</code> and related areas</td><td>Public, landlord</td><td>Search, details, costs, nearby places, travel times and comparison. Listing photos, trust, reports, duplicate checks, consistency warnings and claims.</td></tr>
+<tr><td><code>geocode</code></td><td>Renter, landlord</td><td>Address lookup for maps.</td></tr>
+<tr><td><code>reviews</code>, <code>review-moderation</code></td><td>Mixed</td><td>Reviews, landlord replies and review reports.</td></tr>
+<tr><td>Renter areas</td><td>Renter</td><td>Saved homes and searches, preferences, recommendations, matching and AI ranking.</td></tr>
+<tr><td><code>inquiries</code>, <code>viewings</code></td><td>Renter, landlord</td><td>Inquiry threads and the viewing lifecycle.</td></tr>
+<tr><td><code>landlord/dashboard</code></td><td>Landlord</td><td>Portfolio and performance.</td></tr>
+<tr><td><code>tenancy</code> (73 endpoints)</td><td>Renter, landlord</td><td>Agreements, invitations, clauses and extraction, obligations, payments and receipts, documents, condition, maintenance, evidence, integrity, reports, legal links, rewrites, risk analysis, compliance and legal checks, Risk Sentinel and cases.</td></tr>
+<tr><td><code>copilot</code>, <code>legal-sources</code></td><td>Mixed</td><td>Copilot conversations, exports and reports. Approved sources and law search for the Legal library.</td></tr>
+<tr><td><code>admin/...</code></td><td>Admin</td><td>Settings, dashboard, users, verifications, moderation, privacy, security, system, audit logs, legal sources, AI oversight, evaluations and GovernanceIQ.</td></tr>
+<tr><td><code>cron/[task]</code></td><td>Scheduler</td><td>Runs background jobs on hosts without timers, when <code>CRON_SECRET</code> is set.</td></tr>
+</tbody></table>
+<h2 id="s7-9">7.9 Adding an endpoint</h2>
+<ol start="1">
+<li>Write the controller. Load the record and check that the caller may access it, answering <code>404</code> if not.</li>
+<li>Put the logic in a service as a plain function, so a unit test can call it without a database.</li>
+<li>Add the route with <code>authenticateUser</code>, <code>allowRoles(...)</code> and <code>validateRequest(schema)</code>, with specific paths before <code>/:id</code>.</li>
+<li>Add tests, update the endpoint total in the route test, and run <code>npm test</code>.</li>
+</ol>
+</section>
+<section class="ch" id="s8"><h1><span class="n">8</span> Data model</h1>
+<p>MongoDB collections are defined as Mongoose models in <code>web/src/server/models/</code>. Each is registered once per process through <code>defineModel()</code>, so the development server must be restarted after a schema change.</p>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Area</th><th>Models</th></tr></thead><tbody>
+<tr><td>Users and access</td><td><code>User</code>, <code>UserSession</code>, <code>VerificationRequest</code>, <code>AccountAppeal</code>, <code>SecurityIncident</code>, <code>SensitiveAccessLog</code></td></tr>
+<tr><td>Listings</td><td><code>Property</code>, <code>PropertyClaim</code>, <code>PropertyReport</code>, <code>PropertyViewEvent</code>, <code>ListingWarning</code>, <code>Review</code>, <code>ReviewReport</code>, <code>NearbyPlaceCache</code>, <code>UploadedFile</code></td></tr>
+<tr><td>Renter activity</td><td><code>SavedProperty</code>, <code>SavedSearch</code>, <code>RenterPreference</code>, <code>Inquiry</code>, <code>InquiryMessage</code>, <code>ViewingRequest</code></td></tr>
+<tr><td>Tenancy</td><td><code>TenancyAgreement</code>, <code>TenancyInvitation</code>, <code>TenancyDocument</code>, <code>TenancyCase</code>, <code>TenancyEvidenceLink</code>, <code>TenancyRecordLink</code>, <code>EvidenceLink</code>, <code>ConditionReport</code>, <code>MaintenanceRequest</code>, <code>CommunicationReport</code>, <code>ContractRiskAnalysis</code>, <code>DocumentDeletionRequest</code></td></tr>
+<tr><td>Legal</td><td><code>LegalSource</code>, <code>LegalLinkSuggestion</code>, <code>CopilotConversation</code></td></tr>
+<tr><td>Notifications</td><td><code>Notification</code>, <code>NotificationDelivery</code>, <code>EmailTemplate</code></td></tr>
+<tr><td>Platform</td><td><code>PlatformSetting</code>, <code>AdminAuditLog</code>, <code>SystemError</code>, <code>SystemJobRun</code>, <code>RateLimitCounter</code>, <code>AIUsageEvent</code>, <code>AIEvaluationRun</code></td></tr>
+</tbody></table>
+<h3>Key relationships</h3>
+<ul>
+<li>A <strong>User</strong> has one role. A landlord owns <strong>Properties</strong>, and a renter owns saved homes, searches, preferences, inquiries and viewing requests.</li>
+<li>A <strong>TenancyAgreement</strong> links one renter, one landlord and optionally a property. It holds clauses, obligations, payments, meter readings, extraction results, flag reviews and a hash-chained change history.</li>
+<li>Documents, condition reports, maintenance requests, cases, evidence links and the risk analysis all belong to an agreement.</li>
+<li><strong>UploadedFile</strong> records every file in R2 with its purpose, owner, size, type and SHA-256 hash.</li>
+<li><strong>LegalSource</strong> holds versions with sections and a review history. Only approved versions are used.</li>
+</ul>
+<h3>Data integrity</h3>
+<ul>
+<li><strong>Tamper evidence.</strong> Agreement changes go into a hash-chained audit trail, and admin actions into a hash-chained admin log. Dedicated endpoints verify both chains.</li>
+<li><strong>No forked history.</strong> An agreement event is saved in the same write as its change, then added to the chain in an atomic update that applies only if the chain still ends where the event points. An event that cannot be chained at once is retried.</li>
+<li><strong>Views are logged separately.</strong> Views and downloads change nothing, so they go to the sensitive-access log rather than the agreement's history.</li>
+<li><strong>Safe file deletion.</strong> The retention purge and approved deletion requests share one check that a file is no longer referenced.</li>
+<li><strong>Encrypted fields.</strong> Identity numbers and dates of birth are encrypted with AES-256-GCM. Keys are versioned so they can be rotated, and viewing the values is logged.</li>
+<li><strong>History from the removed reviewer role.</strong> Older reviewer notes and assessments remain readable, but nothing writes them any more.</li>
+</ul>
+</section>
+<section class="ch" id="s9"><h1><span class="n">9</span> AI integration and evaluation</h1>
+<h2 id="s9-1">9.1 AI features and their services</h2>
+<table><colgroup><col style="width:45%"><col style="width:35%"><col style="width:20%"></colgroup><thead><tr><th>Feature</th><th>Service</th><th>Effort level</th></tr></thead><tbody>
+<tr><td>Clause and obligation extraction</td><td><code>agreementExtraction</code></td><td>High</td></tr>
+<tr><td>Contract risk check</td><td><code>contractRisk</code></td><td>High</td></tr>
+<tr><td>Clause rewrite suggestions</td><td><code>clauseRewrite</code></td><td>High</td></tr>
+<tr><td>Legal source suggestions for clauses</td><td><code>legalSuggestion</code></td><td>Medium</td></tr>
+<tr><td>Legal Copilot</td><td><code>legalCopilot</code></td><td>Medium</td></tr>
+<tr><td>Evidence link suggestions</td><td><code>evidenceLinkSuggestion</code></td><td>Medium</td></tr>
+<tr><td>Recommendation ranking</td><td><code>aiRanking</code></td><td>Medium</td></tr>
+</tbody></table>
+<p>The default model for every feature is set by <code>ANTHROPIC_MODEL</code>. Agreement and legal features can use a different model through <code>AGREEMENT_EXTRACTION_MODEL</code>, and ranking through <code>RECOMMENDATION_MODEL</code>. The legal rule checks and GovernanceIQ use no AI.</p>
+<h2 id="s9-2">9.2 How every AI call is made safe</h2>
+<p>All features call Claude through one client, <code>aiClient.service.js</code>, which applies the same safeguards:</p>
+<ol start="1">
+<li><strong>Masked input.</strong> Personal identifiers are removed before anything reaches the model. Uploaded files are converted to text on the server and masked too.</li>
+<li><strong>Short labels instead of IDs.</strong> Prompts name records <code>C1</code>, <code>S1</code>, <code>P1</code> and so on. Answers are mapped back to real IDs, and labels left in the text are removed.</li>
+<li><strong>Strict output.</strong> Every answer must match a Zod schema sent as a strict JSON schema through structured outputs. A cut-off, refused or off-schema answer is discarded.</li>
+<li><strong>Grounding checks.</strong> Only clauses, sections and records that were actually supplied are kept, and extracted clauses must match the document text.</li>
+<li><strong>Clear failures.</strong> Provider errors are classified. A rate limit or overload from Claude becomes a <code>503</code> "busy, try again" message, and the real reason goes only to the server log.</li>
+<li><strong>Usage tracking.</strong> Every call is saved with feature, model, tokens, time and cost for the AI usage page.</li>
+</ol>
+<div class="note warn"><strong>AI output is assistance.</strong> It must be checked against the source documents and is not legal advice. Every AI-produced item is either a proposal that a person accepts, or is clearly labelled with its grounding.</div>
+<h2 id="s9-3">9.3 Evaluation suite</h2>
+<p>The <code>web/eval/</code> folder scores AI, rule and retrieval tasks against small synthetic datasets. Offline tasks run without a network. Model-backed tasks run only with <code>--live</code>, which calls Claude and costs money.</p>
+<table><colgroup><col style="width:55%"><col style="width:45%"></colgroup><thead><tr><th>Task</th><th>Minimum score in the baseline</th></tr></thead><tbody>
+<tr><td>Missing information</td><td>F1 0.95, exact match 0.85</td></tr>
+<tr><td>Risk detection</td><td>F1 0.95, exact match 0.85</td></tr>
+<tr><td>Legal citation</td><td>F1 0.75, exact match 0.75</td></tr>
+<tr><td>Evidence conflict</td><td>F1 0.94, exact match 0.92, recall 1.0</td></tr>
+<tr><td>Legal compliance rules</td><td>F1 0.95, exact match 0.94, recall 0.91</td></tr>
+<tr><td>Source retrieval, synthetic law</td><td>Recall at 3 of 1.0</td></tr>
+<tr><td>Source retrieval, real Bangladesh corpus</td><td>Recall at 3 of 0.88</td></tr>
+<tr><td>Agreement extraction, obligation extraction, Copilot answer quality</td><td>Live, model-backed tasks</td></tr>
+</tbody></table>
+<p>On 24 December 2026 no score was below its minimum. The legal compliance rules scored F1 0.957, exact match 0.941 and recall 0.917 on 17 agreements. Their one miss is rent payable quarterly in advance, which the rules do not recognise as a three-month advance. Retrieval on the real corpus found the expected section for all 12 questions. The rules, the glossary and the test cases were written by the same team, so these scores guard against regressions and are not accuracy claims.</p>
+<pre>npm run eval                           # offline tasks
+npm run eval -- --task legal_citation  # one task
+npm run eval -- --live                 # also model-backed tasks (calls Claude; costs money)
+npm run eval -- --check                # exit 1 if a score drops below eval/baseline.json
+npm run eval -- --save                 # store the run for the admin AI evaluation pages</pre>
+</section>
+<section class="ch" id="s10"><h1><span class="n">10</span> Security and privacy</h1>
+<h2 id="s10-1">10.1 Authentication and sessions</h2>
+<ul>
+<li><strong>Renters and landlords</strong> authenticate with Firebase ID tokens, sent as <code>Authorization: Bearer</code>.</li>
+<li><strong>Admins</strong> authenticate only with an httpOnly, SameSite session cookie that is <code>Secure</code> in production. An admin token sent any other way is refused.</li>
+<li><strong>Admin passwords</strong> need at least 12 characters and are stored as salted scrypt hashes, compared in constant time. An unknown email takes as long to reject as a wrong password.</li>
+<li><strong>Setup links</strong> for new admins are single-use and stored hashed. Setting a new password signs out the admin's other sessions.</li>
+</ul>
+<h2 id="s10-2">10.2 CSRF protection</h2>
+<p>Cookie-authenticated requests must carry the <code>X-Neve-Admin: 1</code> header, and any <code>Origin</code> they have must equal <code>CLIENT_URL</code>. Another site cannot add that header without a CORS preflight, and the API answers none, because pages and API share one origin.</p>
+<h2 id="s10-3">10.3 Access control and input handling</h2>
+<ul>
+<li>Every request reloads the user's current role, so inactive accounts and revoked sessions are refused at once.</li>
+<li>Controllers check ownership of the specific listing, agreement, case or file.</li>
+<li>Input is validated with Zod schemas or explicit field allowlists. Search text is escaped before use in a regular expression.</li>
+</ul>
+<h2 id="s10-4">10.4 Uploads</h2>
+<ul>
+<li>Each upload purpose has its own file-type allowlist and size limit, enforced by the signed URL.</li>
+<li>The file's first bytes are checked against its declared type, and a mismatched file is deleted.</li>
+<li>Listing photos can only be attached to the listing they were uploaded for.</li>
+</ul>
+<h2 id="s10-5">10.5 HTTP hardening</h2>
+<ul>
+<li><strong>API responses</strong> carry the Helmet set of security headers, accept JSON bodies up to 1 MB, apply per-IP rate limits and never expose internal error details.</li>
+<li><strong>Pages</strong> send anti-framing headers, <code>nosniff</code>, a strict referrer policy, a permissions policy that turns off camera, microphone, geolocation, payment and USB, and HSTS in production.</li>
+<li>The admin email-template preview renders HTML in a sandboxed iframe, so it cannot run scripts.</li>
+</ul>
+<h2 id="s10-6">10.6 Privacy and data protection</h2>
+<ul>
+<li>Tenancy information and evidence are treated as sensitive. Private files are opened only through 5-minute signed links, and access to sensitive records is logged.</li>
+<li>Identity numbers and dates of birth are encrypted at rest when <code>FIELD_ENCRYPTION_KEY</code> is set.</li>
+<li>Personal identifiers are masked before any text reaches the AI model.</li>
+<li>Users can export their data, request deletion of documents and delete their account from Settings.</li>
+<li>When enabled, the retention job removes abandoned uploads after 24 hours, verification documents after 90 days, and a deleted account's files after 30 days, by default.</li>
+<li>Admin actions are written to a hash-chained audit log.</li>
+</ul>
+<h2 id="s10-7">10.7 Dependencies and secrets</h2>
+<p><code>npm audit</code> reports 0 vulnerabilities. npm <code>overrides</code> pin patched versions of <code>@grpc/grpc-js</code>, <code>glob</code> and <code>minimatch</code> until <code>firebase</code> and <code>firebase-admin</code> ship fixes, and <code>allowScripts</code> denies dependency install scripts that are not needed. Environment files and the <code>web/secrets/</code> folder are gitignored and have never been committed.</p>
+</section>
+<section class="ch" id="s11"><h1><span class="n">11</span> Configuration reference</h1>
+<p>All settings go in <code>web/.env</code> locally, or in the host's environment. Server settings are validated in <code>server/config/env.js</code>. If a value is invalid, the API logs the list of bad fields and refuses requests. A blank value counts as unset.</p>
+<h2 id="s11-1">11.1 Required</h2>
+<table><colgroup><col style="width:40%"><col style="width:60%"></colgroup><thead><tr><th>Setting</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>CLIENT_URL</code></td><td>The app's exact public origin. Admin requests must come from it, and email links use it.</td></tr>
+<tr><td><code>MONGODB_URI</code></td><td>MongoDB connection string.</td></tr>
+<tr><td><code>FIREBASE_SERVICE_ACCOUNT_PATH</code> or <code>FIREBASE_SERVICE_ACCOUNT_JSON</code></td><td>The Firebase Admin service account, as a file path relative to <code>web/</code>, or as JSON or base64 for hosts such as Vercel.</td></tr>
+<tr><td><code>ADMIN_JWT_SECRET</code></td><td>At least 32 characters. Signs admin sessions.</td></tr>
+<tr><td><code>NEXT_PUBLIC_FIREBASE_*</code></td><td>API key, auth domain, project ID and app ID of the Firebase web app. Needed for sign-in and fixed at build time.</td></tr>
+</tbody></table>
+<h2 id="s11-2">11.2 General and deployment</h2>
+<table><colgroup><col style="width:38%"><col style="width:15%"><col style="width:47%"></colgroup><thead><tr><th>Setting</th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>NODE_ENV</code></td><td>development</td><td>Development, test or production. Production makes the admin cookie Secure.</td></tr>
+<tr><td><code>PORT</code></td><td>5173</td><td>Port used for local links.</td></tr>
+<tr><td><code>API_RATE_LIMIT</code></td><td>100</td><td>Requests per visitor per 15 minutes. Raise it for local work or demos.</td></tr>
+<tr><td><code>TRUST_PROXY_HOPS</code></td><td>0</td><td>Number of reverse proxies in front of the app, usually 1 on hosting platforms.</td></tr>
+<tr><td><code>ADMIN_JWT_EXPIRES_IN</code></td><td>8h</td><td>Admin session lifetime.</td></tr>
+<tr><td><code>ADMIN_COOKIE_SAMESITE</code></td><td>strict</td><td>Strict, lax or none.</td></tr>
+<tr><td><code>CRON_SECRET</code></td><td>none</td><td>16 or more characters. Turns on the cron endpoint for serverless hosts.</td></tr>
+<tr><td><code>NEXT_PUBLIC_API_BASE_URL</code></td><td>/api/v1</td><td>Overrides the API base URL used by the pages.</td></tr>
+<tr><td><code>NEVE_API_BASE_URL</code></td><td>localhost</td><td>API address used by the evaluation tooling.</td></tr>
+</tbody></table>
+<h2 id="s11-3">11.3 Optional services</h2>
+<table><colgroup><col style="width:40%"><col style="width:60%"></colgroup><thead><tr><th>Setting</th><th>Description and default</th></tr></thead><tbody>
+<tr><td><code>R2_ACCOUNT_ID</code>, <code>R2_ACCESS_KEY_ID</code>, <code>R2_SECRET_ACCESS_KEY</code>, <code>R2_BUCKET_NAME</code>, <code>R2_REGION</code></td><td>Cloudflare R2 credentials and bucket, needed for all uploads and backups. Region defaults to auto.</td></tr>
+<tr><td><code>UPLOAD_URL_TTL_SECONDS</code></td><td>Signed upload URL lifetime, 60 to 3600 seconds. Default 300.</td></tr>
+<tr><td><code>MAX_*_SIZE_MB</code></td><td>Size limits: images 5, floor plans 10, tenancy evidence 15. A 50 MB limit for videos remains in the API, but listing pages no longer offer or show videos.</td></tr>
+<tr><td><code>ANTHROPIC_API_KEY</code></td><td>Claude API key. Without it, AI features say "not configured".</td></tr>
+<tr><td><code>ANTHROPIC_MODEL</code>, <code>AGREEMENT_EXTRACTION_MODEL</code>, <code>RECOMMENDATION_MODEL</code></td><td>Claude models. The default is <code>claude-sonnet-5-5</code>, and the two overrides fall back to it.</td></tr>
+<tr><td><code>EMAIL_PROVIDER</code>, <code>EMAIL_API_KEY</code>, <code>EMAIL_FROM</code>, <code>EMAIL_FROM_NAME</code></td><td>Resend, SendGrid or SMTP. Resend and SendGrid need all three of provider, key and sender.</td></tr>
+<tr><td><code>SMTP_USER</code>, <code>SMTP_PASSWORD</code>, <code>SMTP_HOST</code>, <code>SMTP_PORT</code></td><td>For SMTP, such as Gmail with an app password. Defaults are smtp.gmail.com and port 465.</td></tr>
+<tr><td><code>API_PUBLIC_URL</code></td><td>Public origin for unsubscribe links and thumbnails in emails.</td></tr>
+<tr><td><code>NOTIFICATION_LINK_SECRET</code>, <code>NOTIFICATION_TIME_ZONE</code>, <code>NOTIFICATION_DIGEST_HOUR</code>, <code>NOTIFICATION_REMINDERS_ENABLED</code></td><td>Unsubscribe link signing, time zone (Asia/Dhaka), digest hour (8) and reminders (on).</td></tr>
+<tr><td><code>OVERPASS_API_URL</code>, <code>OVERPASS_TIMEOUT_SECONDS</code></td><td>OpenStreetMap Overpass servers, comma-separated and tried in turn. The default lists five public servers, with a 25-second timeout.</td></tr>
+<tr><td><code>ROUTING_WALKING_URL</code>, <code>ROUTING_DRIVING_URL</code></td><td>OSRM routing services for travel times.</td></tr>
+<tr><td><code>FIELD_ENCRYPTION_KEY</code>, <code>FIELD_ENCRYPTION_KEY_VERSION</code>, <code>FIELD_ENCRYPTION_OLD_KEYS</code></td><td>AES-256-GCM key as 32 random bytes in base64, its version, and earlier keys for reading old values.</td></tr>
+<tr><td><code>RETENTION_PURGE_ENABLED</code>, <code>RETENTION_PURGE_INTERVAL_MINUTES</code></td><td>Retention purge job, off by default, running every 60 minutes when on.</td></tr>
+<tr><td><code>ABANDONED_UPLOAD_HOURS</code>, <code>VERIFICATION_DOCUMENT_RETENTION_DAYS</code>, <code>ACCOUNT_DELETION_FILE_RETENTION_DAYS</code></td><td>Retention periods: 24 hours, 90 days and 30 days.</td></tr>
+<tr><td><code>BACKUP_ENABLED</code>, <code>BACKUP_INTERVAL_HOURS</code>, <code>BACKUP_RETENTION_COUNT</code>, <code>BACKUP_BUCKET_NAME</code></td><td>Database backups to R2, off by default. Every 24 hours, keeping 14.</td></tr>
+</tbody></table>
+<div class="note warn"><strong>Never put secrets in</strong> <code>NEXT_PUBLIC_</code> <strong>values.</strong> They are bundled into browser code. Never commit populated environment files or Firebase service-account files.</div>
+</section>
+<section class="ch" id="s12"><h1><span class="n">12</span> Installation, scripts and demo data</h1>
+<h2 id="s12-1">12.1 Requirements</h2>
+<ul>
+<li>Node.js 20.9 or later, and npm.</li>
+<li>A running MongoDB. Use a local database for development so experiments never touch live data.</li>
+<li>A Firebase project with Authentication enabled, a web app configuration and a service-account key.</li>
+</ul>
+<h2 id="s12-2">12.2 Local setup</h2>
+<ol start="1">
+<li>Install dependencies.</li>
+</ol>
+<pre>cd web
+npm install</pre>
+<ol start="2">
+<li>Save the Firebase service-account key as <code class="l">web/<wbr>secrets/<wbr>firebase-service-account.json</code>, then create <code>web/.env</code>.</li>
+</ol>
+<pre>NODE_ENV=development
+CLIENT_URL=http://localhost:5173
+MONGODB_URI=mongodb://127.0.0.1:27017/neve?directConnection=true
+FIREBASE_SERVICE_ACCOUNT_PATH=secrets/firebase-service-account.json
+ADMIN_JWT_SECRET=replace-with-a-random-secret-at-least-32-characters
+NEXT_PUBLIC_FIREBASE_API_KEY=your-firebase-api-key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your-firebase-project-id
+NEXT_PUBLIC_FIREBASE_APP_ID=your-firebase-app-id</pre>
+<p>Generate the admin secret with this command.</p>
+<pre>node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"</pre>
+<ol start="3">
+<li>Start the app with <code>npm run dev</code> and open <code>http://localhost:5173</code>. Check that <code>/api/v1/health</code> answers with success.</li>
+<li>Create an admin, then sign in at <code>/admin/sign-in</code>.</li>
+</ol>
+<pre>npm run create-admin -- --email admin@example.com --name "Neve Admin"</pre>
+<p>The admin password is read from <code>NEVE_ADMIN_PASSWORD</code> or prompted for, so it stays out of shell history. The <code>--promote</code> flag turns an existing renter or landlord into an admin.</p>
+<h2 id="s12-3">12.3 Commands</h2>
+<p>Run each command from <code>web/</code>.</p>
+<table><colgroup><col style="width:35%"><col style="width:65%"></colgroup><thead><tr><th>Command</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>npm run dev</code></td><td>Development server for pages and API on port 5173.</td></tr>
+<tr><td><code>npm run build</code>, <code>npm start</code></td><td>Production build, and serving it on port 5173 with background jobs on timers.</td></tr>
+<tr><td><code>npm run lint</code></td><td>ESLint.</td></tr>
+<tr><td><code>npm test</code></td><td>Unit tests, offline.</td></tr>
+<tr><td><code>npm run test:e2e</code></td><td>Selenium browser smoke tests. The app must be running.</td></tr>
+<tr><td><code>npm run create-admin</code></td><td>Create or update an admin.</td></tr>
+<tr><td><code>npm run backup</code>, <code>npm run restore-backup</code></td><td>Back up the database to R2 now, or list and restore backups.</td></tr>
+<tr><td><code>npm run eval</code></td><td>AI evaluation.</td></tr>
+<tr><td><code>npm run import-legal-sources</code></td><td>Load the legal corpus as drafts for another admin to review.</td></tr>
+<tr><td><code>npm run remove-legal-reviewers</code></td><td>One-off migration for databases created before the legal reviewer role was removed.</td></tr>
+<tr><td><code>npm run seed-listings</code></td><td>Add 20 realistic published listings with photos.</td></tr>
+<tr><td><code>npm run seed-demo-data</code></td><td>Give demo accounts profiles, listings, saved homes, inquiries, viewings and notifications.</td></tr>
+<tr><td><code>npm run seed-demo</code></td><td>Create the synthetic scenario for two demo accounts: an agreement that shows all five challenges, and a disputed leak.</td></tr>
+</tbody></table>
+<h2 id="s12-4">12.4 Preparing a demo</h2>
+<ol start="1">
+<li><strong>Legal sources.</strong> Import the corpus as drafts in review. A second admin compares each source with the official text and approves it.</li>
+</ol>
+<pre>npm run import-legal-sources -- --dry-run legal-corpus/*.json
+npm run import-legal-sources -- --as admin@example.com --submit legal-corpus/*.json</pre>
+<ol start="2">
+<li><strong>Demo listings.</strong> Add 20 listings in Dhaka, Chattogram and Sylhet. Without R2, add <code>--no-photos</code>.</li>
+</ol>
+<pre>npm run seed-listings -- --dry-run
+npm run seed-listings -- --confirm</pre>
+<ol start="3">
+<li><strong>Demo accounts.</strong> Sign up a renter and a landlord in the app, then add activity.</li>
+</ol>
+<pre>npm run seed-demo-data -- --renter renter@example.com --landlord landlord@example.com --confirm</pre>
+<ol start="4">
+<li><strong>Scenario.</strong> Create the demo listing, agreement, payments, maintenance request and condition record.</li>
+</ol>
+<pre>npm run seed-demo -- --renter renter@example.com --landlord landlord@example.com --confirm</pre>
+<h2 id="s12-5">12.5 Demo walkthrough</h2>
+<p>The demo agreement asks for three months' rent as advance and a salami, lets the landlord raise the rent or end the tenancy at will, and has four rent payments without receipts. Unless noted, every step works without an AI key. Steps 1 to 4 use the renter's account.</p>
+<ol start="1">
+<li><strong>ComplianceOS.</strong> The Legal checks tab shows three possible conflicts (advance, salami, eviction at will), two checks to review (rent increases, receipts) and one pass (notice).</li>
+<li><strong>ContractMind.</strong> Run the risk check. The legal findings sit with the other findings, each with its decision trace and a link to suggest fairer wording, which needs an AI key.</li>
+<li><strong>Legal Copilot.</strong> From Legal checks, choose Ask Legal Copilot and send "Is my agreement legal under the rent law?".</li>
+<li><strong>Risk Sentinel.</strong> The legal items lead the list. Mark one as not an issue, with a reason.</li>
+<li><strong>GovernanceIQ.</strong> Sign in as an admin, open a control's evidence and the alerts, and download the PDF.</li>
+</ol>
+<div class="note warn"><strong>Demo data is synthetic.</strong> All names, places and amounts are invented. Never seed a database that holds real user data.</div>
+</section>
+<section class="ch" id="s13"><h1><span class="n">13</span> Background jobs and platform settings</h1>
+<h2 id="s13-1">13.1 Background jobs</h2>
+<p>Jobs are defined in <code>systemJobs.service.js</code>. On a long-running server they start on timers, and a database lock ensures that only one instance runs each job. On Vercel, which has no timers, Vercel Cron calls <code>/api/v1/cron/all</code> daily at 02:00 UTC. Admins can also run any job under Admin, System, and every run is recorded.</p>
+<table><colgroup><col style="width:42%"><col style="width:27%"><col style="width:31%"></colgroup><thead><tr><th>Job</th><th>Schedule</th><th>Enabled by</th></tr></thead><tbody>
+<tr><td>Retention purge of abandoned uploads, expired verification documents and deleted accounts' files</td><td>Every 60 minutes by default</td><td><code>RETENTION_PURGE_ENABLED</code></td></tr>
+<tr><td>Database backup to R2</td><td>Every 24 hours by default</td><td><code>BACKUP_ENABLED</code></td></tr>
+<tr><td>Notification reminders for inquiries, viewings, obligations and lease ends</td><td>Every 15 minutes</td><td>On by default</td></tr>
+<tr><td>Daily email digest</td><td>Checked hourly, sent at 08:00 Dhaka time</td><td>Email configured</td></tr>
+<tr><td>Email delivery worker with retries</td><td>Continuously</td><td>Email configured</td></tr>
+</tbody></table>
+<h2 id="s13-2">13.2 Notifications</h2>
+<p>The platform creates in-app notifications for events such as new inquiries, viewing changes, invitations, legal-source submissions and reported Copilot answers. It queues matching emails, which are sent with retries. Users choose which emails they receive and can unsubscribe with one click. Admins edit the email templates with a live preview.</p>
+<h2 id="s13-3">13.3 Platform settings</h2>
+<p>Admins change these at runtime under Admin, Settings, with no restart:</p>
+<ul>
+<li>The announcement banner, support email and email footer.</li>
+<li>Whether landlord sign-ups are open.</li>
+<li>Inquiry reminder timing and invitation expiry.</li>
+<li>Which capabilities each role has, such as switching off Legal Copilot for a role.</li>
+<li>Integration toggles and data policies.</li>
+<li>The published privacy policy and the email templates.</li>
+</ul>
+</section>
+<section class="ch" id="s14"><h1><span class="n">14</span> Deployment</h1>
+<h2 id="s14-1">14.1 Requirements for any host</h2>
+<ol start="1">
+<li>HTTPS, because the admin cookie is Secure in production.</li>
+<li>A production build with <code>npm run build</code>, then <code>npm start</code> or the host's Next.js runtime.</li>
+<li><code>CLIENT_URL</code> set to the exact public origin, and the <code>NEXT_PUBLIC_FIREBASE_*</code> values set before building.</li>
+<li><code>TRUST_PROXY_HOPS</code> set to the number of proxies, usually 1, so rate limits apply per user.</li>
+<li>Strong, unique secrets for <code>ADMIN_JWT_SECRET</code>, <code>FIELD_ENCRYPTION_KEY</code> and, if used, <code>NOTIFICATION_LINK_SECRET</code>.</li>
+<li>Optional services for the features wanted: R2, a Claude key, email, and the retention and backup jobs.</li>
+<li>The app's domain added to the Firebase project's authorized domains.</li>
+</ol>
+<h2 id="s14-2">14.2 Vercel</h2>
+<p>Deploy as one Next.js project with Root Directory <code>web</code>. The <code>vercel.json</code> file sets the framework, the Singapore region and the daily cron. Set these environment variables:</p>
+<table><colgroup><col style="width:38%"><col style="width:62%"></colgroup><thead><tr><th>Variable</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>CLIENT_URL</code>, <code>API_PUBLIC_URL</code></td><td>The app's URL, with no trailing slash and no <code>/api/v1</code>.</td></tr>
+<tr><td><code>TRUST_PROXY_HOPS</code></td><td>1</td></tr>
+<tr><td><code>MONGODB_URI</code></td><td>The Atlas connection string.</td></tr>
+<tr><td><code>FIREBASE_SERVICE_ACCOUNT_JSON</code></td><td>The service-account file as one base64 line.</td></tr>
+<tr><td><code>CRON_SECRET</code></td><td>A random value.</td></tr>
+<tr><td><code>ADMIN_JWT_SECRET</code>, <code>FIELD_ENCRYPTION_KEY</code></td><td>Stable values. Changing the encryption key makes stored ID numbers unreadable.</td></tr>
+<tr><td><code>ANTHROPIC_API_KEY</code>, R2 and email settings</td><td>As described in section 11.</td></tr>
+<tr><td><code>NEXT_PUBLIC_FIREBASE_*</code></td><td>Firebase web app values. Redeploy after changing them.</td></tr>
+</tbody></table>
+<p>Do not set <code>NODE_ENV</code>, <code>PORT</code>, <code>FIREBASE_SERVICE_ACCOUNT_PATH</code>, <code>NEVE_API_BASE_URL</code> or <code>NEXT_PUBLIC_API_BASE_URL</code> on Vercel.</p>
+<h2 id="s14-3">14.3 Before going live</h2>
+<ul>
+<li><strong>MongoDB Atlas</strong> network access must allow all addresses, because Vercel has no fixed IPs. Otherwise every API request returns 503.</li>
+<li><strong>Firebase</strong> must have Email/Password and Google sign-in enabled and the app's domain authorized.</li>
+<li><strong>The R2 bucket's CORS policy</strong> must allow the app's origin with GET and PUT.</li>
+<li><strong>Email:</strong> Resend in test mode only delivers to the account owner. Verify a domain, or use Gmail over SMTP, which allows about 500 emails a day.</li>
+<li><strong>Check the deployment</strong> at <code>/api/v1/health/status</code>. Any check that is not OK comes with a hint.</li>
+<li><strong>Data:</strong> a new database needs an admin and the legal corpus imported by one admin and approved by another.</li>
+<li><strong>Rotate any secret</strong> that was ever shared in chats, screenshots or messages.</li>
+</ul>
+</section>
+<section class="ch" id="s15"><h1><span class="n">15</span> Testing and quality</h1>
+<h2 id="s15-1">15.1 Automated checks</h2>
+<pre>cd web
+npm test                       # unit tests; no database or network needed
+npm run eval -- --check        # AI evaluation against the baseline
+npm run lint &amp;&amp; npm run build
+npm run test:e2e               # Selenium smoke tests; start the app first</pre>
+<ul>
+<li><strong>Continuous integration.</strong> GitHub Actions runs lint, the unit tests, the offline evaluation check and the production build on every push to <code>main</code> and every pull request, with placeholder settings only.</li>
+<li><strong>Unit tests</strong> use Node's built-in test runner and replace database and storage calls with mocks, so they run offline.</li>
+<li><strong>Structural tests</strong> check that every endpoint stays under its route file's prefix, that none is declared twice, that the total is 302, and that every admin audit target type is registered.</li>
+<li><strong>Access tests</strong> cover agreements, cases, listings and legal sources.</li>
+<li><strong>Rule and control tests</strong> cover every legal rule, every GovernanceIQ control and what the demo walkthrough shows.</li>
+<li><strong>The evaluation regression test</strong> fails if a deterministic evaluation score drops below the baseline.</li>
+<li><strong>Browser smoke tests</strong> check the landing page, home search, comparison, mobile navigation and the privacy page in headless Chrome, with no sign-in or seeded data.</li>
+</ul>
+<h2 id="s15-2">15.2 Current results</h2>
+<p>All of these were run for this document on 24 December 2026.</p>
+<table><colgroup><col style="width:35%"><col style="width:65%"></colgroup><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
+<tr><td>Unit tests</td><td>549 of 549 pass</td></tr>
+<tr><td>Offline AI evaluation</td><td>No score below the baseline</td></tr>
+<tr><td>Lint</td><td>0 errors</td></tr>
+<tr><td>Production build</td><td>Succeeds</td></tr>
+<tr><td>API endpoints</td><td>302, each under its own prefix and declared once</td></tr>
+<tr><td>Dependency audit</td><td>0 vulnerabilities reported</td></tr>
+</tbody></table>
+<h2 id="s15-3">15.3 Manual test plan</h2>
+<p><code>Docs/TESTING.md</code> is a step-by-step click-through of every feature for each role. It covers setup, public pages, the renter, the landlord, the admins, and the shared tenancy and legal intelligence flows. It needs four accounts: a renter, a landlord and two admins, since an admin cannot approve their own legal source. Each step states what should happen.</p>
+<div class="note warn"><strong>Not yet run.</strong> The full manual click-through has not been run end to end since the five challenges were completed. The full live, model-backed AI evaluation has not been run either, because it costs money.</div>
+</section>
+<section class="ch" id="s16"><h1><span class="n">16</span> Troubleshooting</h1>
+<table><colgroup><col style="width:37%"><col style="width:63%"></colgroup><thead><tr><th>Problem</th><th>What to check</th></tr></thead><tbody>
+<tr><td>API requests fail with "Environment configuration is invalid"</td><td>The logged field list. <code>ADMIN_JWT_SECRET</code> must have 32 or more characters, and <code>CLIENT_URL</code> must be a full URL.</td></tr>
+<tr><td>Every API request returns 503</td><td>MongoDB is running and <code>MONGODB_URI</code> is right. For Atlas, your IP must be allowed under Network Access.</td></tr>
+<tr><td>Unsure what is misconfigured after deploying</td><td>Open <code>/api/v1/health/status</code>, which reports each service with a hint and no secrets.</td></tr>
+<tr><td>Sign-in is unavailable</td><td>The Firebase web values, set before building, the enabled sign-in methods, and the authorized domains.</td></tr>
+<tr><td>Admin is signed straight back out, or sees <code>CSRF_CHECK_FAILED</code></td><td><code>CLIENT_URL</code> must exactly match the browser's origin, and production needs HTTPS.</td></tr>
+<tr><td>"Too many requests" locally</td><td>Set <code>API_RATE_LIMIT=2000</code> and restart.</td></tr>
+<tr><td>Everyone gets "Too many requests" in production</td><td><code>TRUST_PROXY_HOPS</code> is not set, so all users share the proxy's IP.</td></tr>
+<tr><td>Upload fails with "contents don't match its type"</td><td>The file is not really the format it claims, such as a renamed HEIC file. Convert it and upload again.</td></tr>
+<tr><td>"This document is in Bangla", or a scan is refused as unreadable</td><td>NEVE reads English only. Upload an English version, or a clearer scan.</td></tr>
+<tr><td>Uploads or AI features are unavailable</td><td>The R2 settings or <code>ANTHROPIC_API_KEY</code>.</td></tr>
+<tr><td>AI features say they are busy</td><td>Claude returned a rate limit or overload. Wait and retry, or check the Anthropic account's limits.</td></tr>
+<tr><td>Legal Copilot finds no sources, or legal checks name a section without its text</td><td>The sources were imported but not yet approved by a second admin.</td></tr>
+<tr><td>Emails are not sent</td><td>All three email settings for Resend or SendGrid, or the SMTP user and app password for Gmail.</td></tr>
+<tr><td>Nearby places or travel times fail</td><td>The public Overpass or OSRM servers are slow or down. Try later, or use your own servers.</td></tr>
+<tr><td>A model change does not take effect in development</td><td>Restart <code>npm run dev</code>, since models are registered once per process.</td></tr>
+<tr><td>Every page reloads about once a second in development</td><td>A stale Turbopack cache. <code>next.config.mjs</code> turns that cache off; if it was turned back on, stop the server, delete <code>web/.next/dev</code> and start again.</td></tr>
+<tr><td>"Hydration failed" or old text after a code change</td><td>Hard-refresh. If it persists, stop the dev server, delete <code>.next</code> and start again.</td></tr>
+</tbody></table>
+</section>
+<section class="ch" id="s17"><h1><span class="n">17</span> Project status and limitations</h1>
+<p>NEVE is a feature-rich MVP with broad frontend and backend workflows. "Implemented" in the codebase does not necessarily mean a feature has been deployed, configured with live external services, or independently validated for production use.</p>
+<h3>Known limitations</h3>
+<ul>
+<li><strong>Legal coverage is narrow.</strong> Only two legal sources and six legal rules are included. The Contract Act, 1872 is not, because choosing its relevant sections needs someone with legal training.</li>
+<li><strong>The rent law text is an unofficial translation.</strong> The Premises Rent Control Act is a published English translation. The enacted Bangla text prevails where the two differ, and the known differences are listed in <code>web/legal-corpus/README.md</code>.</li>
+<li><strong>English only.</strong> Many agreements in Bangladesh are written in Bangla. NEVE refuses them and needs an English version.</li>
+<li><strong>Commencement is not recorded.</strong> The Rent Control Act applies area by area, and the corpus does not record where it is in force. The gazette notifications for the property's area must be checked.</li>
+<li><strong>Evaluation data is small and synthetic,</strong> and the rules and retrieval glossary were written by the same team as the test cases.</li>
+<li><strong>External map services are public and best-effort.</strong> Overpass and OSRM can be slow or rate-limited.</li>
+<li><strong>No full script Content-Security-Policy yet,</strong> because Firebase, map tiles and signed storage URLs load from several origins.</li>
+<li><strong>Outstanding manual verification.</strong> The manual test plan and the live AI evaluation are still to be run end to end.</li>
+</ul>
+<h3>Responsible use</h3>
+<p>AI-assisted and legally consequential outputs are not a substitute for qualified human review. Operational readiness depends on environment configuration, data protection, monitoring and deployment-specific testing. A deployment should be validated before it is used with real user or tenancy data.</p>
+</section>
+<section class="ch" id="sA"><h1><span class="n">A</span> Appendix: glossary</h1>
+<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>Advance rent</td><td>Rent paid ahead at the start of a tenancy, common in Bangladesh, separate from the security deposit.</td></tr>
+<tr><td>Approved legal source</td><td>A legal text that one admin drafted and a different admin checked against the official text and approved. Only these are used by AI features and cited with their text by the legal checks.</td></tr>
+<tr><td>Control</td><td>A GovernanceIQ check over NEVE's own AI, legal sources or data, with a status and evidence.</td></tr>
+<tr><td>Decision trace</td><td>The record attached to a risk finding: method, passages, legal sources, limits and human review status.</td></tr>
+<tr><td>Documented, disputed, uncertain, missing</td><td>States of information. A record exists; the parties disagree; the information does not settle the point; expected information was not provided.</td></tr>
+<tr><td>Evidence</td><td>A record that may help explain or substantiate an event, such as an agreement, dated photo, message or maintenance record. It can be incomplete or disputed.</td></tr>
+<tr><td>Evidence graph</td><td>The connections between tenancy records and facts. A link records a relationship and does not prove a claim.</td></tr>
+<tr><td>Flag</td><td>A conflict or missing item raised by the evidence checks, which a participant can resolve or dismiss with a reason.</td></tr>
+<tr><td>Grounding</td><td>How well a Copilot answer is backed: sourced, partial, not covered, from the legal rules, or keyword only.</td></tr>
+<tr><td>Hash chain</td><td>A log in which each entry includes a hash of the previous one, so any later change is detectable.</td></tr>
+<tr><td>Legal rule check</td><td>A fixed test of an agreement against a section of the rent law, with no AI. It says "may conflict", never "illegal".</td></tr>
+<tr><td>OCR</td><td>Optical character recognition: reading text from scanned images, here in English.</td></tr>
+<tr><td>PII masking</td><td>Removing personally identifiable information, such as ID numbers and phone numbers, before text reaches the AI model.</td></tr>
+<tr><td>R2</td><td>Cloudflare's S3-compatible object storage, used for all private files and backups.</td></tr>
+<tr><td>Salami</td><td>A one-off payment, also called premium or key money, demanded on top of rent for granting a tenancy.</td></tr>
+<tr><td>Signed URL</td><td>A short-lived link that allows one upload or download of a private file.</td></tr>
+<tr><td>Standard rent</td><td>The rent of a premises under the Premises Rent Control Act. Rent above it cannot be recovered (section 7).</td></tr>
+<tr><td>Structured outputs</td><td>A Claude API feature that forces an answer to match a given JSON schema.</td></tr>
+<tr><td>Trust and consistency signals</td><td>Flags that prompt review, such as a listing field that disagrees with its description. They are not a finding of fraud.</td></tr>
+</tbody></table>
+</section>
+</body></html>

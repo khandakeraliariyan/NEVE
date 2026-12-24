@@ -242,6 +242,8 @@ After a change, call `risk.reload()`. Pass `{ enabled: false }` to wait.
 | `format.js` | `money`, `date`, `dateTime`, `relativeTime`, `label` (snake_case → words), `percent`, `idOf` |
 | `firebase.js` | Firebase app and `auth` (null when Firebase isn't configured) |
 | `adminSession.js` | Admin session flag, expiry and sign-out events |
+| `language.js`, `mapStyle.js` | Detecting Bangla text (also used by the API), and English labels for the base map |
+| `dueDate.js`, `viewingTime.js` | Overdue and due-soon dates in Bangladesh time, and viewing countdowns |
 | `compare.js`, `geo.js`, `utilityCosts.js` | Compare tray storage, distance helpers, cost estimates |
 
 ## Views by area (`views/`)
