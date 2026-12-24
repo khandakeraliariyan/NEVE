@@ -346,7 +346,7 @@ export default function ObligationsPanel({ agreement, canAdd, canUpdate, action:
                                 <input type="date" className="field" value={form.until} onChange={set("until")} />
                             </Field>
                         )}
-                        <Field label="Amount (৳)">
+                        <Field label="Amount (BDT)">
                             <input type="number" min="0" className="field" value={form.amountBdt} onChange={set("amountBdt")} />
                         </Field>
                         <Field label="Supporting document (optional)">

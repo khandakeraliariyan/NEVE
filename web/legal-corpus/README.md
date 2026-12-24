@@ -7,7 +7,7 @@ approved it in the admin console (**Admin → Legal sources**).
 
 | File | Source | Text | Retrieved from |
 |---|---|---|---|
-| `bd-premises-rent-control-act-1991.json` | Premises Rent Control Act, 1991 (Act No. 3 of 1991), all 36 sections | Official Bangla text | <https://bdlaws.minlaw.gov.bd/act-details-748.html> |
+| `bd-premises-rent-control-act-1991.json` | Premises Rent Control Act, 1991 (Act No. 3 of 1991), all 36 sections | Unofficial English translation, as published by the South Asia Institute, Heidelberg University (the enacted Bangla text prevails) | Internet Archive copy (2018-07-24) of <http://www.sai.uni-heidelberg.de/workgroups/bdlaw/1991-a03.htm>; the live page is unavailable. **Compare with the official Bangla text, <https://bdlaws.minlaw.gov.bd/act-details-748.html>, before approving.** |
 | `bd-transfer-of-property-act-1882-ch5.json` | The Transfer of Property Act, 1882 (Act No. IV of 1882), Chapter V: leases, sections 105-117 | Official English text | Internet Archive copy (2024-08-05) of <https://bdlaws.minlaw.gov.bd/act-48/chapter-details-164.html>; the live page timed out. **Compare with the live page before approving.** |
 
 The Contract Act, 1872 is not included yet: it is long and only a few
@@ -15,10 +15,12 @@ sections bear on tenancies, so someone with legal training should choose them.
 
 ## Rules for adding a source
 
+- Neve shows everything in English, so add sources in English: the official
+  English text where there is one, otherwise a published English translation.
 - Copy the text from the official publisher (the Laws of Bangladesh website,
-  run by the Legislative and Parliamentary Affairs Division). Don't paraphrase,
-  translate, summarize or "fix" the text, and don't write it from memory or
-  with an AI model.
+  run by the Legislative and Parliamentary Affairs Division), or from the
+  translation's publisher. Don't paraphrase, translate, summarize or "fix" the
+  text, and don't write it from memory or with an AI model.
 - Record where and when you copied it in `provenance`. Set `textOrigin` to
   `unofficial_copy` or `unofficial_translation` if it didn't come from the
   official publisher; the review history then says so.
@@ -48,9 +50,16 @@ fails if a rule cites a section that isn't in this folder.
 
 ## Known limitations
 
-- The Premises Rent Control Act text is Bangla. English questions reach it
-  through a glossary of statutory terms and the section topic tags, so they
-  can get broader, less precise matches than Bangla questions.
+- The Premises Rent Control Act file is an unofficial English translation.
+  The Bangla text is the enacted law and prevails where the two differ. Known
+  differences:
+  - Section 1(2): the translation says sections 23 to 27 come into force at
+    once; the official text deems them in force from 2 January 1991.
+  - Section 18(1): clauses (c) and (d) run together on one line, as on the
+    source page. The wording is left as published.
+- Questions in Bangla reach the English texts through a glossary of statutory
+  terms and the section topic tags, so they can get broader, less precise
+  matches than English questions.
 - Section 1(2) gives the Act area-by-area and retrospective commencement. The
   file does not record which areas it is in force in; check the gazette
   notifications for the property's area.

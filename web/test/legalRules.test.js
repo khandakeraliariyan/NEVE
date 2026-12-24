@@ -74,8 +74,8 @@ test("advance: more than one month's rent recorded may conflict, with the excess
     assert.match(result.summary, /3 months' rent/);
     assert.match(result.explanation, /10\(b\)/);
     assert.match(result.explanation, /23\(c\)/);
-    assert.match(result.explanation, /৳50,000/);
-    assert.ok(result.values.some((v) => v.label === "Advance recorded" && v.value === "৳75,000"));
+    assert.match(result.explanation, /BDT 50,000/);
+    assert.ok(result.values.some((v) => v.label === "Advance recorded" && v.value === "BDT 75,000"));
 });
 
 test("advance: one month, or none, passes", () => {

@@ -12,6 +12,7 @@ const {
     fetchNearbyElements,
     findNearbyPlaces,
     MAP_DATA_UNAVAILABLE,
+    englishPlaceName,
     isNearbyCacheFresh,
     normalizeNeighborhoodPlace,
 } = await import("../src/server/services/neighborhood.service.js");
@@ -41,9 +42,27 @@ test("legacy nearby cache categories are normalized", () => {
         {
             category: "education",
             distanceMeters: 1350,
+            name: "School",
             distanceKm: 1.35,
         }
     );
+});
+
+test("place names are shown in English", () => {
+    // OpenStreetMap's English name wins over the local one.
+    assert.equal(englishPlaceName({ name: "পূবালী ব্যাংক লিমিটেড", "name:en": "Pubali Bank Limited" }, "bank", "banking"), "Pubali Bank Limited");
+    assert.equal(englishPlaceName({ name: "Square Hospital" }, "hospital", "healthcare"), "Square Hospital");
+    assert.equal(englishPlaceName({ name: "মৌচাক বাস স্টপ", brand: "BRTC" }, "bus_stop", "transport"), "BRTC");
+    // A place named only in Bangla is called by its kind.
+    assert.equal(englishPlaceName({ name: "এইচএসবিসি" }, "atm", "banking"), "ATM");
+    assert.equal(englishPlaceName({ name: "মৌচাক বাস স্টপ" }, "bus_stop", "transport"), "Bus stop");
+    assert.equal(englishPlaceName({}, null, "food"), "Restaurant");
+    assert.equal(englishPlaceName({ name: "১২" }, "fast_food", "food"), "Fast food");
+    assert.equal(englishPlaceName({ name: "Café Mélange" }, "cafe", "food"), "Café Mélange");
+    // Places cached with a Bangla name are renamed when they are read.
+    assert.equal(normalizeNeighborhoodPlace({ name: "ব্যাংক এশিয়া", category: "banking", subcategory: "bank", distanceMeters: 300 }).name, "Bank");
+    assert.equal(normalizeNeighborhoodPlace({ name: "Bank Asia", category: "banking", subcategory: "bank", distanceMeters: 300 }).name, "Bank Asia");
+    assert.equal(normalizeNeighborhoodPlace({ name: "Unnamed place", category: "groceries", subcategory: "convenience", distanceMeters: 300 }).name, "Convenience store");
 });
 
 test("nearby-place cache must match its center and requested radius", () => {

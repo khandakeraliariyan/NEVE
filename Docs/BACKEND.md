@@ -168,8 +168,8 @@ same result, and they work without an AI key.
 
 | Rule | Law | Looks at |
 |---|---|---|
-| `advance_limit` | Premises Rent Control Act 1991, s.10(খ), s.23(গ) | `advanceRentBdt` and advance amounts in clauses, against `monthlyRentBdt` |
-| `premium_salami` | PRCA s.10(ক), s.23(খ) | Salami, premium or key money in clauses; a security deposit on top of rent |
+| `advance_limit` | Premises Rent Control Act 1991, s.10(b), s.23(c) | `advanceRentBdt` and advance amounts in clauses, against `monthlyRentBdt` |
+| `premium_salami` | PRCA s.10(a), s.23(b) | Salami, premium or key money in clauses; a security deposit on top of rent |
 | `rent_receipts` | PRCA s.13 | Rent payments without a receipt; a clause refusing receipts |
 | `rent_increase` | PRCA s.7, s.15, s.16(2) | Clauses that let the rent rise, and whether at one party's discretion |
 | `eviction_protection` | PRCA s.18 | Clauses that let the landlord end the tenancy at will |

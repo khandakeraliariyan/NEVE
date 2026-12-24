@@ -76,13 +76,13 @@ export default function NewAgreementForm({ onCreated, onCancel }) {
                 <Field label="End date">
                     <input type="date" className="field" value={form.endAt} onChange={set("endAt")} />
                 </Field>
-                <Field label="Monthly rent (৳)">
+                <Field label="Monthly rent (BDT)">
                     <input type="number" min="0" className="field" value={form.monthlyRentBdt} onChange={set("monthlyRentBdt")} />
                 </Field>
-                <Field label="Deposit (৳)">
+                <Field label="Deposit (BDT)">
                     <input type="number" min="0" className="field" value={form.depositBdt} onChange={set("depositBdt")} />
                 </Field>
-                <Field label="Advance rent (৳)">
+                <Field label="Advance rent (BDT)">
                     <input type="number" min="0" className="field" value={form.advanceRentBdt} onChange={set("advanceRentBdt")} />
                 </Field>
             </div>

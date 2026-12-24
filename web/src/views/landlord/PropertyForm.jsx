@@ -424,19 +424,19 @@ export default function PropertyForm() {
                         <>
                             <h2 className="text-xl">Rent & terms</h2>
                             <div className="grid gap-4 md:grid-cols-2">
-                                <Field label="Monthly rent (৳) *" error={errors["pricing.monthlyRent"]}>
+                                <Field label="Monthly rent (BDT) *" error={errors["pricing.monthlyRent"]}>
                                     <input type="number" min="1" className="field" value={form.monthlyRent} onChange={set("monthlyRent")} />
                                 </Field>
-                                <Field label="Security deposit (৳)">
+                                <Field label="Security deposit (BDT)">
                                     <input type="number" min="0" className="field" value={form.securityDeposit} onChange={set("securityDeposit")} />
                                 </Field>
-                                <Field label="Advance rent (৳)">
+                                <Field label="Advance rent (BDT)">
                                     <input type="number" min="0" className="field" value={form.advanceRent} onChange={set("advanceRent")} />
                                 </Field>
-                                <Field label="Monthly service charge (৳)">
+                                <Field label="Monthly service charge (BDT)">
                                     <input type="number" min="0" className="field" value={form.monthlyServiceCharge} onChange={set("monthlyServiceCharge")} />
                                 </Field>
-                                <Field label="Monthly maintenance charge (৳)" hint="Only if charged separately from the service charge.">
+                                <Field label="Monthly maintenance charge (BDT)" hint="Only if charged separately from the service charge.">
                                     <input type="number" min="0" className="field" value={form.monthlyMaintenanceCharge} onChange={set("monthlyMaintenanceCharge")} />
                                 </Field>
                                 <Field label="Available from">

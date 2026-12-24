@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { CircleMarker, MapContainer, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import EnglishBaseMap from "./EnglishBaseMap";
 import { DHAKA } from "../lib/geo";
 
 function ClickHandler({ onPick }) {
@@ -30,11 +31,8 @@ export default function PinPicker({ value, onChange, className = "h-72", focusKe
     const position = value ? [value.latitude, value.longitude] : null;
     return (
         <div className={`overflow-hidden rounded-2xl border border-line ${className}`}>
-            <MapContainer center={position ?? DHAKA} zoom={position ? 15 : 12} scrollWheelZoom={false} className="h-full w-full">
-                <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
+            <MapContainer center={position ?? DHAKA} zoom={position ? 15 : 12} maxZoom={19} scrollWheelZoom={false} className="h-full w-full">
+                <EnglishBaseMap />
                 <ClickHandler onPick={onChange} />
                 <FlyToPin position={position} focusKey={focusKey} zoom={focusZoom} />
                 {position && <CircleMarker center={position} radius={10} pathOptions={{ color: "#fff", weight: 2, fillColor: "#222222", fillOpacity: 1 }} />}

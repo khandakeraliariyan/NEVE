@@ -44,6 +44,53 @@ export function getPropertyCoordinates(property) {
     return null;
 }
 
+// Place names are shown in English: OpenStreetMap's English name, else a
+// name already written in Latin letters, else what kind of place it is (many
+// places in Bangladesh are named only in Bangla).
+// Latin letters plus characters every script shares (digits 0-9, punctuation, spaces);
+// Bangla letters, digits and the taka sign fail.
+const LATIN_TEXT = /^[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]+$/u;
+const KIND_LABELS = {
+    atm: "ATM",
+    doctors: "Doctor",
+    platform: "Transit stop",
+    stop_position: "Transit stop",
+    subway_entrance: "Metro entrance",
+    halt: "Train stop",
+    fitness_centre: "Gym",
+    convenience: "Convenience store",
+};
+const CATEGORY_LABELS = {
+    healthcare: "Health centre",
+    education: "School",
+    groceries: "Grocery shop",
+    transport: "Transit stop",
+    banking: "Bank",
+    recreation: "Park",
+    food: "Restaurant",
+};
+
+const latinName = (value) => (typeof value === "string" && value.trim() && LATIN_TEXT.test(value.trim()) ? value.trim() : null);
+
+function placeKindLabel(subcategory, category) {
+    if (subcategory) {
+        const text = String(subcategory).replace(/_/g, " ");
+        return KIND_LABELS[subcategory] ?? text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    return CATEGORY_LABELS[category] ?? "Place";
+}
+
+export function englishPlaceName(tags = {}, subcategory = null, category = null) {
+    return (
+        latinName(tags["name:en"]) ??
+        latinName(tags.int_name) ??
+        latinName(tags.name) ??
+        latinName(tags["brand:en"]) ??
+        latinName(tags.brand) ??
+        placeKindLabel(subcategory, category)
+    );
+}
+
 export function normalizeNeighborhoodPlace(place) {
     const legacyCategories = {
         school: "education",
@@ -56,6 +103,9 @@ export function normalizeNeighborhoodPlace(place) {
     return {
         ...place,
         category,
+        // Places cached before names were chosen in English may hold a Bangla name, or the
+        // old stand-in "Unnamed place": both give way to the kind of place.
+        name: (place.name !== "Unnamed place" && latinName(place.name)) || placeKindLabel(place.subcategory, category),
         distanceKm: Number.isFinite(place.distanceKm)
             ? place.distanceKm
             : Number.isFinite(place.distanceMeters)
@@ -206,18 +256,20 @@ function mapOverpassElements(elements, latitude, longitude, radius) {
 
             seen.add(osmId);
 
+            const subcategory =
+                tags.amenity ||
+                tags.shop ||
+                tags.highway ||
+                tags.public_transport ||
+                tags.railway ||
+                tags.leisure ||
+                null;
+
             return {
                 osmId,
-                name: tags.name || tags.brand || "Unnamed place",
+                name: englishPlaceName(tags, subcategory, category),
                 category,
-                subcategory:
-                    tags.amenity ||
-                    tags.shop ||
-                    tags.highway ||
-                    tags.public_transport ||
-                    tags.railway ||
-                    tags.leisure ||
-                    null,
+                subcategory,
                 latitude: coordinates.latitude,
                 longitude: coordinates.longitude,
                 distanceMeters,
@@ -236,6 +288,7 @@ function mapOverpassElements(elements, latitude, longitude, radius) {
 
 function filterPlaces(places, radius, category) {
     return places
+        .map(normalizeNeighborhoodPlace)
         .filter(
             (place) =>
                 place.distanceMeters <= radius &&

@@ -190,7 +190,7 @@ When a signed-in user loads a protected resource, the frontend gets a Firebase I
 | Area | Technologies |
 |---|---|
 | Web application | Next.js 16 (App Router), React 19, Tailwind CSS 4; Plus Jakarta Sans headings, Inter text and Noto Sans Bengali for Bangla |
-| Maps | Leaflet and React Leaflet |
+| Maps | Leaflet and React Leaflet, over an OpenFreeMap base map drawn with MapLibre GL so place names show in English |
 | Authentication | Firebase Authentication in the browser; Firebase Admin in the API; scrypt-hashed passwords and signed JWT cookies for admins |
 | API | Next.js 16 route handlers (`web/src/app/api`) in the same app, with the server code in `web/src/server` |
 | Data | MongoDB and Mongoose 9 |
@@ -237,7 +237,7 @@ NEVE/
     ├── e2e/                   Selenium browser smoke tests
     ├── scripts/               create-admin, backup, restore-backup, importLegalSources, seed scripts, removeLegalReviewers
     ├── eval/                  AI evaluation runner, datasets, and baseline
-    ├── legal-corpus/          official Bangladesh tenancy law text, ready to import for legal review
+    ├── legal-corpus/          Bangladesh tenancy law in English, ready to import for legal review
     ├── assets/fonts/          fonts for PDF reports
     └── secrets/               Firebase service-account file (gitignored)
 ```
@@ -615,7 +615,7 @@ AI features run on Claude and are optional. When `ANTHROPIC_API_KEY` is missing,
 - **Agreement analysis:** text extraction from uploaded agreements (OCR for scans, in English and Bangla), plus clause, obligation, and contract-risk extraction.
 - **Contract risk findings:** each finding shows the original clause wording, why it was flagged, and a decision trace (method, passages, legal sources, limits, human review).
 - **Legal rule checks (no AI):** `web/src/server/services/legalRules.service.js` checks an agreement's amounts, clauses and payments against six rules from the Premises Rent Control Act, 1991 (sections 7, 10, 13, 15, 16, 18 and 23) and section 106 of the Transfer of Property Act, 1882. It reads English and Bangla clauses, including Bangla digits, and handles negation ("no salami will be charged"). Each result cites the approved section, so the same records always give the same result. The checks feed ComplianceOS, ContractMind, Risk Sentinel and Legal Copilot.
-- **Legal Copilot:** answers questions in English using the stored legal sources, with citations. Retrieval handles English and Bangla, including English questions about Bangla statutes, through a glossary of statutory terms. `web/legal-corpus/` holds the official text of the Premises Rent Control Act, 1991 and Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
+- **Legal Copilot:** answers questions in English using the stored legal sources, with citations. Retrieval handles questions in English and Bangla: Bangla questions reach the English texts through a glossary of statutory terms. `web/legal-corpus/` holds a published English translation of the Premises Rent Control Act, 1991 (unofficial: the Bangla text is the enacted law) and the official English text of Chapter V of the Transfer of Property Act, 1882, ready to import for legal review.
 - **Evidence graph and Risk Sentinel:** maintenance requests, condition records and the listing are compared with the agreement and payments. Conflicts show every value with its source; participants can mark a flag resolved or not an issue with a reason. `/risk-sentinel` lists open items across agreements.
 - **Recommendation ranking:** AI ranking of a renter's shortlist, alongside the explainable rule-based match scores.
 - **Oversight:** AI usage and cost are recorded (`AIUsageEvent`). Admins review reported Copilot answers and AI evaluation results.
@@ -827,7 +827,7 @@ NEVE is a feature-rich MVP/prototype with broad frontend and backend workflows. 
 | Document | Contents |
 |---|---|
 | [App README](web/README.md) | Setup and reference for the Next.js app |
-| [Legal corpus](web/legal-corpus/README.md) | The official legal texts and how to add more |
+| [Legal corpus](web/legal-corpus/README.md) | The legal texts, where they come from, and how to add more |
 | [Manual test plan](Docs/TESTING.md) | Step-by-step test of every feature for each role |
 | [Frontend guide](Docs/FRONTEND.md) | Pages, routing, sign-in, components and how pages call the API |
 | [Backend guide](Docs/BACKEND.md) | API structure, request flow, roles and access, data model, AI calls, jobs and scripts |

@@ -43,7 +43,7 @@ export default function UtilitiesFeesEditor({ utilities, fees, onUtilitiesChange
                                     type="number"
                                     min="0"
                                     className="field"
-                                    placeholder={row.billing === "estimated" ? "Typical ৳ / month" : "৳ / month"}
+                                    placeholder={row.billing === "estimated" ? "Typical BDT / month" : "BDT / month"}
                                     value={row.monthlyAmount}
                                     onChange={(e) => updateUtility(index, { monthlyAmount: e.target.value })}
                                 />
@@ -75,7 +75,7 @@ export default function UtilitiesFeesEditor({ utilities, fees, onUtilitiesChange
                     {fees.map((row, index) => (
                         <div key={index} className="grid gap-2 rounded-xl border border-line p-3 md:grid-cols-[1.4fr_1fr_1fr_auto]">
                             <input className="field" placeholder="Fee name" maxLength={80} value={row.name} onChange={(e) => updateFee(index, { name: e.target.value })} />
-                            <input type="number" min="0" className="field" placeholder="৳" value={row.amount} onChange={(e) => updateFee(index, { amount: e.target.value })} />
+                            <input type="number" min="0" className="field" placeholder="BDT" value={row.amount} onChange={(e) => updateFee(index, { amount: e.target.value })} />
                             <div className="space-y-1">
                                 <select
                                     className="field"

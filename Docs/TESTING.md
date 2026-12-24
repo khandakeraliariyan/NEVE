@@ -56,13 +56,13 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **1.3** Apply filters (city, budget, bedrooms), then **Apply filters**.
       **Expect:** the results narrow. Impossible filters show "No homes match these filters".
 - [ ] **1.4** Use the map and **Search within 5 km of map center**.
-      **Expect:** only nearby listings are shown.
+      **Expect:** only nearby listings are shown. Place and street names on the map are in English.
 - [ ] **1.5** Open a listing.
       **Expect:** photos, rent, costs, amenities and the landlord card.
 - [ ] **1.6** On the listing, open **True cost**.
       **Expect:** monthly cost, move-in cash and lease cost, with a "Not a quote" note.
 - [ ] **1.7** On the listing, open **Neighborhood**.
-      **Expect:** nearby places and travel times. If OpenStreetMap is down, a clear "unavailable, try again" message appears and nothing crashes.
+      **Expect:** nearby places and travel times, with place names in English (a place named only in Bangla shows its kind, such as "Bank"). If OpenStreetMap is down, a clear "unavailable, try again" message appears and nothing crashes.
 - [ ] **1.8** Go back and add two listings to **Compare**, then open **Compare**.
       **Expect:** a side-by-side comparison.
 - [ ] **1.9** Click the landlord's name on a listing.
@@ -324,11 +324,11 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 ### 5.2 Legal Copilot and Legal library
 
 - [ ] **5.2.1** **Legal library**: browse the approved sources and search for "deposit" (English) and "ভাড়া" (Bangla).
-      **Expect:** matching sections. Only approved sources are shown.
+      **Expect:** matching sections, in English for both searches. Only approved sources are shown.
 - [ ] **5.2.2** **Legal Copilot** → **New conversation** (general). Ask "How much advance rent can a landlord take?"
       **Expect:** an answer with citations to approved sections. Clicking a citation shows the section text and "approved [date]".
 - [ ] **5.2.3** New conversation linked to the agreement. Ask about the deposit clause in Bangla.
-      **Expect:** the answer is in Bangla and cites both the agreement and the law.
+      **Expect:** the answer is in English and cites both the agreement and the law.
 - [ ] **5.2.4** Report one answer as wrong.
       **Expect:** "A Neve admin sees your question and this answer, but not your agreement". The report reaches AI oversight (4.6.1).
 - [ ] **5.2.5** On any workspace page, open the floating **Legal Copilot** button.
@@ -336,10 +336,10 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 - [ ] **5.2.6** Export a conversation.
       **Expect:** a file downloads.
 - [ ] **5.2.7** On the agreement from 5.5.5, open **Legal checks** → **Ask Legal Copilot**.
-      **Expect:** Legal Copilot opens with "Is my agreement legal under the rent law?" in the box, not yet sent, and the agreement starters first ("Is my agreement legal under the rent law?", "আমার চুক্তি কি ভাড়া আইন মেনে চলে?"). Send it.
-      **Expect:** the answer names the advance and salami checks as possibly conflicting with sections 10(খ) and 10(ক), cites those sections and the clauses, and doesn't call anything "illegal".
+      **Expect:** Legal Copilot opens with "Is my agreement legal under the rent law?" in the box, not yet sent, and the agreement starters first ("Is my agreement legal under the rent law?", "Who is responsible for repairs under my agreement?", "What does 'security deposit' mean in my agreement?"). Send it.
+      **Expect:** the answer names the advance and salami checks as possibly conflicting with sections 10(b) and 10(a), cites those sections and the clauses, and doesn't call anything "illegal".
 - [ ] **5.2.8** Ask the same question in Bangla.
-      **Expect:** the answer is in Bangla and uses the same checks.
+      **Expect:** the answer is in English and uses the same checks.
 - [ ] **5.2.9** Without `ANTHROPIC_API_KEY` set, ask "Is my agreement legal?" in a conversation linked to that agreement.
       **Expect:** an answer badged **From Neve's legal rule checks (AI unavailable)** that lists the checks by result, cites their sections and clauses, and suggests follow-up questions. A question that isn't about legality ("Who pays for repairs?") still gets keyword matches only.
 - [ ] **5.2.10** On a check that may conflict, open **Details** → **Ask Legal Copilot about this**.
@@ -380,7 +380,7 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 - [ ] **5.5.4** **ComplianceOS → Obligations**.
       **Expect:** due and overdue items across agreements.
 - [ ] **5.5.5** On an agreement with 3 months' rent as advance, a clause asking for salami and a rent payment without a receipt, open the **Legal checks** tab.
-      **Expect:** "Advance rent of one month at most" and "No salami, premium or extra deposit" show **May conflict with the law**, citing sections 10(খ) and 10(ক) of the Premises Rent Control Act; "A signed receipt for every rent payment" shows **Needs review**. Each check opens to the values used, the clauses, and the approved section text.
+      **Expect:** "Advance rent of one month at most" and "No salami, premium or extra deposit" show **May conflict with the law**, citing sections 10(b) and 10(a) of the Premises Rent Control Act; "A signed receipt for every rent payment" shows **Needs review**. Each check opens to the values used, the clauses, and the approved section text.
 - [ ] **5.5.6** **Payments** tab: on the rent payment marked **No receipt**, **Attach receipt**.
       **Expect:** the receipt opens from the row, the Legal checks tab count drops by one, and the agreement's Activity shows the receipt being added.
 - [ ] **5.5.7** **ComplianceOS → Legal checks**.
@@ -428,7 +428,7 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 - [ ] **5.10.2** Filter by Open, Awaiting review, and Resolved & dismissed.
       **Expect:** counts match.
 - [ ] **5.10.3** With an agreement asking for 3 months' rent as advance, open **Risk Sentinel**.
-      **Expect:** "May conflict with the law" items come first in their priority, with the **Legal rule** and **Rent law · s.10(খ)** badges and a "Why it's ranked here" line; each links to the agreement's Legal checks tab. A legal_conflict finding from an earlier risk check isn't listed twice.
+      **Expect:** "May conflict with the law" items come first in their priority, with the **Legal rule** and **Rent law · s.10(b)** badges and a "Why it's ranked here" line; each links to the agreement's Legal checks tab. A legal_conflict finding from an earlier risk check isn't listed twice.
 - [ ] **5.10.4** Mark that legal item **Not an issue** with a reason (for example "The Rent Controller approved the advance"), then change the advance to one month's rent on the agreement.
       **Expect:** the item moves to Resolved & dismissed with the reason, and the agreement's Activity shows legal_check_dismissed. After the change the item no longer appears at all.
 

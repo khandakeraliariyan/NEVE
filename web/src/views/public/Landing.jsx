@@ -269,7 +269,7 @@ export default function Landing() {
                             </select>
                         </label>
                         <label className={searchLabel}>
-                            Max monthly rent (৳)
+                            Max monthly rent (BDT)
                             <input
                                 type="number"
                                 min="0"

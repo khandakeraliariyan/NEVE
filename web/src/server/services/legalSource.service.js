@@ -230,28 +230,29 @@ export function inferTopics(query) {
 
 // "Landlord" and "tenant" are left out on purpose: they appear in almost
 // every section, so expanding them only adds noise.
-// English and Bangla words for the same legal idea, taken from the tenancy
-// statutes' own vocabulary (the Premises Rent Control Act's definitions and
-// section headings, and Transfer of Property Act Chapter V). An English
-// question also searches for the Bangla terms and the reverse, so a question
-// in one language can reach a source written in the other. `cues` are
-// English word starts; `en` are English words added for Bangla questions.
+// Words for the same legal idea, taken from the tenancy statutes' own
+// vocabulary (the Premises Rent Control Act's definitions and section
+// headings, and Transfer of Property Act Chapter V). `cues` are English word
+// starts in a question; `syn` are the statutes' own English words added for
+// those questions ("cut off" -> "discontinues", "time limit" -> "limitation").
+// `en` are English words added for questions asked in Bangla, and `bn`
+// Bangla terms, so Bangla-language sources can still be searched.
 const GLOSSARY = [
     { cues: ["advance"], en: ["advance"], bn: ["অগ্রীম", "অগ্রিম"] },
     { cues: ["deposit", "security"], en: ["deposit"], bn: ["জামানত"] },
     { cues: ["premium", "salami"], en: ["premium"], bn: ["প্রিমিয়াম", "সালামী"] },
     { cues: ["receipt"], en: ["receipt"], bn: ["রশিদ"] },
-    { cues: ["evict", "eject", "recover possession"], en: ["ejectment", "possession"], bn: ["উচ্ছেদ", "দখল"] },
+    { cues: ["evict", "eject", "recover possession"], en: ["ejectment", "possession"], bn: ["উচ্ছেদ", "দখল"], syn: ["ejectment", "possession"] },
     { cues: ["possession", "vacant", "hand over"], en: ["possession"], bn: ["দখল", "খালি"] },
     { cues: ["repair", "fix", "mainten"], en: ["repairs", "repair"], bn: ["মেরামত"] },
-    { cues: ["standard"], en: [], bn: ["মানসম্মত"] },
+    { cues: ["standard"], en: ["standard"], bn: ["মানসম্মত"] },
     { cues: ["increas", "raise", "hike"], en: ["increase"], bn: ["বৃদ্ধি"] },
-    { cues: ["extra", "excess", "overcharg", "more than", "above the standard"], en: ["excess"], bn: ["অতিরিক্ত", "অধিক", "মানসম্মত"] },
+    { cues: ["extra", "excess", "overcharg", "more than", "above the standard"], en: ["excess"], bn: ["অতিরিক্ত", "অধিক", "মানসম্মত"], syn: ["excess"] },
     { cues: ["electric"], en: [], bn: ["বিদ্যুত", "বিদ্যুৎ"] },
-    { cues: ["supply", "facilit", "amenit", "easement", "cut off"], en: [], bn: ["সরবরাহ", "সুবিধা", "সুখাধিকার"] },
+    { cues: ["supply", "facilit", "amenit", "easement", "cut off"], en: ["supply", "service", "easement"], bn: ["সরবরাহ", "সুবিধা", "সুখাধিকার"], syn: ["service", "discontinues", "easement"] },
     { cues: ["refund", "repay"], en: ["refund"], bn: ["ফেরত"] },
     { cues: ["furniture"], en: [], bn: ["আসবাবপত্র"] },
-    { cues: ["penalt", "fine", "offence", "punish"], en: [], bn: ["দণ্ড", "অর্থদণ্ড", "দণ্ডনীয়"] },
+    { cues: ["penalt", "fine", "offence", "punish"], en: ["penalty", "fine"], bn: ["দণ্ড", "অর্থদণ্ড", "দণ্ডনীয়"], syn: ["penalty", "fine"] },
     { cues: ["notice", "quit"], en: ["notice"], bn: ["নোটিশ"] },
     { cues: ["sublet", "sub-let", "under-let"], en: ["under-letting", "sublet"], bn: ["উপ-ভাড়া"] },
     { cues: ["controller"], en: [], bn: ["নিয়ন্ত্রক"] },
@@ -264,21 +265,23 @@ const GLOSSARY = [
     { cues: ["develop", "construct", "rebuild", "long term", "long-term"], en: [], bn: ["উন্নয়ন", "নির্মাণ", "দীর্ঘ"] },
     { cues: ["buy", "purchas"], en: [], bn: ["ক্রয়"] },
     { cues: ["get back", "money back", "reclaim", "recover"], en: ["refund"], bn: ["ফেরত"] },
-    { cues: ["attach", "seiz", "warrant"], en: [], bn: ["ক্রোক", "পরোয়ানা"] },
+    { cues: ["attach", "seiz", "warrant"], en: ["distress", "warrant"], bn: ["ক্রোক", "পরোয়ানা"], syn: ["distress"] },
     { cues: ["refus", "won't accept", "not accept", "doesn't accept", "does not accept"], en: [], bn: ["জমা", "গ্রহণ"] },
     { cues: ["money order", "money-order", "post"], en: [], bn: ["মনি-অর্ডার", "ডাক"] },
     // Cues are matched against stemmed words: "address" becomes "addres".
-    { cues: ["wrong", "addres"], en: [], bn: ["নাম", "ঠিকানা", "ভুল"] },
-    { cues: ["complain", "file a case"], en: [], bn: ["অভিযোগ", "দায়ের"] },
-    { cues: ["time limit", "deadline", "limitation", "how long do i have"], en: ["limitation"], bn: ["তামাদি"] },
+    { cues: ["wrong", "addres"], en: ["incorrect", "address"], bn: ["নাম", "ঠিকানা", "ভুল"], syn: ["incorrect"] },
+    { cues: ["complain", "file a case"], en: ["complaint"], bn: ["অভিযোগ", "দায়ের"], syn: ["complaint"] },
+    { cues: ["time limit", "deadline", "limitation", "how long do i have"], en: ["limitation"], bn: ["তামাদি"], syn: ["limitation"] },
     { cues: ["appeal", "review", "challenge"], en: ["appeal"], bn: ["আপীল", "পুনর্বিবেচনা"] },
     { cues: ["certified copy", "copy of the order"], en: [], bn: ["সত্যায়িত", "নকল"] },
     { cues: ["exempt", "rajuk", "government house", "government-owned", "owned by the government"], en: ["exemption"], bn: ["অব্যাহতি", "রাজধানী", "সরকার"] },
     { cues: ["make rules", "rule-making", "rules under"], en: [], bn: ["বিধি", "প্রণয়ন"] },
     { cues: ["repeal", "ordinance"], en: [], bn: ["রহিত", "রহিতকরণ", "অধ্যাদেশ"] },
-    // English words for the same idea in the English statute.
+    // Ideas only the Transfer of Property Act and the English text use.
     { cues: ["sell", "sold", "sale", "new owner", "buyer"], en: [], bn: [], syn: ["transfer", "transferee"] },
     { cues: ["agricultur", "farm"], en: ["agricultural"], bn: [] },
+    { cues: ["stay on", "stays on", "staying on", "hold over", "holding over", "after the lease ends", "remain in possession"], en: [], bn: [], syn: ["holding", "remains", "determination"] },
+    { cues: ["refix", "re-fix", "fixed again"], en: ["refixed"], bn: ["পুনঃ", "পুনঃনির্ধারণ"], syn: ["refixed"] },
 ].map((group) => ({
     cues: group.cues,
     en: group.en.flatMap(tokenize),

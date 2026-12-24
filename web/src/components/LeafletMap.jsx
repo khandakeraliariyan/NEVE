@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, Polyline, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
+import { CircleMarker, MapContainer, Polyline, Popup, useMap, useMapEvents } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
+import EnglishBaseMap from "./EnglishBaseMap";
 import { DHAKA } from "../lib/geo";
 
 function FitBounds({ points }) {
@@ -32,11 +33,8 @@ export default function MapView({ markers = [], lines = [], center, zoom = 13, c
     const points = markers.map((m) => m.position);
     return (
         <div className={`overflow-hidden rounded-2xl border border-line ${className}`}>
-            <MapContainer center={center ?? points[0] ?? DHAKA} zoom={zoom} scrollWheelZoom={false} className="h-full w-full">
-                <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
+            <MapContainer center={center ?? points[0] ?? DHAKA} zoom={zoom} maxZoom={19} scrollWheelZoom={false} className="h-full w-full">
+                <EnglishBaseMap />
                 {fit && <FitBounds points={points} />}
                 {onMove && <MoveListener onMove={onMove} />}
                 {lines.map((line) => (

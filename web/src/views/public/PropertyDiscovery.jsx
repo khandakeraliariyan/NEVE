@@ -245,7 +245,7 @@ export default function PropertyDiscovery() {
                                 <input className="field" placeholder="Area" value={draft.area} onChange={(e) => setDraft({ ...draft, area: e.target.value })} />
                             </div>
                             <div>
-                                <p className="mb-2 font-semibold">Monthly rent (৳)</p>
+                                <p className="mb-2 font-semibold">Monthly rent (BDT)</p>
                                 <div className="grid grid-cols-2 gap-2">
                                     <input type="number" min="0" className="field" placeholder="Min" value={draft.minRent} onChange={(e) => setDraft({ ...draft, minRent: e.target.value })} />
                                     <input type="number" min="0" className="field" placeholder="Max" value={draft.maxRent} onChange={(e) => setDraft({ ...draft, maxRent: e.target.value })} />

@@ -96,7 +96,7 @@ const affirmed = (text, pattern) =>
     sentencesOf(text).filter((sentence) => [...sentence.matchAll(globalOf(pattern))].some((m) => !negatedAt(sentence, m.index, m[0].length)));
 const firstMatch = (text, pattern) => (nfc(text).match(pattern)?.[0] ?? "").trim();
 
-const taka = (value) => `৳${Number(value).toLocaleString("en-US")}`;
+const taka = (value) => `BDT ${Number(value).toLocaleString("en-US")}`;
 const months = (value) => {
     const rounded = Math.round(value * 10) / 10;
     return `${rounded} month${rounded === 1 ? "" : "s"}`;

@@ -243,7 +243,7 @@ export function ruleFindings(agreement) {
                 type: "contradiction",
                 severity: "high",
                 title: "Rent clauses mention different amounts",
-                explanation: `The rent clauses mention ${[...rentAmounts.keys()].map((n) => `৳${n.toLocaleString("en-US")}`).join(", ")}. Check whether these are different charges or a contradiction.`,
+                explanation: `The rent clauses mention ${[...rentAmounts.keys()].map((n) => `BDT ${n.toLocaleString("en-US")}`).join(", ")}. Check whether these are different charges or a contradiction.`,
                 suggestedAction: "Make sure one clause states the monthly rent, and that other amounts are clearly labelled.",
                 clauseIds: ids,
             })
@@ -256,7 +256,7 @@ export function ruleFindings(agreement) {
                 type: "contradiction",
                 severity: "high",
                 title: "Recorded rent differs from the clauses",
-                explanation: `The agreement record says ৳${Number(agreement.monthlyRentBdt).toLocaleString("en-US")} a month, but no rent clause mentions that amount.`,
+                explanation: `The agreement record says BDT ${Number(agreement.monthlyRentBdt).toLocaleString("en-US")} a month, but no rent clause mentions that amount.`,
                 suggestedAction: "Check which amount is right and correct the record or the clause.",
                 clauseIds: rentClauses.map((c) => c._id),
             })
@@ -278,7 +278,7 @@ export function ruleFindings(agreement) {
                 type: "contradiction",
                 severity: "high",
                 title: `The document and the record disagree on the ${name}`,
-                explanation: `The document appears to say ৳${Number(extracted).toLocaleString("en-US")}, but ৳${Number(recorded).toLocaleString("en-US")} is recorded.${facts[fact]?.sourceText ? ` Document wording: "${facts[fact].sourceText.slice(0, 300)}"` : ""}`,
+                explanation: `The document appears to say BDT ${Number(extracted).toLocaleString("en-US")}, but BDT ${Number(recorded).toLocaleString("en-US")} is recorded.${facts[fact]?.sourceText ? ` Document wording: "${facts[fact].sourceText.slice(0, 300)}"` : ""}`,
                 suggestedAction: "Check the document and correct whichever value is wrong.",
             })
         );

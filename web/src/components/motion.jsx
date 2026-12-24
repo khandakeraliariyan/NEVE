@@ -4,7 +4,7 @@ import { Children, useEffect, useRef, useState } from "react";
 
 const EASE = (t) => 1 - Math.pow(1 - t, 3);
 
-// Counts up from 0 to the numeric part of `value` when scrolled into view ("120+", "98%", "৳4,500" all work).
+// Counts up from 0 to the numeric part of `value` when scrolled into view ("120+", "98%", "BDT 4,500" all work).
 // Non-numeric values (e.g. "—") render as-is.
 export function Counter({ value, duration = 1400, className = "" }) {
     if (typeof value !== "string" && typeof value !== "number") return value ?? null;

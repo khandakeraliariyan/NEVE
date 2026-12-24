@@ -273,7 +273,7 @@ export default function PropertyComparison() {
                                         {...diff}
                                         title="Rent per sq ft"
                                         hint="Monthly rent ÷ floor area"
-                                        cells={rentPerSqft.map((v) => (v === null ? "—" : `৳${v}`))}
+                                        cells={rentPerSqft.map((v) => (v === null ? "—" : `BDT ${v}`))}
                                         values={rentPerSqft}
                                         best={bestIndex(rentPerSqft)}
                                         bestLabel="Best value"

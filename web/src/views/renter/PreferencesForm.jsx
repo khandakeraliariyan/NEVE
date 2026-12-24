@@ -102,10 +102,10 @@ export default function PreferencesForm({ initial, onSave, onCancel }) {
                 <Field label="Areas" hint="Comma separated">
                     <input className="field" value={form.areas} onChange={(e) => setForm({ ...form, areas: e.target.value })} />
                 </Field>
-                <Field label="Minimum rent (৳)">
+                <Field label="Minimum rent (BDT)">
                     <input type="number" min="0" className="field" value={form.minRent} onChange={(e) => setForm({ ...form, minRent: e.target.value })} />
                 </Field>
-                <Field label="Maximum rent (৳)">
+                <Field label="Maximum rent (BDT)">
                     <input type="number" min="0" className="field" value={form.maxRent} onChange={(e) => setForm({ ...form, maxRent: e.target.value })} />
                 </Field>
             </div>

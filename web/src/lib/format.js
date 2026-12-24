@@ -3,7 +3,7 @@ const bdt = new Intl.NumberFormat("en-BD", { maximumFractionDigits: 0 });
 // Null means "unknown": never render it as zero.
 export function money(value, { unknown = "Unknown" } = {}) {
     if (value === null || value === undefined || Number.isNaN(Number(value))) return unknown;
-    return `৳${bdt.format(Number(value))}`;
+    return `BDT ${bdt.format(Number(value))}`;
 }
 
 export function date(value, options = { day: "numeric", month: "short", year: "numeric" }) {

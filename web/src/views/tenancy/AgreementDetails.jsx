@@ -297,7 +297,7 @@ function Payments({ agreement, canEdit, action }) {
                                 ))}
                             </select>
                         </Field>
-                        <Field label="Amount (৳) *">
+                        <Field label="Amount (BDT) *">
                             <input type="number" min="0.01" step="0.01" required className="field" value={form.amountBdt} onChange={set("amountBdt")} />
                         </Field>
                         <Field label="Paid on *">

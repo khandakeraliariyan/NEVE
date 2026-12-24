@@ -7,7 +7,7 @@ import Property from "@/server/models/Property";
 const FALLBACK = { title: "Property details" };
 
 function rent(amount) {
-    return Number.isFinite(amount) ? `৳${amount.toLocaleString("en-US")}` : null;
+    return Number.isFinite(amount) ? `BDT ${amount.toLocaleString("en-US")}` : null;
 }
 
 function plural(n, word) {

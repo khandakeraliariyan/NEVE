@@ -24,6 +24,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1158.0",
     "@aws-sdk/s3-request-presigner": "^3.1158.0",
+    "@maplibre/maplibre-gl-leaflet": "^0.1.4",
     "@napi-rs/canvas": "^1.0.13",
     "@tesseract.js-data/ben": "^1.0.0",
     "@tesseract.js-data/eng": "^1.0.0",
@@ -32,6 +33,7 @@
     "firebase-admin": "^14.5.1",
     "jsonwebtoken": "^9.0.3",
     "leaflet": "^1.9.4",
+    "maplibre-gl": "^6.23.1",
     "mongoose": "^9.11.4",
     "next": "^16.4.5",
     "nodemailer": "^10.6.7",

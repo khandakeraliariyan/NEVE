@@ -72,8 +72,8 @@ export function CaseIssues({ caseData, canEdit, onChanged }) {
                         if (ok) setForm({ title: "", description: "", amountBdt: "" });
                     }}
                 >
-                    <input className="field" required maxLength={150} placeholder="Issue, e.g. ৳10,000 deducted for wall paint" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
-                    <input className="field" type="number" min="0" placeholder="Amount (৳)" value={form.amountBdt} onChange={(e) => setForm({ ...form, amountBdt: e.target.value })} />
+                    <input className="field" required maxLength={150} placeholder="Issue, e.g. BDT 10,000 deducted for wall paint" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} />
+                    <input className="field" type="number" min="0" placeholder="Amount (BDT)" value={form.amountBdt} onChange={(e) => setForm({ ...form, amountBdt: e.target.value })} />
                     <textarea className="field min-h-14 md:col-span-2" maxLength={2000} placeholder="Details (optional)" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
                     <div>
                         <Button type="submit" variant="secondary" disabled={action.busy || !form.title.trim()}>

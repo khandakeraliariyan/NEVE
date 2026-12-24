@@ -105,6 +105,7 @@ Import the repository as one Vercel project with **Root Directory** `web`; `verc
 - Admin sessions use an httpOnly cookie that the API sets at sign-in, so the session token is never available to page scripts. `src/lib/adminSession.js` remembers only when the session expires. Admin requests are sent with credentials and an `X-Neve-Admin: 1` header, which the API requires as CSRF protection. Signing out calls the API to clear the cookie.
 - Pages and API share one origin, so the admin cookie is first-party and there is no CORS.
 - Leaflet map components need a browser environment.
+- The base map is OpenFreeMap's vector style (free, no API key), drawn by MapLibre GL as a Leaflet layer in `src/components/EnglishBaseMap.jsx`. `src/lib/mapStyle.js` points every label at the English name, or the name in Latin letters, so no Bangla shows. The bundler serves MapLibre's worker file from the installed package. Without WebGL, or when OpenFreeMap can't be reached, the map falls back to OpenStreetMap's image tiles, whose labels are in the local language.
 - API authorization is authoritative; page route checks are not a security boundary.
 
 ## Security
