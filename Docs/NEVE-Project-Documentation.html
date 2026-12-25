@@ -28,13 +28,13 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 .meta{border-top:.6pt solid #d5dfda;padding-top:8pt;display:grid;grid-template-columns:32mm 1fr;row-gap:4pt;font-size:8.8pt;margin:0}.meta dt{color:#5b6964}.meta dd{margin:0}
 @media screen{body{max-width:190mm;margin:10mm auto;padding:0 10mm}.ch{margin-top:18mm}}
 </style></head><body>
-<div class="cover"><div class="hero"><div class="brand">NEVE</div><div class="sub">Project Documentation</div><p>An evidence-based legal intelligence platform for renting in Bangladesh: agreement risk checks, legal rule checks, cited answers from tenancy law, connected tenancy records, AI governance and rental discovery, in one Next.js application.</p></div>
-<dl class="meta"><dt>Covers</dt><dd>Product, architecture, frontend, backend, data, AI, security, configuration, operations, deployment and testing</dd><dt>Codebase state</dt><dd>Branch <code>fix/bug-fixes-dec-2026</code>, based on commit <code>52468aa</code></dd><dt>Date</dt><dd>25 December 2026</dd><dt>Companion guides</dt><dd><code>README.md</code>, <code>Docs/FRONTEND.md</code>, <code>Docs/BACKEND.md</code>, <code>Docs/TESTING.md</code></dd></dl></div>
+<div class="cover"><div class="hero"><div class="brand">NEVE</div><div class="sub">Project Documentation</div><p>ContractMind for tenancy agreements in Bangladesh. NEVE finds the unfair clause, checks the fix against the rent law, and gets both parties to approve it, with an amendment ready to sign.</p></div>
+<dl class="meta"><dt>Covers</dt><dd>Product, architecture, frontend, backend, data, AI, security, configuration, operations, deployment and testing</dd><dt>Codebase state</dt><dd>Branch <code>main</code>, commit <code>2f60e9f</code></dd><dt>Date</dt><dd>25 December 2026</dd><dt>Companion guides</dt><dd><code>README.md</code>, <code>Docs/FRONTEND.md</code>, <code>Docs/BACKEND.md</code>, <code>Docs/TESTING.md</code>, <code>Docs/CONTRACTMIND-DEMO.md</code></dd></dl></div>
 <nav class="ch toc"><h1>Contents</h1><p class="t1"><a href="#s1"><span>1</span>Introduction</a></p>
-<p class="t2"><a href="#s1-1">Purpose of this document</a></p><p class="t2"><a href="#s1-2">What NEVE is</a></p><p class="t2"><a href="#s1-3">The problem it addresses</a></p><p class="t2"><a href="#s1-4">Design principle: clarity over opinion</a></p><p class="t2"><a href="#s1-5">The five JusticeSphere challenges</a></p><p class="t1"><a href="#s2"><span>2</span>Users and roles</a></p>
+<p class="t2"><a href="#s1-1">Purpose of this document</a></p><p class="t2"><a href="#s1-2">What NEVE is</a></p><p class="t2"><a href="#s1-3">The problem it addresses</a></p><p class="t2"><a href="#s1-4">Design principle: clarity over opinion</a></p><p class="t2"><a href="#s1-5">The ContractMind challenge</a></p><p class="t1"><a href="#s2"><span>2</span>Users and roles</a></p>
 <p class="t1"><a href="#s3"><span>3</span>Feature guide</a></p>
-<p class="t2"><a href="#s3-1">Rental discovery and comparison</a></p><p class="t2"><a href="#s3-2">Costs and neighbourhoods</a></p><p class="t2"><a href="#s3-3">Renter workflows</a></p><p class="t2"><a href="#s3-4">Landlord workspace</a></p><p class="t2"><a href="#s3-5">Tenancy management</a></p><p class="t2"><a href="#s3-6">Administration</a></p><p class="t2"><a href="#s3-7">End-to-end workflow</a></p><p class="t1"><a href="#s4"><span>4</span>Legal intelligence in depth</a></p>
-<p class="t2"><a href="#s4-1">ContractMind</a></p><p class="t2"><a href="#s4-2">ComplianceOS</a></p><p class="t2"><a href="#s4-3">Legal Copilot</a></p><p class="t2"><a href="#s4-4">Legal sources and the review workflow</a></p><p class="t2"><a href="#s4-5">Evidence graph and contradiction detection</a></p><p class="t2"><a href="#s4-6">Risk Sentinel</a></p><p class="t2"><a href="#s4-7">GovernanceIQ</a></p><p class="t2"><a href="#s4-8">Recommendations and matching</a></p><p class="t1"><a href="#s5"><span>5</span>System architecture</a></p>
+<p class="t2"><a href="#s3-1">Rental discovery and comparison</a></p><p class="t2"><a href="#s3-2">Costs and neighbourhoods</a></p><p class="t2"><a href="#s3-3">Renter workflows</a></p><p class="t2"><a href="#s3-4">Landlord workspace</a></p><p class="t2"><a href="#s3-5">Tenancy management</a></p><p class="t2"><a href="#s3-6">Administration</a></p><p class="t2"><a href="#s3-7">End-to-end workflow</a></p><p class="t1"><a href="#s4"><span>4</span>ContractMind in depth</a></p>
+<p class="t2"><a href="#s4-1">Finding the issues</a></p><p class="t2"><a href="#s4-2">The legal rule checks</a></p><p class="t2"><a href="#s4-3">Revisions, approval and amendments</a></p><p class="t2"><a href="#s4-4">Legal Copilot</a></p><p class="t2"><a href="#s4-5">Legal sources and the review workflow</a></p><p class="t2"><a href="#s4-6">Evidence graph and contradiction detection</a></p><p class="t2"><a href="#s4-7">Open issues</a></p><p class="t2"><a href="#s4-8">AI governance</a></p><p class="t2"><a href="#s4-9">Recommendations and matching</a></p><p class="t1"><a href="#s5"><span>5</span>System architecture</a></p>
 <p class="t1"><a href="#s6"><span>6</span>Frontend</a></p>
 <p class="t1"><a href="#s7"><span>7</span>Backend and API</a></p>
 <p class="t1"><a href="#s8"><span>8</span>Data model</a></p>
@@ -54,7 +54,8 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <p>This document describes the whole NEVE project in one place. It explains what the product does and for whom, how the application is built, how to configure, run and deploy it, and how its quality is checked. It is written for developers joining the project, reviewers and evaluators of the platform, and operators who will deploy and run it.</p>
 <p>Sections 1 to 4 describe the product. Sections 5 to 10 describe the technical design. Sections 11 to 17 cover setup, operations and quality. The appendix defines the terms the platform uses.</p>
 <h2 id="s1-2">1.2 What NEVE is</h2>
-<p>NEVE is an <strong>evidence-based legal intelligence platform for renting in Bangladesh</strong>. It checks tenancy agreements against the rent law and for risky terms, answers questions from Bangladesh's rental law with citations, connects the records of a tenancy, and flags what is disputed or missing. It also includes rental discovery, with listings, itemized costs and neighbourhood information, which is how many people first arrive.</p>
+<p>NEVE is <strong>ContractMind for tenancy agreements in Bangladesh</strong>. It finds unfair, unclear and missing terms, checks them against the rent law with the section cited, and helps the renter and landlord agree fairer wording. New wording is checked by the same rules before anyone agrees, and it replaces a clause only after both parties approve it. The changes download as an amendment to sign.</p>
+<p>Other features support that work: questions answered from approved law, the records of the tenancy, and rental listings, where a renter and landlord first connect.</p>
 <p>Technically, NEVE is a single Next.js 16 application in the <code>web/</code> folder. The same app renders the pages and serves a REST API under <code>/api/v1</code>. Data is stored in MongoDB, renters and landlords sign in with Firebase, private files live in Cloudflare R2, and AI features run on Claude through the Anthropic API.</p>
 <p>NEVE works in English only. Pages, answers, reports, place names and prices (such as "BDT 25,000") are in English, and documents or Copilot questions in Bangla are refused with a message asking for English.</p>
 <h2 id="s1-3">1.3 The problem it addresses</h2>
@@ -64,36 +65,37 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <p>The platform shows what is <strong>documented, disputed, uncertain or missing</strong> rather than reducing a consequential decision to a single unexplained verdict. This principle shows up throughout the code:</p>
 <ul>
 <li><strong>Every finding links to its source.</strong> A risk finding quotes the clause, a legal check names the section and the values it used, a conflict shows each value with where it came from, and a Copilot answer cites the law section.</li>
-<li><strong>People make the decisions.</strong> AI proposals count only once a participant accepts them, and flags are resolved or dismissed by a person with a recorded reason.</li>
+<li><strong>People make the decisions.</strong> AI proposals count only once a participant accepts them, a clause changes only when both parties agree, and flags are resolved or dismissed by a person with a recorded reason.</li>
+<li><strong>AI never marks its own work.</strong> AI can draft wording, but fixed rules check it, so the same contract always gets the same legal result.</li>
 <li><strong>Differences are questions, not accusations.</strong> Legal checks say "may conflict", never "illegal". A gap between the listing price and the agreement is shown as something to check, since the listing may have changed since signing.</li>
 <li><strong>AI is optional.</strong> Without an API key, AI features say "not configured" and everything else keeps working, including the legal rule checks and a keyword-only fallback for legal search.</li>
 </ul>
-<h2 id="s1-5">1.5 The five JusticeSphere challenges</h2>
-<p>NEVE is built for the five JusticeSphere AI challenges. Each challenge is one feature of the same platform, working on the same tenancy records.</p>
-<table><colgroup><col style="width:17%"><col style="width:24%"><col style="width:59%"></colgroup><thead><tr><th>Challenge</th><th>Where</th><th>What it does</th></tr></thead><tbody>
-<tr><td>ContractMind</td><td>An agreement's Clauses and Risk check pages</td><td>Extracts clauses and obligations from agreements in English, with OCR for scans. Flags ambiguous, missing, one-sided and contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and carries a decision trace.</td></tr>
-<tr><td>ComplianceOS</td><td><code>/compliance</code> and an agreement's Legal checks tab</td><td>Checks every agreement against six rules from the Premises Rent Control Act, 1991 and the Transfer of Property Act, 1882, without AI. Also tracks obligations, deadlines and receipts for rent payments.</td></tr>
-<tr><td>Legal Copilot</td><td><code>/copilot</code> and a panel on workspace pages</td><td>Answers tenancy questions in English, only from legal sources that NEVE admins have reviewed and approved. Citations are validated, so it cannot cite a section it was not given.</td></tr>
-<tr><td>GovernanceIQ</td><td><code>/admin/governance</code></td><td>Checks 14 controls over NEVE's own AI, legal sources and data, with evidence, alerts and a PDF report.</td></tr>
-<tr><td>Risk Sentinel</td><td><code>/risk-sentinel</code></td><td>One ranked list of what needs attention across a person's tenancies. Each item says why it is ranked there, links to its source, and can be resolved or dismissed with a recorded reason.</td></tr>
+<h2 id="s1-5">1.5 The ContractMind challenge</h2>
+<p>NEVE is entered in the Justicesphere AI <strong>ContractMind</strong> challenge, whose demonstration line is contract, issues, proposed revisions, approval. The product follows the same four steps, and a step tracker on the agreement, Risk check and Clauses pages shows where a contract stands.</p>
+<table><colgroup><col style="width:21%"><col style="width:23%"><col style="width:56%"></colgroup><thead><tr><th>Step</th><th>Where</th><th>What happens</th></tr></thead><tbody>
+<tr><td>1. Contract</td><td>The agreement page</td><td>Upload an agreement in English, as a file or a scan. AI extracts clauses and obligations, each quoting its source, and a person confirms them.</td></tr>
+<tr><td>2. Issues</td><td>Risk check and Legal checks</td><td>Ambiguous, missing, one-sided and contradictory terms are flagged, along with terms that may conflict with the rent law. Legal findings come from fixed rules and cite the section.</td></tr>
+<tr><td>3. Proposed revisions</td><td>Clauses</td><td>AI or either party proposes wording. It is shown as a redline and checked by the fixed rules before anyone agrees.</td></tr>
+<tr><td>4. Approval</td><td>Clauses</td><td>Wording replaces a clause only after both parties agree. Earlier versions are kept, and the changes download as an amendment to sign.</td></tr>
 </tbody></table>
-<p>Under all five, the <strong>evidence graph</strong> and <strong>contradiction detection</strong> connect the records of a tenancy and show every conflicting value with its source.</p>
+<h3>Supporting features</h3>
+<p>These serve the contract review and are not separate products. Some keep an earlier name in the code: <strong>Legal checks</strong> across contracts (ComplianceOS), <strong>Open issues</strong> (Risk Sentinel), <strong>AI governance</strong> for admins (GovernanceIQ), <strong>Legal Copilot</strong>, which answers questions from approved law with citations, and the <strong>evidence graph</strong>, which connects tenancy records and shows conflicting values with their sources.</p>
 </section>
 <section class="ch" id="s2"><h1><span class="n">2</span> Users and roles</h1>
 <p class="lead">NEVE has three roles. Each has its own workspace and its own way of signing in.</p>
 <table><colgroup><col style="width:16%"><col style="width:28%"><col style="width:56%"></colgroup><thead><tr><th>Role</th><th>Signs in with</th><th>Main activities</th></tr></thead><tbody>
 <tr><td>Renter</td><td>Firebase: email and password, or Google</td><td>Discover and compare properties, save homes and searches, get recommendations, send inquiries, request viewings, write reviews, and manage tenancy records, agreements and disputes.</td></tr>
 <tr><td>Landlord</td><td>Firebase: email and password, or Google</td><td>Create and manage listings and media, answer inquiries and viewing requests, respond to claims and warnings, and take part in tenancy workflows.</td></tr>
-<tr><td>Administrator</td><td>Separate admin portal with a password; no self sign-up</td><td>Moderation, identity verification, users and staff, security, platform settings, audit records, legal-source review, AI oversight, AI usage, AI evaluation and GovernanceIQ.</td></tr>
+<tr><td>Administrator</td><td>Separate admin portal with a password; no self sign-up</td><td>Moderation, identity verification, users and staff, security, platform settings, audit records, legal-source review, AI oversight, AI usage, AI evaluation and AI governance.</td></tr>
 </tbody></table>
 <p>After their first Firebase sign-in, a new user chooses renter or landlord on the <strong>Complete your profile</strong> page. Admins are created from the command line or invited by another admin, and they set their password through a one-time setup link.</p>
 <div class="note">The frontend uses roles only to shape navigation. The API is the authority: every request reloads the user's current role from the database and also checks access to the specific record involved.</div>
 <h3>Workspace navigation</h3>
-<p>Navigation is built per role in <code>web/src/nav.js</code>. Renters and landlords see a <strong>Legal intelligence</strong> group right after the dashboard, with Risk Sentinel, Legal Copilot and the Legal library. Next comes <strong>Tenancy</strong>, with agreements and evidence, ComplianceOS, and invitations. Discovery or portfolio pages, communications and account pages follow. Admins see Trust and safety, People and content, and <strong>System governance</strong>, which starts with GovernanceIQ. After sign-in, renters land on <code>/renter</code>, landlords on <code>/dashboard</code> and admins on <code>/admin</code>.</p>
+<p>Navigation is built per role in <code>web/src/nav.js</code>. Renters and landlords see a <strong>ContractMind</strong> group right after the dashboard, with Contracts, Open issues, Legal checks and invitations. Next comes <strong>Legal help</strong>, with the Legal library and Legal Copilot. Discovery or portfolio pages, communications and account pages follow. Admins see Trust and safety, People and content, and <strong>System governance</strong>, which starts with AI governance. After sign-in, renters land on <code>/renter</code>, landlords on <code>/dashboard</code> and admins on <code>/admin</code>.</p>
 </section>
 <section class="ch" id="s3"><h1><span class="n">3</span> Feature guide</h1>
-<p class="lead">This section describes what each part of the product lets people do. Section 4 goes deeper into the legal intelligence features.</p>
-<h2 id="s3-1">3.1 Rental discovery and comparison</h2>
+<p class="lead">This section describes what each part of the product lets people do. Section 4 goes deeper into ContractMind and the features that support it.</p>
+<div class="note"><strong>Try it without an account.</strong> The home page has a clause checker. A visitor picks an example or pastes a clause, sees which rules flag it and the law cited, and can view fairer wording for each example. It runs the legal rules of section 4.2 in the browser, so the text is not sent or saved.</div><h2 id="s3-1">3.1 Rental discovery and comparison</h2>
 <ul>
 <li><strong>Search and browse</strong> listings by city, budget, bedrooms, property type and other filters, or search within 5 km of the map centre. Active filters show as chips that can be removed one at a time.</li>
 <li><strong>Listing details</strong> show photos in a full-screen viewer, floor plans, a location map, rent and costs, amenities, furnishing, the landlord card and reviews. Shared links carry the listing's title, description and preview image.</li>
@@ -130,22 +132,22 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <p>Renters and landlords share an agreement once one party invites the other. The agreement page has five tabs, and links to its own pages for the records behind it:</p>
 <table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Tab or page</th><th>Purpose</th></tr></thead><tbody>
 <tr><td>Overview tab</td><td>Key terms: dates, rent, deposit, advance and notice period.</td></tr>
-<tr><td>Legal checks tab</td><td>The ComplianceOS results for this agreement, with the values, clauses and approved law section behind each. The tab label counts the checks that need attention.</td></tr>
+<tr><td>Legal checks tab</td><td>The legal rule check results for this agreement, with the values, clauses and approved law section behind each. The tab label counts the checks that need attention.</td></tr>
 <tr><td>Obligations tab</td><td>Who must do what and by when, with overdue and due-soon items flagged by the calendar day in Bangladesh.</td></tr>
 <tr><td>Payments tab</td><td>Rent, deposit and advance payments. A receipt can be attached to each payment once, and is never replaced.</td></tr>
 <tr><td>Activity tab</td><td>The agreement's hash-chained history and its integrity check.</td></tr>
 <tr><td>Documents</td><td>A private vault for the agreement file and other documents, with deletion requests that respect retention rules.</td></tr>
-<tr><td>Clauses</td><td>Clauses and obligations extracted by AI or entered by hand, each accepted or rejected by a participant. Annotations, legal links and clause rewrite suggestions sit alongside.</td></tr>
-<tr><td>Risk check</td><td>The ContractMind findings, with severity, quoted wording, basis and decision trace.</td></tr>
+<tr><td>Clauses</td><td>Clauses and obligations extracted by AI or entered by hand, each accepted or rejected by a participant. Proposed wording, redlines, approval, version history and the amendment download are here too (section 4.3).</td></tr>
+<tr><td>Risk check</td><td>The findings, with severity, quoted wording, basis and decision trace.</td></tr>
 <tr><td>Evidence graph</td><td>The evidence graph, link suggestions, flag review, and a downloadable PDF evidence report.</td></tr>
 <tr><td>Condition</td><td>Move-in and move-out condition reports with photos, and a side-by-side comparison.</td></tr>
 <tr><td>Maintenance</td><td>Repair requests with status, assignee and updates. Either party can dispute an update.</td></tr>
 <tr><td>Cases</td><td>Dispute cases that gather related records. Statements stay private to their author until shared.</td></tr>
 </tbody></table>
-<p>Outside the agreement, <strong>ComplianceOS</strong> lists legal checks, obligations and deadlines across agreements, and <strong>Risk Sentinel</strong> collects open items across every agreement.</p>
+<p>Outside the agreement, <strong>Legal checks</strong> lists legal checks, obligations and deadlines across agreements, and <strong>Open issues</strong> collects open items across every agreement.</p>
 <h2 id="s3-6">3.6 Administration</h2>
 <table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Admin area</th><th>What admins do there</th></tr></thead><tbody>
-<tr><td>GovernanceIQ</td><td>Check 14 controls over the AI, legal sources and data for a chosen period, follow the alerts, and download the report as PDF.</td></tr>
+<tr><td>AI governance</td><td>Check 14 controls over the AI, legal sources and data for a chosen period, follow the alerts, and download the report as PDF.</td></tr>
 <tr><td>Platform health</td><td>Overview of users, listings, queues and service status, with what needs attention first.</td></tr>
 <tr><td>Users and appeals</td><td>Search users, suspend or restore accounts, invite staff, and decide account appeals.</td></tr>
 <tr><td>Verifications</td><td>Review identity and ownership verification requests. Viewing encrypted ID data is logged.</td></tr>
@@ -161,15 +163,16 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <ol start="1">
 <li><strong>Explore.</strong> A renter searches for properties, inspects listings, and compares likely costs and nearby amenities.</li>
 <li><strong>Make contact.</strong> The renter saves a home, sends an inquiry or requests a viewing, and the landlord responds.</li>
-<li><strong>Prepare the tenancy.</strong> One party creates an agreement and invites the other, then uploads the agreement document. AI extraction proposes clauses and obligations for people to check, the legal checks compare the terms with the rent law, and ContractMind flags risky wording.</li>
+<li><strong>Prepare the tenancy.</strong> One party creates an agreement and invites the other, then uploads the agreement document. AI extraction proposes clauses and obligations for people to check, the legal checks compare the terms with the rent law, and the risk check flags risky wording.</li>
+<li><strong>Agree the fix.</strong> Either party proposes fairer wording, both approve it, and they download the amendment to have reviewed and sign.</li>
 <li><strong>Keep records.</strong> During the tenancy the parties record payments and receipts, meter readings, condition reports, maintenance requests and messages.</li>
 <li><strong>Review a question.</strong> If a concern arises, Legal Copilot answers from approved law, the evidence graph shows what supports or contradicts each fact, and a dispute case gathers the records. The system never decides fault.</li>
 </ol>
 <p>This is an illustration, not a required sequence. The available actions depend on the user's role, the configuration and the records already present.</p>
 </section>
-<section class="ch" id="s4"><h1><span class="n">4</span> Legal intelligence in depth</h1>
-<p class="lead">How each core feature works, what it checks, and how it keeps people in control.</p>
-<h2 id="s4-1">4.1 ContractMind: the agreement risk check</h2>
+<section class="ch" id="s4"><h1><span class="n">4</span> ContractMind in depth</h1>
+<p class="lead">How the contract review works, what it checks, and how it keeps people in control. Sections 4.1 to 4.3 cover the core; the others cover the features that support it.</p>
+<h2 id="s4-1">4.1 Finding the issues: extraction and the risk check</h2>
 <h3>Extraction</h3>
 <p>An uploaded agreement is turned into text on the server. Text PDFs are read with pdf.js, and scans and photos go through Tesseract OCR in English. A document that is mostly in Bangla is refused with a request for an English version, and so is a scan read below 40% OCR confidence. Personal identifiers are masked, and Claude then extracts clauses, obligations and key facts such as rent, deposit, advance and dates. Each extracted clause is matched back against the document text, and each fact keeps the source text it was read from. Extracted clauses start as proposals that a participant accepts or rejects.</p>
 <h3>Risk findings</h3>
@@ -185,8 +188,8 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <tr><td>One-sided term</td><td>Wording such as "without notice", "sole discretion", "at any time", "forfeit" or "non-refundable", or a broad exclusion of responsibility.</td></tr>
 <tr><td>Contradiction</td><td>Rent clauses mention different amounts, the recorded rent appears in no rent clause, or a value read from the document differs from the recorded value.</td></tr>
 </tbody></table>
-<p>Severity is high, medium or low. Every finding carries the quoted clause, an explanation of why it matters, the rule basis that shows exactly what was checked, and any approved legal references. A <strong>decision trace</strong> records the method, the passages used, the legal sources, the limits of the check and the human review status. Participants can acknowledge, resolve or dismiss a finding. Clause rewrite suggestions propose fairer wording for a flagged clause, and an analysis report can be downloaded as PDF.</p>
-<h2 id="s4-2">4.2 ComplianceOS: the legal rule checks</h2>
+<p>Severity is high, medium or low. Every finding carries the quoted clause, an explanation of why it matters, the rule basis that shows exactly what was checked, and any approved legal references. A <strong>decision trace</strong> records the method, the passages used, the legal sources, the limits of the check and the human review status. Participants can acknowledge, resolve or dismiss a finding. From a finding, the parties can go to the clause and agree fairer wording (section 4.3). The analysis report downloads as a text file.</p>
+<h2 id="s4-2">4.2 The legal rule checks</h2>
 <p><code>legalRules.service.js</code> checks each agreement's amounts, clauses and payments against six rules. No AI is involved, so the same records always give the same result and the checks work without an API key.</p>
 <table><colgroup><col style="width:20%"><col style="width:32%"><col style="width:48%"></colgroup><thead><tr><th>Rule</th><th>Law</th><th>What it looks at</th></tr></thead><tbody>
 <tr><td>Advance rent</td><td>Rent Control Act, s.10(b), s.23(c)</td><td>An advance of more than one month's rent</td></tr>
@@ -197,8 +200,27 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <tr><td>Notice period</td><td>Transfer of Property Act, s.106</td><td>Whether a notice period is agreed; if not, 15 days applies</td></tr>
 </tbody></table>
 <p>Each check returns one of four results: <strong>may conflict</strong>, <strong>needs review</strong>, <strong>can't be checked</strong> or <strong>passes</strong>. It shows the values and clauses it used, a suggested action and the section text from the approved legal source. A section that no admin has approved yet is named without its text. Clauses are read in English, including lakh-style amounts such as "1,00,000", and negation such as "no salami will be charged" is recognised.</p>
-<p>The results also feed ContractMind, Risk Sentinel and Legal Copilot. Alongside them, ComplianceOS tracks obligations, recurring deadlines and receipts.</p>
-<h2 id="s4-3">4.3 Legal Copilot</h2>
+<p>The results also feed the risk check, Open issues and Legal Copilot, and check every proposed revision. Alongside them, the Legal checks page tracks obligations, recurring deadlines and receipts.</p>
+<h2 id="s4-3">4.3 Revisions, approval and amendments</h2>
+<p>This is how a finding becomes an agreed change. The logic, in <code>clauseRevision.service.js</code>, uses no AI. Only drafting a suggestion does.</p>
+<ol start="1">
+<li><strong>Propose.</strong> AI suggests balanced wording based on approved legal sources, or either party writes their own or edits a suggestion. Proposing counts as the author's agreement, and the other party is notified.</li>
+<li><strong>Compare.</strong> The proposal is shown as a redline: removed words struck through, added words underlined.</li>
+<li><strong>Check.</strong> The legal rules and contract checks run on the agreement with the new wording in place. The page shows what is resolved, what is unchanged and any new issue.</li>
+<li><strong>Approve and apply.</strong> Each party agrees or dismisses. Once both agree, either can apply the wording as a new version of the clause.</li>
+<li><strong>Sign.</strong> The amendment PDF lists the original and new wording, both approvals, the legal checks and signature lines.</li>
+</ol>
+<h3>Safeguards</h3>
+<table><colgroup><col style="width:40%"><col style="width:60%"></colgroup><thead><tr><th>Situation</th><th>What NEVE does</th></tr></thead><tbody>
+<tr><td>The clause changed after the proposal</td><td>The proposal is marked out of date and cannot be applied.</td></tr>
+<tr><td>Two people act at the same moment</td><td>One change is saved and the other person is asked to reload, so an approval is never overwritten or applied twice.</td></tr>
+<tr><td>AI wording has masked personal details</td><td>It is blocked until a party puts them back.</td></tr>
+<tr><td>The clause was extracted but not confirmed</td><td>It must be confirmed against the agreement first.</td></tr>
+<tr><td>Money already paid or recorded</td><td>A check can stay flagged after rewording. The page says that recorded amounts or other clauses are the cause.</td></tr>
+</tbody></table>
+<p>Each version keeps the earlier wording, the reason, both approvals and the legal checks before and after. The change also joins the agreement's hash-chained history.</p>
+<div class="note warn"><strong>The signed contract does not change by itself.</strong> Applying wording updates NEVE's record; the parties sign the amendment, ideally after a lawyer reviews it. A passed check is not legal advice.</div>
+<h2 id="s4-4">4.4 Legal Copilot</h2>
 <p>Legal Copilot is a chat assistant for tenancy questions in English. A question in Bangla is refused before anything is looked up or sent to the AI. A conversation can be linked to an agreement, in which case Copilot also sees that agreement's accepted clauses and legal check results.</p>
 <ol start="1">
 <li><strong>Retrieve.</strong> The question is matched against the sections of approved legal sources. A glossary adds the statutes' own terms to everyday words. For a linked agreement, up to four sections behind its flagged legal checks are added.</li>
@@ -214,7 +236,7 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <tr><td>Keyword</td><td>AI is unavailable, so the matching sections are listed for the user to read.</td></tr>
 </tbody></table>
 <p>Answers can also explain legal terms, suggest follow-up questions, and recommend seeing a professional. Users can export a conversation and report a poor answer, which goes to the admins' AI oversight queue. Admins can switch Copilot off per role in platform settings.</p>
-<h2 id="s4-4">4.4 Legal sources and the review workflow</h2>
+<h2 id="s4-5">4.5 Legal sources and the review workflow</h2>
 <p>Only reviewed text is ever used. The <code>web/legal-corpus/</code> folder holds two sources in English, ready to import:</p>
 <table><colgroup><col style="width:42%"><col style="width:58%"></colgroup><thead><tr><th>Source</th><th>Text</th></tr></thead><tbody>
 <tr><td>Premises Rent Control Act, 1991, Act No. 3 of 1991, all 36 sections</td><td>Unofficial English translation, as published by the South Asia Institute, Heidelberg University. The enacted Bangla text prevails, so the translation must be compared with it before approval.</td></tr>
@@ -223,10 +245,10 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <p>Sources move through a fixed set of states. The admin who created a source cannot approve it, so approval always needs a second admin. A unique index allows only one approved version per source.</p>
 <figure><svg viewBox="0 0 660 118" role="img" aria-label="Legal source lifecycle"><defs><marker id="m1" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1f5c46"/></marker></defs><rect class="b" x="40" y="22" width="84" height="32" rx="5"/><text class="t bt" x="82.0" y="42.0" font-size="11">draft</text><rect class="b" x="210" y="22" width="96" height="32" rx="5"/><text class="t bt" x="258.0" y="42.0" font-size="11">in_review</text><rect class="g" x="390" y="22" width="96" height="32" rx="5"/><text class="t gt" x="438.0" y="42.0" font-size="11">approved</text><rect class="b" x="560" y="22" width="84" height="32" rx="5"/><text class="t bt" x="602.0" y="42.0" font-size="11">retired</text><rect class="r" x="210" y="82" width="96" height="30" rx="5"/><text class="t rt" x="258.0" y="101.0" font-size="11">rejected</text><line class="a" x1="124" y1="31" x2="208" y2="31" marker-end="url(#m1)"/><line class="a" x1="210" y1="46" x2="126" y2="46" marker-end="url(#m1)"/><line class="a" x1="306" y1="38" x2="388" y2="38" marker-end="url(#m1)"/><line class="a" x1="486" y1="38" x2="558" y2="38" marker-end="url(#m1)"/><line class="a" x1="258" y1="54" x2="258" y2="80" marker-end="url(#m1)"/><text class="s" x="167" y="24" font-size="9">submit</text><text class="s" x="167" y="62" font-size="9">request changes</text><text class="s" x="347" y="31" font-size="9">approve</text><text class="s" x="522" y="31" font-size="9">retire</text><text class="s" x="278" y="71" font-size="9">reject</text></svg><figcaption>Figure 1. Legal source lifecycle. Approval requires a second admin.</figcaption></figure>
 <p>Approved sources feed Legal Copilot, the Legal library, the legal rule checks, legal links on clauses and the references on contract-risk findings. When a new version is approved, admins are notified, and Copilot answers or agreements that cite an older version are queued for an admin to check.</p>
-<h2 id="s4-5">4.5 Evidence graph and contradiction detection</h2>
+<h2 id="s4-6">4.6 Evidence graph and contradiction detection</h2>
 <p>The evidence graph treats each tenancy record as a node: clauses, obligations, payments, meter readings, maintenance requests, condition reports, documents, photos, messages and legal sections. Links between nodes say that one record <strong>supports</strong>, <strong>contradicts</strong> or relates to another. AI can suggest links, but a suggestion counts only after a participant accepts it. A link records a relationship and does not prove that the linked claim is true.</p>
 <p>The contradiction checks run over the stored records and raise flags such as these:</p>
-<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Flag</th><th>What is compared</th></tr></thead><tbody>
+<table><colgroup><col style="width:34%"><col style="width:66%"></colgroup><thead><tr><th>Flag</th><th>What is compared</th></tr></thead><tbody>
 <tr><td>Listing and agreement differ</td><td>The listing's advertised rent, deposit and advance against the agreement record and the values read from the agreement document.</td></tr>
 <tr><td>Extracted value mismatch</td><td>A value read from the agreement document against the value a participant recorded.</td></tr>
 <tr><td>Payment amount mismatch</td><td>Recorded deposit or advance payments against the agreed amount.</td></tr>
@@ -236,11 +258,11 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <tr><td>Missing records</td><td>Evidence the agreement implies should exist but has not been provided.</td></tr>
 </tbody></table>
 <p>Every conflict lists each value with its source. A participant can mark a flag resolved or not an issue, and must give a reason. Reviews keep their history, and a stable key lets a review survive when the analysis is recomputed. The evidence report collects all of this into a downloadable PDF.</p>
-<h2 id="s4-6">4.6 Risk Sentinel</h2>
-<p>Risk Sentinel gathers every open item across a person's agreements into one list, computed from stored records and the checks above. The legal checks run live, so an item disappears as soon as the records no longer raise it. Items fall into seven categories:</p>
-<table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Category</th><th>Contains</th></tr></thead><tbody>
+<h2 id="s4-7">4.7 Open issues</h2>
+<p>The Open issues page gathers every open item across a person's agreements into one list, computed from stored records and the checks above. The legal checks run live, so an item disappears as soon as the records no longer raise it. Items fall into seven categories:</p>
+<table><colgroup><col style="width:34%"><col style="width:66%"></colgroup><thead><tr><th>Category</th><th>Contains</th></tr></thead><tbody>
 <tr><td>May conflict with the law</td><td>Legal rule checks that may conflict or need review.</td></tr>
-<tr><td>Contract wording to check</td><td>Open ContractMind findings.</td></tr>
+<tr><td>Contract wording to check</td><td>Open findings from the risk check.</td></tr>
 <tr><td>May need legal review</td><td>High-severity findings that cite legal sources.</td></tr>
 <tr><td>Listing and agreement differ</td><td>Advertised amounts that differ from the agreement.</td></tr>
 <tr><td>Payment records differ</td><td>Payment conflicts and disputed payments.</td></tr>
@@ -248,15 +270,15 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <tr><td>Missing records or evidence</td><td>Records expected but not provided.</td></tr>
 </tbody></table>
 <p>Items are ordered by priority. Within a priority, terms that may conflict with the law come first, then other legal checks, contract findings, conflicts between records and missing records. Each item states why it is ranked there, such as money paid above a legal limit or housing security. A priority is a reading of what is at stake, not a legal conclusion. Items link back to their source and can be resolved or dismissed with a reason.</p>
-<h2 id="s4-7">4.7 GovernanceIQ</h2>
-<p>GovernanceIQ turns NEVE's own records into 14 controls that admins can check over 7, 30 or 90 days. Each control has a status of pass, attention, fail or unknown, evidence in plain words, and an action.</p>
+<h2 id="s4-8">4.8 AI governance</h2>
+<p>AI governance turns NEVE's own records into 14 controls that admins can check over 7, 30 or 90 days. Each control has a status of pass, attention, fail or unknown, evidence in plain words, and an action.</p>
 <table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Area</th><th>Controls</th></tr></thead><tbody>
 <tr><td>AI (5)</td><td>Evaluation tasks run in the last 30 days; no score dropped more than 2 points; people respond to AI findings and do not dismiss most of them; reported Copilot answers are reviewed; AI calls succeed.</td></tr>
 <tr><td>Legal sources (4)</td><td>Approved sources are in use; every approved version was approved by a second admin; none has waited more than 7 days for review; nothing cites a replaced version.</td></tr>
 <tr><td>Data (5)</td><td>The admin audit log's hash chain verifies; the sensitive-access log's chain verifies; the retention purge ran within 48 hours; a backup ran within 8 days; no high or critical security incident is open.</td></tr>
 </tbody></table>
 <p>Controls that fail or need attention become alerts, failures first. The report downloads as a PDF. A passing control shows that the records meet the check. It is not an external audit or a certification.</p>
-<h2 id="s4-8">4.8 Recommendations and matching</h2>
+<h2 id="s4-9">4.9 Recommendations and matching</h2>
 <p>Recommendations use explainable, rule-based scores, so a renter can see why a home matched. An optional AI ranking then reorders the shortlist with written reasons.</p>
 <table><colgroup><col style="width:30%"><col style="width:20%"><col style="width:30%"><col style="width:20%"></colgroup><thead><tr><th>Factor</th><th>Weight</th><th>Factor</th><th>Weight</th></tr></thead><tbody>
 <tr><td>Budget</td><td>30</td><td>Furnishing</td><td>8</td></tr>
@@ -270,7 +292,7 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <section class="ch" id="s5"><h1><span class="n">5</span> System architecture</h1>
 <h2 id="s5-1">5.1 Overview</h2>
 <p>NEVE is one Next.js application. The pages and the API share an origin, so there is no CORS and the admin session cookie is first-party. The browser never connects to MongoDB. Files go straight from the browser to object storage through short-lived signed URLs that the API issues.</p>
-<figure><svg viewBox="0 0 660 290" role="img" aria-label="Runtime architecture"><defs><marker id="m2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1f5c46"/></marker></defs><rect class="b" x="245" y="4" width="170" height="40" rx="5"/><text class="t bt" x="330.0" y="21.5" font-size="11">Browser</text><text class="s bt" x="330.0" y="34.5" font-size="9">React pages, Firebase Auth SDK</text><line class="a" x1="330" y1="44" x2="330" y2="66" marker-end="url(#m2)"/><rect class="o" x="135" y="68" width="390" height="132" rx="7"/><text class="t" x="330" y="86" font-size="11" fill="#1f5c46">Next.js app (web/)</text><rect class="w" x="150" y="96" width="165" height="92" rx="5"/><text class="t wt" x="232.5" y="126.5" font-size="11">Pages</text><text class="s wt" x="232.5" y="139.5" font-size="9">(public) (auth) (workspace)</text><text class="s wt" x="232.5" y="152.5" font-size="9">views/, components/</text><text class="s wt" x="232.5" y="165.5" font-size="9">lib/api.js client</text><rect class="w" x="345" y="96" width="165" height="92" rx="5"/><text class="t wt" x="427.5" y="120.0" font-size="11">API /api/v1</text><text class="s wt" x="427.5" y="133.0" font-size="9">45 route files, 302 endpoints</text><text class="s wt" x="427.5" y="146.0" font-size="9">middleware, controllers</text><text class="s wt" x="427.5" y="159.0" font-size="9">services, models, legal rules</text><text class="s wt" x="427.5" y="172.0" font-size="9">background jobs</text><rect class="b" x="6" y="240" width="103" height="42" rx="5"/><text class="t bt" x="57.5" y="258.5" font-size="11">MongoDB</text><text class="s bt" x="57.5" y="271.5" font-size="8.5">Mongoose 9</text><line class="a" x1="380" y1="200" x2="57" y2="238" marker-end="url(#m2)"/><rect class="b" x="115" y="240" width="103" height="42" rx="5"/><text class="t bt" x="166.5" y="258.5" font-size="11">Firebase</text><text class="s bt" x="166.5" y="271.5" font-size="8.5">Admin SDK</text><line class="a" x1="399" y1="200" x2="166" y2="238" marker-end="url(#m2)"/><rect class="b" x="224" y="240" width="103" height="42" rx="5"/><text class="t bt" x="275.5" y="258.5" font-size="11">Cloudflare R2</text><text class="s bt" x="275.5" y="271.5" font-size="8.5">files, backups</text><line class="a" x1="418" y1="200" x2="286" y2="238" marker-end="url(#m2)"/><rect class="b" x="333" y="240" width="103" height="42" rx="5"/><text class="t bt" x="384.5" y="258.5" font-size="11">Claude</text><text class="s bt" x="384.5" y="271.5" font-size="8.5">Anthropic API</text><line class="a" x1="437" y1="200" x2="384" y2="238" marker-end="url(#m2)"/><rect class="b" x="442" y="240" width="103" height="42" rx="5"/><text class="t bt" x="493.5" y="258.5" font-size="11">Email</text><text class="s bt" x="493.5" y="271.5" font-size="7.8">Resend, SendGrid, SMTP</text><line class="a" x1="456" y1="200" x2="493" y2="238" marker-end="url(#m2)"/><rect class="b" x="551" y="240" width="103" height="42" rx="5"/><text class="t bt" x="602.5" y="258.5" font-size="11">OpenStreetMap</text><text class="s bt" x="602.5" y="271.5" font-size="7.8">places, address, routes</text><line class="a" x1="475" y1="200" x2="602" y2="238" marker-end="url(#m2)"/><path d="M245 24C60 24 60 150 118 205S230 226 258 238" fill="none" stroke="#c8961e" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#m2y)"/><defs><marker id="m2y" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c8961e"/></marker></defs><text x="6" y="120" font-size="9" fill="#8a6410">direct upload</text><text x="6" y="132" font-size="9" fill="#8a6410">with signed URL</text></svg><figcaption>Figure 2. Runtime architecture. The API talks to the external services; the browser also signs in with Firebase, uploads files through signed URLs and loads map tiles.</figcaption></figure>
+<figure><svg viewBox="0 0 660 290" role="img" aria-label="Runtime architecture"><defs><marker id="m2" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1f5c46"/></marker></defs><rect class="b" x="245" y="4" width="170" height="40" rx="5"/><text class="t bt" x="330.0" y="21.5" font-size="11">Browser</text><text class="s bt" x="330.0" y="34.5" font-size="9">React pages, Firebase Auth SDK</text><line class="a" x1="330" y1="44" x2="330" y2="66" marker-end="url(#m2)"/><rect class="o" x="135" y="68" width="390" height="132" rx="7"/><text class="t" x="330" y="86" font-size="11" fill="#1f5c46">Next.js app (web/)</text><rect class="w" x="150" y="96" width="165" height="92" rx="5"/><text class="t wt" x="232.5" y="126.5" font-size="11">Pages</text><text class="s wt" x="232.5" y="139.5" font-size="9">(public) (auth) (workspace)</text><text class="s wt" x="232.5" y="152.5" font-size="9">views/, components/</text><text class="s wt" x="232.5" y="165.5" font-size="9">lib/api.js client</text><rect class="w" x="345" y="96" width="165" height="92" rx="5"/><text class="t wt" x="427.5" y="120.0" font-size="11">API /api/v1</text><text class="s wt" x="427.5" y="133.0" font-size="9">45 route files, 306 endpoints</text><text class="s wt" x="427.5" y="146.0" font-size="9">middleware, controllers</text><text class="s wt" x="427.5" y="159.0" font-size="9">services, models, legal rules</text><text class="s wt" x="427.5" y="172.0" font-size="9">background jobs</text><rect class="b" x="6" y="240" width="103" height="42" rx="5"/><text class="t bt" x="57.5" y="258.5" font-size="11">MongoDB</text><text class="s bt" x="57.5" y="271.5" font-size="8.5">Mongoose 9</text><line class="a" x1="380" y1="200" x2="57" y2="238" marker-end="url(#m2)"/><rect class="b" x="115" y="240" width="103" height="42" rx="5"/><text class="t bt" x="166.5" y="258.5" font-size="11">Firebase</text><text class="s bt" x="166.5" y="271.5" font-size="8.5">Admin SDK</text><line class="a" x1="399" y1="200" x2="166" y2="238" marker-end="url(#m2)"/><rect class="b" x="224" y="240" width="103" height="42" rx="5"/><text class="t bt" x="275.5" y="258.5" font-size="11">Cloudflare R2</text><text class="s bt" x="275.5" y="271.5" font-size="8.5">files, backups</text><line class="a" x1="418" y1="200" x2="286" y2="238" marker-end="url(#m2)"/><rect class="b" x="333" y="240" width="103" height="42" rx="5"/><text class="t bt" x="384.5" y="258.5" font-size="11">Claude</text><text class="s bt" x="384.5" y="271.5" font-size="8.5">Anthropic API</text><line class="a" x1="437" y1="200" x2="384" y2="238" marker-end="url(#m2)"/><rect class="b" x="442" y="240" width="103" height="42" rx="5"/><text class="t bt" x="493.5" y="258.5" font-size="11">Email</text><text class="s bt" x="493.5" y="271.5" font-size="7.8">Resend, SendGrid, SMTP</text><line class="a" x1="456" y1="200" x2="493" y2="238" marker-end="url(#m2)"/><rect class="b" x="551" y="240" width="103" height="42" rx="5"/><text class="t bt" x="602.5" y="258.5" font-size="11">OpenStreetMap</text><text class="s bt" x="602.5" y="271.5" font-size="7.8">places, address, routes</text><line class="a" x1="475" y1="200" x2="602" y2="238" marker-end="url(#m2)"/><path d="M245 24C60 24 60 150 118 205S230 226 258 238" fill="none" stroke="#c8961e" stroke-width="1.1" stroke-dasharray="4 3" marker-end="url(#m2y)"/><defs><marker id="m2y" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="#c8961e"/></marker></defs><text x="6" y="120" font-size="9" fill="#8a6410">direct upload</text><text x="6" y="132" font-size="9" fill="#8a6410">with signed URL</text></svg><figcaption>Figure 2. Runtime architecture. The API talks to the external services; the browser also signs in with Firebase, uploads files through signed URLs and loads map tiles.</figcaption></figure>
 <h2 id="s5-2">5.2 Technology stack</h2>
 <table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Area</th><th>Technologies</th></tr></thead><tbody>
 <tr><td>Web application</td><td>Next.js 16 with the App Router, React 19 and Tailwind CSS 4. Fonts are Plus Jakarta Sans and Inter.</td></tr>
@@ -316,9 +338,9 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <h2 id="s5-4">5.4 Codebase at a glance</h2>
 <table><colgroup><col style="width:30%"><col style="width:20%"><col style="width:30%"><col style="width:20%"></colgroup><thead><tr><th>Item</th><th>Count</th><th>Item</th><th>Count</th></tr></thead><tbody>
 <tr><td>API route files</td><td>45</td><td>Mongoose models</td><td>46</td></tr>
-<tr><td>API endpoints</td><td>302</td><td>Service files</td><td>81</td></tr>
-<tr><td>Controllers</td><td>72</td><td>Page view components</td><td>82</td></tr>
-<tr><td>Unit test files</td><td>97</td><td>Unit tests</td><td>614</td></tr>
+<tr><td>API endpoints</td><td>306</td><td>Service files</td><td>81</td></tr>
+<tr><td>Controllers</td><td>72</td><td>Page view components</td><td>85</td></tr>
+<tr><td>Unit test files</td><td>99</td><td>Unit tests</td><td>623</td></tr>
 </tbody></table>
 </section>
 <section class="ch" id="s6"><h1><span class="n">6</span> Frontend</h1>
@@ -458,7 +480,7 @@ export const PATCH = handler;  export const DELETE = handler;  export const HEAD
 </ol>
 <p>Private files are opened through <code>GET /uploads/:fileId/access-url</code>, which returns a link that expires after 5 minutes.</p>
 <h2 id="s7-8">7.8 API areas</h2>
-<p>There are 302 endpoints in 45 route files, all under <code>/api/v1</code>. Responses are JSON with a <code>success</code> flag. Errors include a <code>message</code> and sometimes a machine-readable <code>code</code> such as <code>SESSION_REVOKED</code>, <code>PERMISSION_DISABLED</code> or <code>CSRF_CHECK_FAILED</code>.</p>
+<p>There are 306 endpoints in 45 route files, all under <code>/api/v1</code>. Responses are JSON with a <code>success</code> flag. Errors include a <code>message</code> and sometimes a machine-readable <code>code</code> such as <code>SESSION_REVOKED</code>, <code>PERMISSION_DISABLED</code> or <code>CSRF_CHECK_FAILED</code>.</p>
 <table><colgroup><col style="width:28%"><col style="width:18%"><col style="width:54%"></colgroup><thead><tr><th>Area</th><th>Who</th><th>Covers</th></tr></thead><tbody>
 <tr><td><code>health</code>, <code>platform</code></td><td>Public</td><td>Health check, configuration status without secrets, announcement and privacy policy.</td></tr>
 <tr><td><code>auth</code>, <code>users</code></td><td>Signed in</td><td>Current user, admin login, logout and setup, profiles, photos, sessions, login history, appeals and public profiles.</td></tr>
@@ -470,9 +492,9 @@ export const PATCH = handler;  export const DELETE = handler;  export const HEAD
 <tr><td>Renter areas</td><td>Renter</td><td>Saved homes and searches, preferences, recommendations, matching and AI ranking.</td></tr>
 <tr><td><code>inquiries</code>, <code>viewings</code></td><td>Renter, landlord</td><td>Inquiry threads and the viewing lifecycle.</td></tr>
 <tr><td><code>landlord/dashboard</code></td><td>Landlord</td><td>Portfolio and performance.</td></tr>
-<tr><td><code>tenancy</code> (73 endpoints)</td><td>Renter, landlord</td><td>Agreements, invitations, clauses and extraction, obligations, payments and receipts, documents, condition, maintenance, evidence, integrity, reports, legal links, rewrites, risk analysis, compliance and legal checks, Risk Sentinel and cases.</td></tr>
+<tr><td><code>tenancy</code> (77 endpoints)</td><td>Renter, landlord</td><td>Agreements, invitations, clauses and extraction, obligations, payments and receipts, documents, condition, maintenance, evidence, integrity, reports, legal links, clause proposals, approval and amendments, risk analysis, compliance and legal checks, open issues and cases.</td></tr>
 <tr><td><code>copilot</code>, <code>legal-sources</code></td><td>Mixed</td><td>Copilot conversations, exports and reports. Approved sources and law search for the Legal library.</td></tr>
-<tr><td><code>admin/...</code></td><td>Admin</td><td>Settings, dashboard, users, verifications, moderation, privacy, security, system, audit logs, legal sources, AI oversight, evaluations and GovernanceIQ.</td></tr>
+<tr><td><code>admin/...</code></td><td>Admin</td><td>Settings, dashboard, users, verifications, moderation, privacy, security, system, audit logs, legal sources, AI oversight, evaluations and AI governance.</td></tr>
 <tr><td><code>cron/[task]</code></td><td>Scheduler</td><td>Runs background jobs on hosts without timers, when <code>CRON_SECRET</code> is set.</td></tr>
 </tbody></table>
 <h2 id="s7-9">7.9 Adding an endpoint</h2>
@@ -497,7 +519,7 @@ export const PATCH = handler;  export const DELETE = handler;  export const HEAD
 <h3>Key relationships</h3>
 <ul>
 <li>A <strong>User</strong> has one role. A landlord owns <strong>Properties</strong>, and a renter owns saved homes, searches, preferences, inquiries and viewing requests.</li>
-<li>A <strong>TenancyAgreement</strong> links one renter, one landlord and optionally a property. It holds clauses, obligations, payments, meter readings, extraction results, flag reviews and a hash-chained change history.</li>
+<li>A <strong>TenancyAgreement</strong> links one renter, one landlord and optionally a property. It holds clauses with their proposals and approved versions, obligations, payments, meter readings, extraction results, flag reviews and a hash-chained change history.</li>
 <li>Documents, condition reports, maintenance requests, cases, evidence links and the risk analysis all belong to an agreement.</li>
 <li><strong>UploadedFile</strong> records every file in R2 with its purpose, owner, size, type and SHA-256 hash.</li>
 <li><strong>LegalSource</strong> holds versions with sections and a review history. Only approved versions are used.</li>
@@ -523,7 +545,7 @@ export const PATCH = handler;  export const DELETE = handler;  export const HEAD
 <tr><td>Evidence link suggestions</td><td><code>evidenceLinkSuggestion</code></td><td>Medium</td></tr>
 <tr><td>Recommendation ranking</td><td><code>aiRanking</code></td><td>Medium</td></tr>
 </tbody></table>
-<p>The default model for every feature is set by <code>ANTHROPIC_MODEL</code>. Agreement and legal features can use a different model through <code>AGREEMENT_EXTRACTION_MODEL</code>, and ranking through <code>RECOMMENDATION_MODEL</code>. The legal rule checks and GovernanceIQ use no AI.</p>
+<p>The default model for every feature is set by <code>ANTHROPIC_MODEL</code>. Agreement and legal features can use a different model through <code>AGREEMENT_EXTRACTION_MODEL</code>, and ranking through <code>RECOMMENDATION_MODEL</code>. The legal rule checks, the approval of revisions and AI governance use no AI.</p>
 <h2 id="s9-2">9.2 How every AI call is made safe</h2>
 <p>All features call Claude through one client, <code>aiClient.service.js</code>, which applies the same safeguards:</p>
 <ol start="1">
@@ -684,7 +706,7 @@ NEXT_PUBLIC_FIREBASE_APP_ID=your-firebase-app-id</pre>
 <tr><td><code>npm run remove-legal-reviewers</code></td><td>One-off migration for databases created before the legal reviewer role was removed.</td></tr>
 <tr><td><code>npm run seed-listings</code></td><td>Add 20 realistic published listings with photos.</td></tr>
 <tr><td><code>npm run seed-demo-data</code></td><td>Give demo accounts profiles, listings, saved homes, inquiries, viewings and notifications.</td></tr>
-<tr><td><code>npm run seed-demo</code></td><td>Create the synthetic scenario for two demo accounts: an agreement that shows all five challenges, and a disputed leak.</td></tr>
+<tr><td><code>npm run seed-demo</code></td><td>Create the synthetic scenario for two demo accounts: an agreement with unfair clauses and a proposal waiting for approval, and a disputed leak.</td></tr>
 </tbody></table>
 <h2 id="s12-4">12.4 Preparing a demo</h2>
 <ol start="1">
@@ -706,14 +728,15 @@ npm run seed-listings -- --confirm</pre>
 </ol>
 <pre>npm run seed-demo -- --renter renter@example.com --landlord landlord@example.com --confirm</pre>
 <h2 id="s12-5">12.5 Demo walkthrough</h2>
-<p>The demo agreement asks for three months' rent as advance and a salami, lets the landlord raise the rent or end the tenancy at will, and has four rent payments without receipts. Unless noted, every step works without an AI key. Steps 1 to 4 use the renter's account.</p>
+<p>The demo agreement asks for three months' rent as advance and a salami, lets the landlord raise the rent or end the tenancy at will, and has four rent payments without receipts. The renter has already proposed fairer wording for the eviction clause. Every step works without an AI key. A timed 180-second script, with the evidence for each judging criterion, is in <code>Docs/CONTRACTMIND-DEMO.md</code>.</p>
 <ol start="1">
-<li><strong>ComplianceOS.</strong> The Legal checks tab shows three possible conflicts (advance, salami, eviction at will), two checks to review (rent increases, receipts) and one pass (notice).</li>
-<li><strong>ContractMind.</strong> Run the risk check. The legal findings sit with the other findings, each with its decision trace and a link to suggest fairer wording, which needs an AI key.</li>
-<li><strong>Legal Copilot.</strong> From Legal checks, choose Ask Legal Copilot and send "Is my agreement legal under the rent law?".</li>
-<li><strong>Risk Sentinel.</strong> The legal items lead the list. Mark one as not an issue, with a reason.</li>
-<li><strong>GovernanceIQ.</strong> Sign in as an admin, open a control's evidence and the alerts, and download the PDF.</li>
+<li><strong>Contract.</strong> As the renter, open the demo agreement. The step tracker shows its clauses and the proposal waiting.</li>
+<li><strong>Issues.</strong> Open Risk check and run it. Open the eviction finding to show the quoted clause, section 18 and the decision trace. The Legal checks tab shows three possible conflicts (advance, salami, eviction at will), two checks to review (rent increases, receipts) and one pass (notice).</li>
+<li><strong>Proposed revision.</strong> In Clauses, open the proposal on "Vacating the flat". The redline shows the change, and the eviction check goes from may conflict to passes.</li>
+<li><strong>Approval.</strong> As the landlord, agree to the wording and apply it. The clause becomes version 2, and its history shows both approvals.</li>
+<li><strong>Amendment.</strong> Download the amendment to sign.</li>
 </ol>
+<p>If sign-in fails, the home page's clause checker shows a clause, its issue, the law cited and a redline without an account.</p>
 <div class="note warn"><strong>Demo data is synthetic.</strong> All names, places and amounts are invented. Never seed a database that holds real user data.</div>
 </section>
 <section class="ch" id="s13"><h1><span class="n">13</span> Background jobs and platform settings</h1>
@@ -784,25 +807,27 @@ npm run test:e2e               # Selenium smoke tests; start the app first</pre>
 <ul>
 <li><strong>Continuous integration.</strong> GitHub Actions runs lint, the unit tests, the offline evaluation check and the production build on every push to <code>main</code> and every pull request, with placeholder settings only.</li>
 <li><strong>Unit tests</strong> use Node's built-in test runner and replace database and storage calls with mocks, so they run offline.</li>
-<li><strong>Structural tests</strong> check that every endpoint stays under its route file's prefix, that none is declared twice, that the total is 302, and that every admin audit target type is registered.</li>
+<li><strong>Structural tests</strong> check that every endpoint stays under its route file's prefix, that none is declared twice, that the total is 306, and that every admin audit target type is registered.</li>
+<li><strong>Approval tests</strong> cover one-sided and withdrawn approval, out-of-date proposals, save conflicts, version history and the amendment.</li>
 <li><strong>Access tests</strong> cover agreements, cases, listings and legal sources.</li>
-<li><strong>Rule and control tests</strong> cover every legal rule, every GovernanceIQ control and what the demo walkthrough shows.</li>
+<li><strong>Rule and control tests</strong> cover every legal rule, every AI governance control and what the demo walkthrough shows.</li>
 <li><strong>The evaluation regression test</strong> fails if a deterministic evaluation score drops below the baseline.</li>
-<li><strong>Browser smoke tests</strong> check the landing page, home search, comparison, mobile navigation and the privacy page in headless Chrome, with no sign-in or seeded data.</li>
+<li><strong>Browser smoke tests</strong> check the landing page, the clause checker, comparison, mobile navigation and the privacy page in headless Chrome, with no sign-in or seeded data.</li>
 </ul>
 <h2 id="s15-2">15.2 Current results</h2>
 <p>All of these were run for this document on 25 December 2026.</p>
 <table><colgroup><col style="width:35%"><col style="width:65%"></colgroup><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
-<tr><td>Unit tests</td><td>614 of 614 pass</td></tr>
+<tr><td>Unit tests</td><td>623 of 623 pass</td></tr>
 <tr><td>Offline AI evaluation</td><td>No score below the baseline</td></tr>
 <tr><td>Lint</td><td>0 errors</td></tr>
 <tr><td>Production build</td><td>Succeeds</td></tr>
-<tr><td>API endpoints</td><td>302, each under its own prefix and declared once</td></tr>
+<tr><td>API endpoints</td><td>306, each under its own prefix and declared once</td></tr>
+<tr><td>Browser smoke tests</td><td>5 of 5 pass</td></tr>
 <tr><td>Dependency audit</td><td>0 vulnerabilities reported</td></tr>
 </tbody></table>
 <h2 id="s15-3">15.3 Manual test plan</h2>
-<p><code>Docs/TESTING.md</code> is a step-by-step click-through of every feature for each role. It covers setup, public pages, the renter, the landlord, the admins, and the shared tenancy and legal intelligence flows. It needs four accounts: a renter, a landlord and two admins, since an admin cannot approve their own legal source. Each step states what should happen.</p>
-<div class="note warn"><strong>Not yet run.</strong> The full manual click-through has not been run end to end since the five challenges were completed. The full live, model-backed AI evaluation has not been run either, because it costs money.</div>
+<p><code>Docs/TESTING.md</code> is a step-by-step click-through of every feature for each role. It covers setup, public pages, the renter, the landlord, the admins, and the shared tenancy and contract review flows. It needs four accounts: a renter, a landlord and two admins, since an admin cannot approve their own legal source. Each step states what should happen.</p>
+<div class="note warn"><strong>Not yet run.</strong> The full manual click-through has not been run end to end since the approval workflow was added, including with real renter and landlord accounts. The full live, model-backed AI evaluation has not been run either, because it costs money.</div>
 </section>
 <section class="ch" id="s16"><h1><span class="n">16</span> Troubleshooting</h1>
 <table><colgroup><col style="width:37%"><col style="width:63%"></colgroup><thead><tr><th>Problem</th><th>What to check</th></tr></thead><tbody>
@@ -833,7 +858,8 @@ npm run test:e2e               # Selenium smoke tests; start the app first</pre>
 <li><strong>The rent law text is an unofficial translation.</strong> The Premises Rent Control Act is a published English translation. The enacted Bangla text prevails where the two differ, and the known differences are listed in <code>web/legal-corpus/README.md</code>.</li>
 <li><strong>English only.</strong> Many agreements in Bangladesh are written in Bangla. NEVE refuses them and needs an English version.</li>
 <li><strong>Commencement is not recorded.</strong> The Rent Control Act applies area by area, and the corpus does not record where it is in force. The gazette notifications for the property's area must be checked.</li>
-<li><strong>Evaluation data is small and synthetic,</strong> and the rules and retrieval glossary were written by the same team as the test cases.</li>
+<li><strong>Evaluation data is small and synthetic,</strong> and the rules and retrieval glossary were written by the same team as the test cases. No lawyer has labelled contracts for it yet, so the scores do not show accuracy on real agreements.</li>
+<li><strong>No user or buyer evidence yet.</strong> Time saved, demand and pricing have not been measured.</li>
 <li><strong>External map services are public and best-effort.</strong> Overpass and OSRM can be slow or rate-limited.</li>
 <li><strong>No full script Content-Security-Policy yet,</strong> because Firebase, map tiles and signed storage URLs load from several origins.</li>
 <li><strong>Outstanding manual verification.</strong> The manual test plan and the live AI evaluation are still to be run end to end.</li>
@@ -844,8 +870,9 @@ npm run test:e2e               # Selenium smoke tests; start the app first</pre>
 <section class="ch" id="sA"><h1><span class="n">A</span> Appendix: glossary</h1>
 <table><colgroup><col style="width:22%"><col style="width:78%"></colgroup><thead><tr><th>Term</th><th>Meaning</th></tr></thead><tbody>
 <tr><td>Advance rent</td><td>Rent paid ahead at the start of a tenancy, common in Bangladesh, separate from the security deposit.</td></tr>
+<tr><td>Amendment</td><td>A document that changes specific clauses of a signed agreement and leaves the rest as it is.</td></tr>
 <tr><td>Approved legal source</td><td>A legal text that one admin drafted and a different admin checked against the official text and approved. Only these are used by AI features and cited with their text by the legal checks.</td></tr>
-<tr><td>Control</td><td>A GovernanceIQ check over NEVE's own AI, legal sources or data, with a status and evidence.</td></tr>
+<tr><td>Control</td><td>An AI governance check over NEVE's own AI, legal sources or data, with a status and evidence.</td></tr>
 <tr><td>Decision trace</td><td>The record attached to a risk finding: method, passages, legal sources, limits and human review status.</td></tr>
 <tr><td>Documented, disputed, uncertain, missing</td><td>States of information. A record exists; the parties disagree; the information does not settle the point; expected information was not provided.</td></tr>
 <tr><td>Evidence</td><td>A record that may help explain or substantiate an event, such as an agreement, dated photo, message or maintenance record. It can be incomplete or disputed.</td></tr>
@@ -857,6 +884,7 @@ npm run test:e2e               # Selenium smoke tests; start the app first</pre>
 <tr><td>OCR</td><td>Optical character recognition: reading text from scanned images, here in English.</td></tr>
 <tr><td>PII masking</td><td>Removing personally identifiable information, such as ID numbers and phone numbers, before text reaches the AI model.</td></tr>
 <tr><td>R2</td><td>Cloudflare's S3-compatible object storage, used for all private files and backups.</td></tr>
+<tr><td>Redline</td><td>A comparison of two versions of a text, with removed words struck through and added words underlined.</td></tr>
 <tr><td>Salami</td><td>A one-off payment, also called premium or key money, demanded on top of rent for granting a tenancy.</td></tr>
 <tr><td>Signed URL</td><td>A short-lived link that allows one upload or download of a private file.</td></tr>
 <tr><td>Standard rent</td><td>The rent of a premises under the Premises Rent Control Act. Rent above it cannot be recovered (section 7).</td></tr>

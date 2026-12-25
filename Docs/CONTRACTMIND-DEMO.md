@@ -22,7 +22,7 @@ For the team presenting Neve under **Justicesphere AI: ContractMind**.
 | 2:05–2:25 | **Download amendment to sign** | "They leave with an amendment ready for a lawyer to review and both to sign." |
 | 2:25–3:00 | One slide: test results, limits, business case | State your real numbers and limits (below), then who pays and how much. |
 
-**Backup if sign-in or the network fails:** the home page's **Try a clause** section shows clause, issue, cited law and redline with no account. Judges can use it themselves.
+**Backup if sign-in fails:** the home page's **Try a clause** section shows clause, issue, cited law and redline with no account. Judges can use it themselves. If the network fails, use your recording.
 
 ## Evidence for each criterion
 
