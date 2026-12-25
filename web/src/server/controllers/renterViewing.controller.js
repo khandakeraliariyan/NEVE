@@ -33,6 +33,7 @@ export const getMyViewingRequests = async (req, res, next) => {
         const [requests, total] = await Promise.all([
             ViewingRequest.find(filter)
                 .populate("property", "title address pricing images status")
+                .populate("landlord", "displayName")
                 .sort({ createdAt: -1 })
                 .skip(skip)
                 .limit(limit)

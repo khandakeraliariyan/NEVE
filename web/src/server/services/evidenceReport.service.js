@@ -2,6 +2,12 @@ import { analyzeAgreementEvidence } from "./evidenceGraphAnalysis.service.js";
 
 const idOf = (value) => (value == null ? null : String(value._id ?? value));
 
+// Links that count as evidence. AI suggestions stay out until a participant
+// accepts them, and rejected ones stay out for good.
+export function acceptedLinks(links = []) {
+    return links.filter((link) => (link.reviewStatus ?? "accepted") === "accepted");
+}
+
 export function buildAgreementEvidenceReport({
     agreement,
     links,
@@ -111,7 +117,7 @@ export function buildAgreementEvidenceReport({
                 truncated: messageTruncated,
                 limit: messageLimit,
             },
-            relationships: links.map((link) => {
+            relationships: acceptedLinks(links).map((link) => {
                 const fileId = idOf(
                     link.uploadedFile?._id ?? link.uploadedFile
                 );

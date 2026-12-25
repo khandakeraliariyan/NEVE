@@ -127,6 +127,12 @@ export default function NeighborhoodIntel() {
                     ))}
             </div>
 
+            {nearby.data?.notice && (
+                <p className="mt-6 rounded-xl bg-amber/40 px-4 py-3 text-sm text-amber-ink">
+                    {nearby.data.notice} They were fetched {dateTime(nearby.data.fetchedAt)}.
+                </p>
+            )}
+
             <Card className="mt-6">
                 <div className="mb-4 flex flex-wrap gap-2">
                     {[["", "All places"], ...Object.entries(CATEGORY_LABELS)].map(([key, title]) => (

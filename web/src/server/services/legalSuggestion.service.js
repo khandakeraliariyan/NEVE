@@ -5,6 +5,7 @@ import LegalLinkSuggestion from "../models/LegalLinkSuggestion.js";
 import LegalSource from "../models/LegalSource.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import TenancyRecordLink from "../models/TenancyRecordLink.js";
+import { runAfterResponse } from "../http/afterResponse.js";
 import { isExtractionConfigured } from "./agreementExtraction.service.js";
 import { searchSections } from "./legalSource.service.js";
 import { maskPersonalIdentifiers } from "./piiMasking.service.js";
@@ -251,7 +252,7 @@ export function suggestLegalSourcesInBackground(agreementId, actorId) {
     const key = String(agreementId);
     if (running.has(key)) return;
     running.add(key);
-    setImmediate(async () => {
+    runAfterResponse(async () => {
         try {
             await suggestLegalSourcesForAgreement(agreementId, { actorId });
         } catch (error) {

@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import CopilotConversation, { MAX_MESSAGES } from "../models/CopilotConversation.js";
 import LegalSource from "../models/LegalSource.js";
+import { attachment } from "../http/contentDisposition.js";
 import { ExtractionError, isExtractionConfigured } from "../services/agreementExtraction.service.js";
 import {
     agreementLegalChecks,
@@ -395,7 +396,7 @@ export async function exportConversationText(req, res, next) {
         const safe = conversation.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 60) || "conversation";
         noStore(res);
         res.set("Content-Type", "text/plain; charset=utf-8");
-        res.set("Content-Disposition", `attachment; filename="neve-copilot-${safe}.txt"`);
+        res.set("Content-Disposition", attachment(`neve-copilot-${safe}.txt`));
         return res.send(text);
     } catch (error) {
         next(error);

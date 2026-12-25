@@ -29,7 +29,7 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 @media screen{body{max-width:190mm;margin:10mm auto;padding:0 10mm}.ch{margin-top:18mm}}
 </style></head><body>
 <div class="cover"><div class="hero"><div class="brand">NEVE</div><div class="sub">Project Documentation</div><p>An evidence-based legal intelligence platform for renting in Bangladesh: agreement risk checks, legal rule checks, cited answers from tenancy law, connected tenancy records, AI governance and rental discovery, in one Next.js application.</p></div>
-<dl class="meta"><dt>Covers</dt><dd>Product, architecture, frontend, backend, data, AI, security, configuration, operations, deployment and testing</dd><dt>Codebase state</dt><dd>Branch <code>main</code>, commit <code>646534d</code></dd><dt>Date</dt><dd>24 December 2026</dd><dt>Companion guides</dt><dd><code>README.md</code>, <code>Docs/FRONTEND.md</code>, <code>Docs/BACKEND.md</code>, <code>Docs/TESTING.md</code></dd></dl></div>
+<dl class="meta"><dt>Covers</dt><dd>Product, architecture, frontend, backend, data, AI, security, configuration, operations, deployment and testing</dd><dt>Codebase state</dt><dd>Branch <code>fix/bug-fixes-dec-2026</code>, based on commit <code>52468aa</code></dd><dt>Date</dt><dd>25 December 2026</dd><dt>Companion guides</dt><dd><code>README.md</code>, <code>Docs/FRONTEND.md</code>, <code>Docs/BACKEND.md</code>, <code>Docs/TESTING.md</code></dd></dl></div>
 <nav class="ch toc"><h1>Contents</h1><p class="t1"><a href="#s1"><span>1</span>Introduction</a></p>
 <p class="t2"><a href="#s1-1">Purpose of this document</a></p><p class="t2"><a href="#s1-2">What NEVE is</a></p><p class="t2"><a href="#s1-3">The problem it addresses</a></p><p class="t2"><a href="#s1-4">Design principle: clarity over opinion</a></p><p class="t2"><a href="#s1-5">The five JusticeSphere challenges</a></p><p class="t1"><a href="#s2"><span>2</span>Users and roles</a></p>
 <p class="t1"><a href="#s3"><span>3</span>Feature guide</a></p>
@@ -318,7 +318,7 @@ svg text{font-family:"Segoe UI",Arial,sans-serif;text-anchor:middle}svg text[x="
 <tr><td>API route files</td><td>45</td><td>Mongoose models</td><td>46</td></tr>
 <tr><td>API endpoints</td><td>302</td><td>Service files</td><td>81</td></tr>
 <tr><td>Controllers</td><td>72</td><td>Page view components</td><td>82</td></tr>
-<tr><td>Unit test files</td><td>91</td><td>Unit tests</td><td>549</td></tr>
+<tr><td>Unit test files</td><td>97</td><td>Unit tests</td><td>614</td></tr>
 </tbody></table>
 </section>
 <section class="ch" id="s6"><h1><span class="n">6</span> Frontend</h1>
@@ -547,7 +547,7 @@ export const PATCH = handler;  export const DELETE = handler;  export const HEAD
 <tr><td>Source retrieval, real Bangladesh corpus</td><td>Recall at 3 of 0.88</td></tr>
 <tr><td>Agreement extraction, obligation extraction, Copilot answer quality</td><td>Live, model-backed tasks</td></tr>
 </tbody></table>
-<p>On 24 December 2026 no score was below its minimum. The legal compliance rules scored F1 0.957, exact match 0.941 and recall 0.917 on 17 agreements. Their one miss is rent payable quarterly in advance, which the rules do not recognise as a three-month advance. Retrieval on the real corpus found the expected section for all 12 questions. The rules, the glossary and the test cases were written by the same team, so these scores guard against regressions and are not accuracy claims.</p>
+<p>On 25 December 2026 no score was below its minimum. The legal compliance rules scored F1 0.957, exact match 0.941 and recall 0.917 on 17 agreements. Their one miss is rent payable quarterly in advance, which the rules do not recognise as a three-month advance. Retrieval on the real corpus found the expected section for all 12 questions. The rules, the glossary and the test cases were written by the same team, so these scores guard against regressions and are not accuracy claims.</p>
 <pre>npm run eval                           # offline tasks
 npm run eval -- --task legal_citation  # one task
 npm run eval -- --live                 # also model-backed tasks (calls Claude; costs money)
@@ -791,9 +791,9 @@ npm run test:e2e               # Selenium smoke tests; start the app first</pre>
 <li><strong>Browser smoke tests</strong> check the landing page, home search, comparison, mobile navigation and the privacy page in headless Chrome, with no sign-in or seeded data.</li>
 </ul>
 <h2 id="s15-2">15.2 Current results</h2>
-<p>All of these were run for this document on 24 December 2026.</p>
+<p>All of these were run for this document on 25 December 2026.</p>
 <table><colgroup><col style="width:35%"><col style="width:65%"></colgroup><thead><tr><th>Check</th><th>Result</th></tr></thead><tbody>
-<tr><td>Unit tests</td><td>549 of 549 pass</td></tr>
+<tr><td>Unit tests</td><td>614 of 614 pass</td></tr>
 <tr><td>Offline AI evaluation</td><td>No score below the baseline</td></tr>
 <tr><td>Lint</td><td>0 errors</td></tr>
 <tr><td>Production build</td><td>Succeeds</td></tr>

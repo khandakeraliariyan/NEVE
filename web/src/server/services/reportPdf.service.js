@@ -333,7 +333,7 @@ export function renderEvidenceReportPdf(report, extras = {}) {
         ["Possible conflicts", String(analysis.potentialConflicts?.length ?? 0)],
         ["Missing information", String(analysis.missingInformation?.length ?? 0)],
         ["Uncertain points", String(analysis.uncertainInterpretations?.length ?? 0)],
-        ["Clauses", String(sources.clauses.length)],
+        ["Clauses", String(sources.clauses.filter((c) => c.reviewStatus !== "rejected").length)],
         ["Obligations", String(sources.obligations.length)],
         ["Payments", String(sources.payments.length)],
         ["Evidence links", String(sources.relationships.length)],

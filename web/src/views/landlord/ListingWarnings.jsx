@@ -17,10 +17,10 @@ const EXPLANATIONS = {
     unusual_rent: "The rent is far from similar listings in the same area.",
     rent_mismatch: "The rent in the description doesn't match the rent field.",
     bedroom_mismatch: "The bedrooms in the description don't match the bedroom field.",
-    amenity_mismatch: "The description mentions amenities that aren't listed, or the other way round.",
+    amenity_mismatch: "The description mentions something that isn't in the listing's amenities or furnishing.",
     missing_description: "The listing has no description.",
     missing_rent: "The listing has no rent.",
-    missing_location: "The listing has no map location.",
+    missing_location: "The listing has no city or area.",
 };
 
 function AppealForm({ warning, onDone }) {

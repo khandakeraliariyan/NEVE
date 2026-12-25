@@ -1,5 +1,19 @@
-const normalize = (value) =>
-    String(value ?? "").trim().toLowerCase();
+// Things a description may promise, and the words landlords use for them.
+const AMENITIES = {
+    parking: { name: "parking", pattern: /\bparking\b|\bcar park\b|\bgarage\b/i },
+    elevator: { name: "a lift", pattern: /\b(?:elevators?|lifts?)\b/i },
+    // Not a security deposit.
+    security: { name: "security", pattern: /\bsecurity\b(?!\s+(?:deposit|money|advance|amount)\b)/i },
+    furnished: { name: "furnishing", pattern: /\bfurnished\b/i },
+    balcony: { name: "a balcony", pattern: /\bbalcon(?:y|ies)\b/i },
+    generator: { name: "a generator", pattern: /\bgenerators?\b/i },
+};
+// "no car parking", "doesn't have a lift", "semi-furnished"
+const RULED_OUT_BEFORE = /(?:\b(?:no|not|non|un|without|lacks?|semi|partly|partially|part)|n't)[\s-]+(?:(?:have|include|an?|any|car|covered)\s+)*$/i;
+// "parking space is not available"
+const RULED_OUT_AFTER = /^(?:\s+(?:spaces?|facility|facilities|is|are))*\s+(?:not|isn't|aren't|unavailable)\b/i;
+// Monthly amounts other than the rent.
+const OTHER_CHARGE = /\b(?:service|charges?|bills?|fees?|utilit\w+|gas|water|electric\w*|internet|parking|maintenance|deposit|advance)\b/i;
 
 function findBedroomMismatch(description, bedrooms) {
     if (!description || !Number.isInteger(bedrooms)) return null;
@@ -29,72 +43,59 @@ function findBedroomMismatch(description, bedrooms) {
 function findRentMismatch(description, rent) {
     if (!description || !Number.isFinite(rent)) return null;
 
-    const matches = [
+    const amounts = [
         ...description.matchAll(
             /(?:৳|BDT\s*)\s*([\d,]+)\s*(?:\/\s*month|per\s+month|monthly)\b/gi
         ),
-    ];
+    ]
+        // "Service charge BDT 4,000 per month" isn't the rent.
+        .filter(({ index }) => !OTHER_CHARGE.test(description.slice(Math.max(0, index - 40), index).split(/[.,;\n]/).at(-1)))
+        .map((match) => Number(match[1].replace(/,/g, "")))
+        .filter(Number.isFinite);
 
-    for (const match of matches) {
-        const describedRent = Number(match[1].replace(/,/g, ""));
+    if (!amounts.length || amounts.includes(rent)) return null;
 
-        if (
-            Number.isFinite(describedRent) &&
-            describedRent !== rent
-        ) {
-            return {
-                type: "rent_mismatch",
-                severity: "high",
-                message:
-                    "A currency amount in the description may conflict with the structured rent field. Please review it.",
-                evidence: {
-                    structuredValue: rent,
-                    descriptionValue: describedRent,
-                },
-            };
-        }
-    }
-
-    return null;
+    return {
+        type: "rent_mismatch",
+        severity: "high",
+        message:
+            "A currency amount in the description may conflict with the structured rent field. Please review it.",
+        evidence: {
+            structuredValue: rent,
+            descriptionValue: amounts[0],
+        },
+    };
 }
 
-function findAmenityMismatch(description, amenities = []) {
-    if (!description) return null;
+function promises(description, pattern) {
+    return [...description.matchAll(new RegExp(pattern, "gi"))].some(
+        ({ 0: words, index }) =>
+            !RULED_OUT_BEFORE.test(description.slice(0, index)) &&
+            !RULED_OUT_AFTER.test(description.slice(index + words.length))
+    );
+}
 
-    const amenityTerms = {
-        parking: ["parking", "car park", "garage"],
-        elevator: ["elevator", "lift"],
-        security: ["security", "security guard"],
-        furnished: ["furnished", "fully furnished"],
-        balcony: ["balcony"],
-        generator: ["generator", "backup generator"],
+// One warning for everything the description promises but the listing doesn't record.
+function findAmenityMismatch(description, { amenities, furnishing }) {
+    const missing = Object.keys(AMENITIES).filter((key) => {
+        const { pattern } = AMENITIES[key];
+        const recorded =
+            (amenities ?? []).some((amenity) => pattern.test(amenity)) ||
+            (key === "furnished" && furnishing === "furnished");
+        return !recorded && promises(description, pattern);
+    });
+    if (!missing.length) return null;
+
+    const names = new Intl.ListFormat("en-GB").format(missing.map((key) => AMENITIES[key].name));
+    return {
+        type: "amenity_mismatch",
+        severity: "low",
+        message: `The description mentions ${names}, but the listing details don't record ${missing.length === 1 ? "it" : "them"}.`,
+        evidence: {
+            structuredValue: false,
+            descriptionValue: missing,
+        },
     };
-
-    const text = normalize(description);
-    const normalizedAmenities = amenities.map(normalize);
-    const warnings = [];
-
-    for (const [amenity, terms] of Object.entries(amenityTerms)) {
-        const mentioned = terms.some((term) => text.includes(term));
-        const structured = normalizedAmenities.some(
-            (value) => value === amenity || terms.includes(value)
-        );
-
-        if (mentioned && !structured) {
-            warnings.push({
-                type: "amenity_mismatch",
-                severity: "low",
-                message:
-                    `The description mentions "${amenity}", but this amenity is not recorded in the structured amenity list.`,
-                evidence: {
-                    structuredValue: false,
-                    descriptionValue: amenity,
-                },
-            });
-        }
-    }
-
-    return warnings;
 }
 
 function findUnusualRent(rent, comparableRents = []) {
@@ -179,9 +180,9 @@ export function detectListingInconsistencies(
 
     if (repeatedImagesWarning) warnings.push(repeatedImagesWarning);
 
-    warnings.push(
-        ...findAmenityMismatch(description, property.amenities || [])
-    );
+    const amenityWarning = findAmenityMismatch(description, property);
+
+    if (amenityWarning) warnings.push(amenityWarning);
 
     if (!description.trim()) {
         warnings.push({

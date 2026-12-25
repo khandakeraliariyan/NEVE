@@ -12,7 +12,7 @@ import { recordAdminAction } from "../services/adminAudit.service.js";
 const getUserId = (req) =>
     req.neveUser?._id ?? req.user?._id ?? req.user?.id;
 
-export const createPropertyClaim = async (req, res) => {
+export const createPropertyClaim = async (req, res, next) => {
     try {
         const { propertyId } = req.params;
         const { claimType, statement, claimedValue, source = "listing" } =
@@ -70,14 +70,11 @@ export const createPropertyClaim = async (req, res) => {
             claim,
         });
     } catch (error) {
-        console.error("Create property claim error:", error);
-        return res.status(500).json({
-            message: "Could not create property claim.",
-        });
+        next(error);
     }
 };
 
-export const attachClaimEvidence = async (req, res) => {
+export const attachClaimEvidence = async (req, res, next) => {
     try {
         const { propertyId, claimId } = req.params;
         const {
@@ -149,14 +146,11 @@ export const attachClaimEvidence = async (req, res) => {
             evidenceLink: result.link,
         });
     } catch (error) {
-        console.error("Attach claim evidence error:", error);
-        return res.status(500).json({
-            message: "Could not attach evidence.",
-        });
+        next(error);
     }
 };
 
-export const updateClaimEvidenceLink = async (req, res) => {
+export const updateClaimEvidenceLink = async (req, res, next) => {
     try {
         const { propertyId, linkId } = req.params;
         const { relationship, explanation = "" } = req.body;
@@ -216,14 +210,11 @@ export const updateClaimEvidenceLink = async (req, res) => {
             evidenceLink: link,
         });
     } catch (error) {
-        console.error("Update claim evidence link error:", error);
-        return res.status(500).json({
-            message: "Could not update the evidence relationship.",
-        });
+        next(error);
     }
 };
 
-export const getPropertyEvidenceGraph = async (req, res) => {
+export const getPropertyEvidenceGraph = async (req, res, next) => {
     try {
         const { propertyId } = req.params;
 
@@ -280,14 +271,11 @@ export const getPropertyEvidenceGraph = async (req, res) => {
             })),
         });
     } catch (error) {
-        console.error("Get evidence graph error:", error);
-        return res.status(500).json({
-            message: "Could not retrieve the evidence graph.",
-        });
+        next(error);
     }
 };
 
-export const reviewPropertyClaim = async (req, res) => {
+export const reviewPropertyClaim = async (req, res, next) => {
     try {
         const { claimId } = req.params;
         const { status, reviewNote = "" } = req.body;
@@ -343,9 +331,6 @@ export const reviewPropertyClaim = async (req, res) => {
             claim,
         });
     } catch (error) {
-        console.error("Review property claim error:", error);
-        return res.status(500).json({
-            message: "Could not update claim review.",
-        });
+        next(error);
     }
 };

@@ -5,7 +5,7 @@ import { getPagination, buildPagination } from "../utils/pagination.js";
 
 const getUserId = (req) => req.neveUser._id;
 
-export const saveProperty = async (req, res) => {
+export const saveProperty = async (req, res, next) => {
     try {
         const { propertyId } = req.params;
 
@@ -54,14 +54,11 @@ export const saveProperty = async (req, res) => {
             });
         }
 
-        console.error("Save property error:", error);
-        return res.status(500).json({
-            message: "Could not save property.",
-        });
+        next(error);
     }
 };
 
-export const unsaveProperty = async (req, res) => {
+export const unsaveProperty = async (req, res, next) => {
     try {
         const { propertyId } = req.params;
 
@@ -82,10 +79,7 @@ export const unsaveProperty = async (req, res) => {
 
         return res.json({ message: "Property removed from saved list." });
     } catch (error) {
-        console.error("Unsave property error:", error);
-        return res.status(500).json({
-            message: "Could not remove saved property.",
-        });
+        next(error);
     }
 };
 
@@ -93,7 +87,7 @@ export const unsaveProperty = async (req, res) => {
 // IDs only; the list itself stays paginated.
 const MAX_SAVED_IDS = 5000;
 
-export const getSavedPropertyIds = async (req, res) => {
+export const getSavedPropertyIds = async (req, res, next) => {
     try {
         const entries = await SavedProperty.find({ renter: getUserId(req) })
             .sort({ createdAt: -1 })
@@ -102,8 +96,7 @@ export const getSavedPropertyIds = async (req, res) => {
             .lean();
         return res.json({ ids: entries.map((entry) => String(entry.property)) });
     } catch (error) {
-        console.error("Get saved property ids error:", error);
-        return res.status(500).json({ message: "Could not retrieve saved properties." });
+        next(error);
     }
 };
 
@@ -115,7 +108,7 @@ const SAVED_SORTS = {
 
 // The renter's saved listings that are still published, sorted and filtered
 // across all of them (not only the current page).
-export const getSavedProperties = async (req, res) => {
+export const getSavedProperties = async (req, res, next) => {
     try {
         const { page, limit, skip } = getPagination(req.validated.query);
         const sort = SAVED_SORTS[req.validated.query.sort] ? req.validated.query.sort : "saved";
@@ -146,7 +139,7 @@ export const getSavedProperties = async (req, res) => {
         const total = result?.total?.[0]?.n ?? 0;
         const entries = await Property.populate(result?.page ?? [], {
             path: "property.landlord",
-            select: "displayName photoURL",
+            select: "displayName",
         });
 
         return res.json({
@@ -155,9 +148,6 @@ export const getSavedProperties = async (req, res) => {
             pagination: buildPagination({ page, limit, total }),
         });
     } catch (error) {
-        console.error("Get saved properties error:", error);
-        return res.status(500).json({
-            message: "Could not retrieve saved properties.",
-        });
+        next(error);
     }
 };

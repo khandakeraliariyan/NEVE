@@ -89,7 +89,7 @@ export async function getMyInquiries(req, res, next) {
             renter: req.neveUser._id,
         })
             .populate("property", "title address pricing status")
-            .populate("landlord", "displayName photoURL")
+            .populate("landlord", "displayName")
             .sort({ createdAt: -1 });
 
         return res.status(200).json({
@@ -152,7 +152,7 @@ export async function getLandlordInquiries(req, res, next) {
             property: { $in: propertyIds },
         })
             .populate("property", "title address pricing status")
-            .populate("renter", "displayName photoURL")
+            .populate("renter", "displayName")
             .sort({ createdAt: -1 });
 
         return res.status(200).json({
@@ -193,11 +193,11 @@ export async function updateInquiry(req, res, next) {
         if (
             landlordResponse !== undefined &&
             (typeof landlordResponse !== "string" ||
-                landlordResponse.trim().length > 2000)
+                landlordResponse.trim().length > 1000)
         ) {
             return res.status(400).json({
                 success: false,
-                message: "Response must be a string of at most 2000 characters",
+                message: "Response must be a string of at most 1000 characters",
             });
         }
 

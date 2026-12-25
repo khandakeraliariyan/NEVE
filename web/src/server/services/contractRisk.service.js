@@ -3,7 +3,7 @@ import { z } from "zod";
 import { env } from "../config/env.js";
 import { AI_RISK_TYPES, RISK_SEVERITIES, RISK_TYPES } from "../models/ContractRiskAnalysis.js";
 import { ExtractionError } from "./agreementExtraction.service.js";
-import { checkLegalCompliance } from "./legalRules.service.js";
+import { NOTICE_PERIOD, amountsIn, checkLegalCompliance } from "./legalRules.service.js";
 import { searchSections } from "./legalSource.service.js";
 import { maskPersonalIdentifiers } from "./piiMasking.service.js";
 import { AIServiceError, createAIClient, idLabels, stripLabelRefs } from "./aiClient.service.js";
@@ -24,10 +24,8 @@ export const EXPECTED_CLAUSES = [
     { category: "utilities", title: "No utilities clause", why: "Without one, it's unclear who pays electricity, gas, water and service charges." },
 ];
 
-const NUMBER = /(?:৳|tk\.?|taka|bdt)?\s*\d[\d,]*(?:\.\d+)?/giu;
-const PERIOD = /(\d+|one|two|three|six)\s*(day|days|week|weeks|month|months)/iu;
 const REFUND = /refund|return|repay|give back/iu;
-const DUE_DAY = /\b(\d{1,2})(st|nd|rd|th)?\b.*\b(day|date|of (each|every) month)|by the|before the|within/iu;
+const DUE_DAY = /\b(\d{1,2})(st|nd|rd|th)?\b.*\b(day|date|of (each|every|the) month)|\b(on|by|before|than) (the )?\d{1,2}(st|nd|rd|th)\b|by the|before the|within/iu;
 const ONE_SIDED = [
     { pattern: /without (any )?(prior )?notice/iu, title: "Action without notice", why: "The clause allows action without notice, which can leave the other party no time to respond." },
     { pattern: /(sole|absolute) discretion/iu, title: "Decided at one party's discretion", why: "One party alone decides, which leaves the other with little certainty." },
@@ -35,11 +33,6 @@ const ONE_SIDED = [
     { pattern: /forfeit|non-?refundable/iu, title: "Money may be forfeited", why: "The clause says money can be kept or isn't refundable; check exactly when that applies." },
     { pattern: /no responsibility|not (be )?(liable|responsible) for any/iu, title: "Broad exclusion of responsibility", why: "A broad exclusion can leave one party carrying every risk." },
 ];
-
-const amountsIn = (text) =>
-    [...String(text ?? "").matchAll(NUMBER)]
-        .map((m) => Number(m[0].replace(/[^\d.]/g, "")))
-        .filter((n) => Number.isFinite(n) && n >= 500);
 
 export function activeClauses(agreement) {
     return (agreement?.clauses ?? []).filter((c) => (c.reviewStatus ?? "confirmed") !== "rejected" && c.text);
@@ -214,7 +207,7 @@ export function ruleFindings(agreement) {
     }
 
     const noticeClauses = byCategory("notice");
-    if (noticeClauses.length && !noticeClauses.some((c) => PERIOD.test(c.text))) {
+    if (noticeClauses.length && !noticeClauses.some((c) => NOTICE_PERIOD.test(c.text))) {
         findings.push(
             finding({
                 key: "termination_concern:no_notice_period",

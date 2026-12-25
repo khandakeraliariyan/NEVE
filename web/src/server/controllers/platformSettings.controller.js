@@ -1,3 +1,4 @@
+import { firstZodProblem } from "../http/validationProblems.js";
 import EmailTemplate from "../models/EmailTemplate.js";
 import PlatformSetting from "../models/PlatformSetting.js";
 import { recordAdminAction } from "../services/adminAudit.service.js";
@@ -14,11 +15,6 @@ import {
 } from "../services/platformSettings.service.js";
 
 const privateResponse = (res) => res.set("Cache-Control", "private, no-store");
-
-function firstIssue(error) {
-    const issue = error.issues[0];
-    return `${issue.path.join(".") || "body"}: ${issue.message}`;
-}
 
 // GET /api/v1/platform  (public): what every page needs.
 export async function getPublicPlatformInfo(req, res, next) {
@@ -68,7 +64,7 @@ export async function getPlatformSettings(req, res, next) {
 export async function updatePlatformSettings(req, res, next) {
     try {
         const parsed = SettingsSchema.safeParse(req.body ?? {});
-        if (!parsed.success) return res.status(400).json({ success: false, message: firstIssue(parsed.error) });
+        if (!parsed.success) return res.status(400).json({ success: false, message: firstZodProblem(parsed.error) });
         const value = parsed.data;
         if (!Object.keys(value).length) return res.status(400).json({ success: false, message: "Nothing to change." });
         if (value.announcement?.enabled && value.announcement.text === "") {
@@ -139,7 +135,7 @@ export async function updateEmailTemplate(req, res, next) {
         const { type } = req.params;
         if (!isTemplateType(type)) return res.status(404).json({ success: false, message: "Unknown notification type." });
         const parsed = TemplateSchema.safeParse(req.body ?? {});
-        if (!parsed.success) return res.status(400).json({ success: false, message: firstIssue(parsed.error) });
+        if (!parsed.success) return res.status(400).json({ success: false, message: firstZodProblem(parsed.error) });
         if (SECURITY_TYPES.has(type) && parsed.data.emailEnabled === false) {
             return res.status(400).json({ success: false, message: "Security alerts are always emailed." });
         }
@@ -207,7 +203,7 @@ export async function previewEmailTemplate(req, res, next) {
         const { type } = req.params;
         if (!isTemplateType(type)) return res.status(404).json({ success: false, message: "Unknown notification type." });
         const parsed = TemplateSchema.safeParse(req.body ?? {});
-        if (!parsed.success) return res.status(400).json({ success: false, message: firstIssue(parsed.error) });
+        if (!parsed.success) return res.status(400).json({ success: false, message: firstZodProblem(parsed.error) });
         const settings = await getSettings();
         const user = { _id: req.neveUser._id, displayName: "Rina", email: "renter@example.com" };
         let email;

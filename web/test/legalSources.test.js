@@ -129,3 +129,9 @@ test("legal links are not treated as unmet requirements", () => {
     );
     assert.deepEqual(flags, []);
 });
+
+test("an unknown action is refused, also one that names a property every object has", () => {
+    for (const action of ["constructor", "toString", "publish", undefined]) {
+        assert.equal(checkTransition({ status: "draft" }, action, { role: "admin" }).status, 400, String(action));
+    }
+});

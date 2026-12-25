@@ -42,10 +42,22 @@ export function validateDocumentInput(body, { partial = false } = {}) {
         if (!validDate(notice.servedAt ?? null) || !validDate(notice.responseDueAt ?? null)) return { error: "Notice dates must be dates." };
         value.notice = { noticeType: notice.noticeType, servedAt: date(notice.servedAt ?? null), responseDueAt: date(notice.responseDueAt ?? null) };
     }
-    const category = value.category ?? body.category;
-    if (!partial && category === "notice" && !value.notice) return { error: "A notice needs a notice type." };
-    if (!partial && category === "amendment" && value.visibility === "private") return { error: "An amendment must be shared with the other party." };
-    return { value };
+    const invalid = partial ? null : documentRuleError(value);
+    return invalid ? { error: invalid } : { value };
+}
+
+// Rules that hold for a whole document, new or changed.
+export function documentRuleError({ category, visibility, notice }) {
+    if (category === "notice" && !notice?.noticeType) return "A notice needs a notice type.";
+    if (category === "amendment" && visibility === "private") return "An amendment must be shared with the other party.";
+    return null;
+}
+
+// An answer belongs to the wording it was given for, so changing what an
+// amendment says asks the other party again.
+const AMENDMENT_TERMS = ["category", "title", "description", "effectiveAt"];
+export function needsNewResponse(category, changes) {
+    return category === "amendment" && changes.some((key) => AMENDMENT_TERMS.includes(key));
 }
 
 // amendment: proposed | agreed | rejected; notice: served | acknowledged;

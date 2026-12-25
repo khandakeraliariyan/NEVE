@@ -75,3 +75,31 @@ test("ignores superseded readings and flags reports without any", () => {
     assert.deepEqual(missing.map((m) => [m.type, m.stage]), [["missing_meter_readings", "move_out"]]);
     assert.deepEqual(conflicts, []);
 });
+
+
+test("two part-payments that make up the agreed amount aren't a conflict", () => {
+    const paid = (amountBdt, recordedBy) => ({ _id: `${recordedBy}-${amountBdt}`, paymentType: "deposit", amountBdt, paidAt: new Date("2027-01-02T00:00:00Z"), recordedBy, status: "recorded" });
+    const agreement = { renter: "renter", landlord: "landlord", monthlyRentBdt: 25000, depositBdt: 50000, advanceRentBdt: null };
+    const conflicts = (payments) => findPaymentConflicts({ ...agreement, payments }).filter((conflict) => conflict.paymentType === "deposit");
+    // The renter logged the first part and the landlord the second.
+    assert.deepEqual(conflicts([paid(30000, "renter"), paid(20000, "landlord")]), []);
+    // Both logged the same deposit.
+    assert.deepEqual(conflicts([paid(50000, "renter"), paid(50000, "landlord")]), []);
+    assert.equal(conflicts([paid(50000, "renter"), paid(40000, "landlord")]).length > 0, true);
+});
+
+test("a deposit or advance that's given back isn't a second payment", () => {
+    const record = (paymentType, amountBdt, payer, recordedBy) => ({ _id: `${paymentType}-${payer}-${recordedBy}`, paymentType, amountBdt, payer, recordedBy, paidAt: new Date("2027-01-02"), status: "recorded" });
+    const agreement = { renter, landlord, monthlyRentBdt: 25000, depositBdt: 50000, advanceRentBdt: 25000 };
+    const messages = (payments) => findPaymentConflicts({ ...agreement, payments }).map((conflict) => conflict.message);
+
+    // All of the deposit, part of it, and the advance.
+    assert.deepEqual(messages([record("deposit", 50000, "renter", renter), record("deposit", 50000, "landlord", renter)]), []);
+    assert.deepEqual(messages([record("deposit", 50000, "renter", renter), record("deposit", 30000, "landlord", landlord)]), []);
+    assert.deepEqual(messages([record("advance", 25000, "renter", renter), record("advance", 25000, "landlord", renter)]), []);
+    // Different amounts for the same deposit still count.
+    assert.equal(messages([record("deposit", 50000, "renter", renter), record("deposit", 40000, "renter", landlord)]).length, 1);
+    // A record made before payments said who paid, logged by the landlord.
+    assert.deepEqual(messages([record("deposit", 50000, "landlord", landlord)]), []);
+    assert.equal(messages([record("deposit", 40000, "landlord", landlord)]).length, 1);
+});

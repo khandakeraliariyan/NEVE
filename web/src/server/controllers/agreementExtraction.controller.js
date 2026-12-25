@@ -66,7 +66,13 @@ const logAccess = (req, agreement, action, outcome, details = {}) =>
 
 export async function extractAgreement(req, res, next) {
     let agreement;
-    let locked = false;
+    let agreementKey = null;
+
+    // Reading a document takes a while. What it found goes onto the agreement
+    // as it is by then, with everything the other party changed meanwhile.
+    const reloadAgreement = async () => {
+        agreement = (await findParticipantAgreement(agreement._id, req.neveUser._id)) ?? agreement;
+    };
 
     try {
         agreement = await loadParticipantAgreement(req, res);
@@ -81,15 +87,14 @@ export async function extractAgreement(req, res, next) {
             });
         }
 
-        const agreementKey = String(agreement._id);
-        if (inProgress.has(agreementKey)) {
+        if (inProgress.has(String(agreement._id))) {
             return res.status(409).json({
                 success: false,
                 message: "Extraction is already running for this agreement.",
             });
         }
+        agreementKey = String(agreement._id);
         inProgress.add(agreementKey);
-        locked = true;
 
         const file = await UploadedFile.findOne({
             _id: agreement.documentFile,
@@ -118,6 +123,7 @@ export async function extractAgreement(req, res, next) {
         const normalized = normalizeExtraction(result.extraction, { sourceText: prepared.text });
         normalized.limitations = [...new Set([...readingLimitations(prepared), ...normalized.limitations])].slice(0, 30);
 
+        await reloadAgreement();
         const proposed = applyExtractionToAgreement(agreement, normalized, {
             actor: req.neveUser._id,
             model: result.model,
@@ -169,6 +175,7 @@ export async function extractAgreement(req, res, next) {
             error = new ExtractionError(error.message, error.status, { publicMessage: error.publicMessage });
         }
         if (error instanceof ExtractionError && agreement) {
+            await reloadAgreement().catch(() => {});
             agreement.extraction = {
                 ...(agreement.extraction?.toObject?.() ?? {}),
                 status: "failed",
@@ -188,9 +195,7 @@ export async function extractAgreement(req, res, next) {
         }
         next(error);
     } finally {
-        if (locked) {
-            inProgress.delete(String(agreement._id));
-        }
+        if (agreementKey) inProgress.delete(agreementKey);
     }
 }
 

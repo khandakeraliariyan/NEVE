@@ -3,6 +3,7 @@ import Property from "../models/Property.js";
 import UploadedFile from "../models/UploadedFile.js";
 import { readStoredObject } from "./fileUpload.service.js";
 import { DUPLICATE_DISTANCE, computePerceptualHash, hammingDistance } from "./imageHash.service.js";
+import { alreadyDismissed } from "./listingWarnings.service.js";
 import { notifyListingFlagged } from "./notificationEvents.service.js";
 
 // Flags listing photos that look the same as photos in another landlord's
@@ -84,7 +85,8 @@ export async function findDuplicatePhotos(property, deps = {}) {
 }
 
 // Records (or refreshes) the open duplicate_photo warning for `property` and
-// tells admins about a new one. Returns the warning or null.
+// tells admins about a new one. Returns the warning, or null when there are no
+// matches or an admin already dismissed them.
 export async function checkDuplicatePhotos(property, deps = {}) {
     const Warnings = deps.ListingWarningModel ?? ListingWarning;
     const matches = await findDuplicatePhotos(property, deps);
@@ -101,6 +103,12 @@ export async function checkDuplicatePhotos(property, deps = {}) {
         },
         descriptionValue: null,
     };
+    // An admin may already have accepted that these photos are the landlord's own.
+    const dismissed = await Warnings.find({ property: property._id, type: "duplicate_photo", status: "dismissed" })
+        .select("type evidence")
+        .lean();
+    if (alreadyDismissed({ type: "duplicate_photo", evidence }, dismissed)) return null;
+
     const result = await Warnings.findOneAndUpdate(
         { property: property._id, type: "duplicate_photo", status: { $in: ["open", "reviewed"] } },
         {

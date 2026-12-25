@@ -52,26 +52,32 @@ const uploadLimits = {
     },
 };
 
+const TYPE_NAMES = {
+    "application/pdf": "PDF",
+    "image/jpeg": "JPEG",
+    "image/png": "PNG",
+    "image/webp": "WebP",
+    "text/plain": "plain text",
+    "video/mp4": "MP4",
+    "video/webm": "WebM",
+};
+const listTypes = new Intl.ListFormat("en-GB");
+
+// People read these messages when they pick a file that can't be used.
+const refuse = (message) => {
+    throw Object.assign(new Error(message), { status: 400 });
+};
+
 export function validateUpload({ purpose, mimeType, sizeBytes }) {
-    const policy = uploadLimits[purpose];
+    const known = typeof purpose === "string" && Object.hasOwn(uploadLimits, purpose);
+    if (!known) refuse("Invalid upload purpose.");
+    const { mimeTypes, maxBytes } = uploadLimits[purpose];
 
-    if (!policy) {
-        throw new Error("Invalid upload purpose.");
+    if (!mimeTypes.includes(mimeType)) {
+        refuse(`This type of file can't be used here. Accepted types: ${listTypes.format(mimeTypes.map((type) => TYPE_NAMES[type] ?? type))}.`);
     }
-
-    if (!policy.mimeTypes.includes(mimeType)) {
-        throw new Error("File type is not allowed for this purpose.");
-    }
-
-    if (
-        !Number.isSafeInteger(sizeBytes) ||
-        sizeBytes < 1 ||
-        sizeBytes > policy.maxBytes
-    ) {
-        throw new Error(
-            `File size must be between 1 byte and ${policy.maxBytes} bytes.`
-        );
-    }
+    if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1) refuse("This file is empty.");
+    if (sizeBytes > maxBytes) refuse(`This file is too large. It can be at most ${maxBytes / 1024 / 1024} MB.`);
 }
 
 // How many leading bytes the content check needs.

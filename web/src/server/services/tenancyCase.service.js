@@ -21,6 +21,15 @@ export function visibleStatements(statements = [], userId) {
     );
 }
 
+// A case as one party may see it. Every response that returns a case goes
+// through this, so the other party's private statements never leave the server.
+export function caseForViewer(tenancyCase, userId) {
+    const plain = typeof tenancyCase.toObject === "function" ? tenancyCase.toObject() : { ...tenancyCase };
+    plain.statements = visibleStatements(plain.statements, userId);
+    delete plain.sharedWith;
+    return plain;
+}
+
 export function validateStatementInput(body, { partial = false } = {}) {
     const value = {};
     if (!partial || body?.body !== undefined) {

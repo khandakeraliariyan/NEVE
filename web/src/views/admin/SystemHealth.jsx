@@ -50,7 +50,7 @@ export default function SystemHealth() {
                             <div className="flex items-center justify-between"><p className="eyebrow">API server</p><StatusPill status={data.server.status} /></div>
                             <p className="text-2xl font-semibold">Up {uptime(data.server.uptimeSeconds)}</p>
                             <p className="text-xs text-muted">
-                                {data.server.memoryMb.heapUsed} of {data.server.memoryMb.heapTotal} MB heap ({data.server.heapUsedPercent}%) · Node {data.server.node} · {data.server.environment}
+                                {data.server.memoryMb.heapUsed} of {data.server.memoryMb.heapLimit} MB memory ({data.server.heapUsedPercent}%) · Node {data.server.node} · {data.server.environment}
                             </p>
                         </Card>
                         <Card className="space-y-1 text-sm">

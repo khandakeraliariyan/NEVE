@@ -2,10 +2,10 @@ import Inquiry from "../models/Inquiry.js";
 import InquiryMessage from "../models/InquiryMessage.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import ViewingRequest from "../models/ViewingRequest.js";
-import { startOfDueDay } from "../../lib/dueDate.js";
+import { relativeDueDay, startOfDueDay } from "../../lib/dueDate.js";
 import { drainAgreementEvents } from "./hashChain.service.js";
 import { createNotification, previewText } from "./notification.service.js";
-import { formatDateTime } from "./notificationTemplates.js";
+import { formatDate, formatDateTime } from "./notificationTemplates.js";
 import { getSettings } from "./platformSettings.service.js";
 
 // Time-based notifications, run by the "notification_reminders" job.
@@ -142,10 +142,13 @@ function parties(agreement) {
 export async function sendObligationReminders(now = new Date(), deps = {}) {
     const AgreementModel = deps.AgreementModel ?? TenancyAgreement;
     const notify = deps.createNotification ?? createNotification;
+    // From the start of today, so an obligation added yesterday and due today
+    // still gets its reminder.
+    const today = startOfDueDay(now);
     const windowEnd = new Date(now.getTime() + OBLIGATION_REMINDER_WINDOW_MS);
     const agreements = await AgreementModel.find({
         status: { $ne: "archived" },
-        obligations: { $elemMatch: { status: "open", dueAt: { $gt: now, $lte: windowEnd } } },
+        obligations: { $elemMatch: { status: "open", dueAt: { $gte: today, $lte: windowEnd } } },
     })
         .select("title renter landlord obligations")
         .limit(500)
@@ -156,7 +159,7 @@ export async function sendObligationReminders(now = new Date(), deps = {}) {
         for (const obligation of agreement.obligations) {
             if (obligation.status !== "open" || !obligation.dueAt) continue;
             const due = new Date(obligation.dueAt);
-            if (due <= now || due > windowEnd || sameTime(obligation.dueReminderFor, due)) continue;
+            if (due < today || due > windowEnd || sameTime(obligation.dueReminderFor, due)) continue;
             const claimed = await AgreementModel.updateOne(
                 { _id: agreement._id, obligations: { $elemMatch: { _id: obligation._id, dueAt: obligation.dueAt } } },
                 { $set: { "obligations.$.dueReminderFor": obligation.dueAt } }
@@ -168,7 +171,7 @@ export async function sendObligationReminders(now = new Date(), deps = {}) {
                     recipient,
                     type: "obligation_due",
                     title: "An obligation is due soon",
-                    message: `"${description}" in ${agreement.title} is due on ${formatDateTime(due)}.`,
+                    message: `"${description}" in ${agreement.title} is due ${relativeDueDay(due, now)}, on ${formatDate(due)}.`,
                     link: `/agreements/${agreement._id}`,
                     relatedAgreement: agreement._id,
                     dedupeKey: `obligation_due:${obligation._id}:${dayKey(due)}:${recipient}`,
@@ -210,7 +213,7 @@ export async function sendOverdueObligationNotices(now = new Date(), deps = {}) 
                     recipient,
                     type: "obligation_overdue",
                     title: "An obligation is overdue",
-                    message: `"${description}" in ${agreement.title} was due on ${formatDateTime(due)} and isn't marked complete.`,
+                    message: `"${description}" in ${agreement.title} was due on ${formatDate(due)} and isn't marked complete.`,
                     link: "/compliance",
                     relatedAgreement: agreement._id,
                     dedupeKey: `obligation_overdue:${obligation._id}:${dayKey(due)}:${recipient}`,
@@ -227,7 +230,7 @@ export async function sendLeaseEndingReminders(now = new Date(), deps = {}) {
     const notify = deps.createNotification ?? createNotification;
     const agreements = await AgreementModel.find({
         status: { $ne: "archived" },
-        endAt: { $gt: now, $lte: new Date(now.getTime() + LEASE_END_REMINDER_WINDOW_MS) },
+        endAt: { $gte: startOfDueDay(now), $lte: new Date(now.getTime() + LEASE_END_REMINDER_WINDOW_MS) },
     })
         .select("title renter landlord endAt leaseEndReminderFor")
         .limit(500)
@@ -241,13 +244,12 @@ export async function sendLeaseEndingReminders(now = new Date(), deps = {}) {
             { $set: { leaseEndReminderFor: agreement.endAt } }
         );
         if (!claimed.modifiedCount) continue;
-        const days = Math.max(1, Math.ceil((new Date(agreement.endAt) - now) / DAY));
         for (const recipient of parties(agreement)) {
             const created = await notify({
                 recipient,
                 type: "lease_ending",
                 title: "Your lease is ending soon",
-                message: `${agreement.title} ends in ${days} day${days === 1 ? "" : "s"}, on ${formatDateTime(agreement.endAt)}.`,
+                message: `${agreement.title} ends ${relativeDueDay(agreement.endAt, now)}, on ${formatDate(agreement.endAt)}.`,
                 link: `/agreements/${agreement._id}`,
                 relatedAgreement: agreement._id,
                 dedupeKey: `lease_ending:${agreement._id}:${dayKey(agreement.endAt)}:${recipient}`,

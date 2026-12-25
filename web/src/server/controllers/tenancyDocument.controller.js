@@ -6,7 +6,7 @@ import { createDownloadUrl } from "../services/fileUpload.service.js";
 import { notifyOtherParty } from "../services/notificationEvents.service.js";
 import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
 import { appendAuditEvent, canManageAgreement, findAccessibleAgreement } from "../services/tenancyAgreement.service.js";
-import { canSeeDocument, documentStatus, validateDocumentInput } from "../services/tenancyDocument.service.js";
+import { canSeeDocument, documentRuleError, documentStatus, needsNewResponse, validateDocumentInput } from "../services/tenancyDocument.service.js";
 
 const validId = mongoose.isValidObjectId;
 const userId = (req) => req.neveUser._id;
@@ -38,6 +38,19 @@ async function loadDocument(req, res, agreement) {
         return null;
     }
     return doc;
+}
+
+// Amendments and notices need an answer, so the other party is told about them.
+async function notifyAnswerNeeded(req, agreement, doc, title) {
+    if (doc.visibility !== "shared" || !["amendment", "notice"].includes(doc.category)) return;
+    await notifyOtherParty({
+        agreement,
+        actorId: userId(req),
+        type: "tenancy_document_added",
+        title: title ?? (doc.category === "amendment" ? "An amendment was proposed" : "A notice was added"),
+        message: `"${doc.title}" was ${title ? "changed in" : "added to"} ${agreement.title}. Please review it.`,
+        link: `/agreements/${agreement._id}/documents`,
+    });
 }
 
 async function ownUpload(fileId, actor) {
@@ -113,16 +126,7 @@ export async function createDocument(req, res, next) {
         });
         appendAuditEvent(agreement, userId(req), `document_added_${value.category}`.slice(0, 80), "document", doc._id);
         await agreement.save();
-        if (doc.visibility === "shared" && ["amendment", "notice"].includes(doc.category)) {
-            await notifyOtherParty({
-                agreement,
-                actorId: userId(req),
-                type: "tenancy_document_added",
-                title: doc.category === "amendment" ? "An amendment was proposed" : "A notice was added",
-                message: `"${doc.title}" was added to ${agreement.title}. Please review it.`,
-                link: `/agreements/${agreement._id}/documents`,
-            });
-        }
+        await notifyAnswerNeeded(req, agreement, doc);
         await doc.populate("versions.file", FILE_FIELDS);
         noStore(res);
         return res.status(201).json({ success: true, data: present(doc, agreement, userId(req)) });
@@ -153,6 +157,7 @@ export async function addDocumentVersion(req, res, next) {
         await doc.save();
         appendAuditEvent(agreement, userId(req), "document_version_added", "document", doc._id);
         await agreement.save();
+        if (doc.category === "amendment") await notifyAnswerNeeded(req, agreement, doc, "An amendment has a new version");
         await doc.populate("versions.file", FILE_FIELDS);
         return res.status(201).json({ success: true, data: present(doc, agreement, userId(req)) });
     } catch (error) {
@@ -171,13 +176,16 @@ export async function updateDocument(req, res, next) {
         if (String(doc.owner) !== String(userId(req))) return res.status(403).json({ success: false, message: "Only the person who added this document can change it." });
         const { archived, ...rest } = req.body ?? {};
         const { value, error } = validateDocumentInput(rest, { partial: true });
-        if (error && archived === undefined) return res.status(400).json({ success: false, message: error });
+        if (error) return res.status(400).json({ success: false, message: error });
+        const wasShared = doc.visibility === "shared";
         const changes = [];
         for (const [key, newValue] of Object.entries(value ?? {})) {
             if (JSON.stringify(doc[key]) === JSON.stringify(newValue)) continue;
             changes.push(key);
             doc[key] = newValue;
         }
+        const invalid = changes.length ? documentRuleError(doc) : null;
+        if (invalid) return res.status(400).json({ success: false, message: invalid });
         if (archived !== undefined) {
             if (typeof archived !== "boolean") return res.status(400).json({ success: false, message: "archived must be true or false." });
             if (archived !== Boolean(doc.archivedAt)) {
@@ -186,8 +194,13 @@ export async function updateDocument(req, res, next) {
             }
         }
         if (!changes.length) return res.status(400).json({ success: false, message: "Nothing changed." });
+        const isNewToOther = !wasShared || changes.includes("category");
+        const askAgain = needsNewResponse(doc.category, changes);
+        if (askAgain) doc.responses = [];
         doc.history.push({ actor: userId(req), action: "updated", detail: changes.join(", ") });
         await doc.save();
+        if (isNewToOther) await notifyAnswerNeeded(req, agreement, doc);
+        else if (askAgain) await notifyAnswerNeeded(req, agreement, doc, "An amendment was changed");
         await doc.populate("versions.file", FILE_FIELDS);
         return res.json({ success: true, data: present(doc, agreement, userId(req)) });
     } catch (error) {
@@ -233,8 +246,9 @@ export async function respondToDocument(req, res, next) {
 }
 
 // GET /api/v1/tenancy/agreements/:agreementId/documents/:documentId/versions/:version/access-url
-// A short-lived link to preview or download one version. Opening it is
-// recorded in the agreement history and the sensitive-access log.
+// A short-lived link to preview or download one version. Opening a file
+// changes nothing, so it's recorded in the access log, not the agreement's
+// history (which keeps only its latest events).
 export async function getDocumentVersionUrl(req, res, next) {
     try {
         const agreement = await loadAgreement(req, res);
@@ -247,8 +261,6 @@ export async function getDocumentVersionUrl(req, res, next) {
         const file = await UploadedFile.findById(version.file).select("storageKey originalName mimeType sha256 status");
         if (!file || file.status !== "uploaded") return res.status(410).json({ success: false, message: "This file is no longer available." });
         const url = await createDownloadUrl(file.storageKey);
-        appendAuditEvent(agreement, userId(req), "document_opened", "document", doc._id);
-        await agreement.save();
         await recordSensitiveAccess({
             actor: userId(req),
             action: "document_opened",

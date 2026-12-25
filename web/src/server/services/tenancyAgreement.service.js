@@ -97,76 +97,32 @@ export function appendAuditEvent(
     }
 }
 
-export async function findAgreementForEvidenceFile(
-    fileId,
-    userId,
-    userRole
-) {
-    const agreement = await TenancyAgreement.findOne({
+// The agreement that lets this user open an evidence file: one they're a party
+// to that uses the file. The same file can be used in several agreements, so
+// every use is checked. A private vault document counts only for its owner.
+export async function findAgreementForEvidenceFile(fileId, userId) {
+    const [linked, conditionReports, documents, maintenance] = await Promise.all([
+        TenancyEvidenceLink.distinct("agreement", { uploadedFile: fileId }),
+        ConditionReport.distinct("agreement", { "entries.photos": fileId }),
+        TenancyDocument.distinct("agreement", {
+            "versions.file": fileId,
+            $or: [{ visibility: { $ne: "private" } }, { owner: userId }],
+        }),
+        MaintenanceRequest.distinct("agreement", {
+            $or: [{ evidenceFiles: fileId }, { "history.evidenceFiles": fileId }],
+        }),
+    ]);
+    return TenancyAgreement.findOne({
         $and: [
+            { $or: [{ renter: userId }, { landlord: userId }] },
             {
                 $or: [
                     { documentFile: fileId },
                     { "obligations.evidenceFile": fileId },
                     { "payments.receiptFile": fileId },
-                ],
-            },
-            {
-                $or: [
-                    { renter: userId },
-                    { landlord: userId },
+                    { _id: { $in: [...linked, ...conditionReports, ...documents, ...maintenance] } },
                 ],
             },
         ],
     });
-
-    if (agreement) {
-        return agreement;
-    }
-
-    const link = await TenancyEvidenceLink.findOne({
-        uploadedFile: fileId,
-    }).select("agreement");
-
-    if (link) {
-        const agreement = await findAccessibleAgreement(
-            link.agreement,
-            userId,
-            userRole
-        );
-        if (agreement) return agreement;
-    }
-
-    const conditionReport = await ConditionReport.findOne({
-        "entries.photos": fileId,
-    }).select("agreement");
-    if (conditionReport) {
-        const agreement = await findAccessibleAgreement(
-            conditionReport.agreement,
-            userId,
-            userRole
-        );
-        if (agreement) return agreement;
-    }
-
-    const vaultDocument = await TenancyDocument.findOne({ "versions.file": fileId }).select("agreement owner visibility");
-    if (vaultDocument) {
-        if (vaultDocument.visibility !== "shared" && String(vaultDocument.owner) !== String(userId)) return null;
-        const agreement = await findAccessibleAgreement(vaultDocument.agreement, userId, userRole);
-        if (agreement) return agreement;
-    }
-
-    const maintenanceRequest = await MaintenanceRequest.findOne({
-        $or: [
-            { evidenceFiles: fileId },
-            { "history.evidenceFiles": fileId },
-        ],
-    }).select("agreement");
-    return maintenanceRequest
-        ? findAccessibleAgreement(
-            maintenanceRequest.agreement,
-            userId,
-            userRole
-        )
-        : null;
 }

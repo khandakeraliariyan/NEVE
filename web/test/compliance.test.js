@@ -142,3 +142,19 @@ test("no overdue notice is sent on the due day itself", async () => {
     const nextDay = new Date("2026-03-10T18:00:00Z");
     assert.equal(await sendOverdueObligationNotices(nextDay, { AgreementModel, createNotification }), 2);
 });
+
+
+test("rent due on the 31st stays on the last day of every month", () => {
+    const rent = { status: "open", dueAt: new Date("2027-01-31T00:00:00Z"), recurrence: { frequency: "monthly", until: null }, completions: [] };
+    const dates = [];
+    for (let month = 0; month < 5; month += 1) {
+        completeObligation(rent, { actor: id(), now });
+        dates.push(rent.dueAt.toISOString().slice(0, 10));
+    }
+    // February has no 31st, and that must not turn every later month into the 28th.
+    assert.deepEqual(dates, ["2027-02-28", "2027-03-31", "2027-04-30", "2027-05-31", "2027-06-30"]);
+    assert.equal(rent.recurrence.dayOfMonth, 31);
+
+    const yearly = nextDueDate(new Date("2028-02-29T00:00:00Z"), "yearly", 29);
+    assert.equal(yearly.toISOString().slice(0, 10), "2029-02-28");
+});

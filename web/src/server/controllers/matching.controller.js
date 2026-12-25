@@ -54,7 +54,7 @@ export async function getRecommendations(req, res, next) {
         const properties = await Property.find({
             status: "published",
         })
-            .populate("landlord", "displayName photoURL")
+            .populate("landlord", "displayName")
             .sort({ createdAt: -1 })
             .limit(200)
             .lean();

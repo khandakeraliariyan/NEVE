@@ -10,6 +10,7 @@ import { useAuth } from "../../context/AuthContext";
 import { Button, Card, Disclaimer, Empty, ErrorBox, Loading, PageHeader, Pagination, Stat, StatusBadge } from "../../components/ui";
 import NewAgreementForm from "./NewAgreementForm";
 import { daysUntilDue, relativeDueDay } from "../../lib/dueDate";
+import { paymentsTotal } from "../../lib/payments";
 
 const PAGE_SIZE = 10;
 // What a new user does here, in order. Shown until they have an agreement.
@@ -48,7 +49,7 @@ export default function TenancyDashboard() {
     const [now] = useState(() => Date.now());
     const overdue = openObligations.filter((o) => dueState(o.dueAt, now) === "overdue").length;
     const disputed = list.filter((a) => a.status === "disputed").length;
-    const paymentsTotal = list.reduce((sum, a) => sum + (a.payments ?? []).filter((p) => p.status === "recorded").reduce((s, p) => s + p.amountBdt, 0), 0);
+    const totalPaid = list.reduce((sum, a) => sum + paymentsTotal((a.payments ?? []).filter((p) => p.status === "recorded")), 0);
     const otherParty = (a) => (String(a.renter?._id) === String(profile?._id) ? a.landlord : a.renter);
 
     return (
@@ -86,7 +87,7 @@ export default function TenancyDashboard() {
                     value={agreements.loading ? "…" : openObligations.length}
                     hint={overdue ? `${overdue} overdue · on this page` : "Across agreements on this page"}
                 />
-                <Stat label="Payments recorded" value={agreements.loading ? "…" : money(paymentsTotal)} hint="Entered by users, not verified" />
+                <Stat label="Payments recorded" value={agreements.loading ? "…" : money(totalPaid)} hint="Entered by users, not verified" />
                 <Stat
                     label="Maintenance requests"
                     value={maintenance.loading ? "…" : maintenance.data?.pagination?.total ?? 0}

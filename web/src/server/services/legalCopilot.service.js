@@ -314,9 +314,10 @@ export function legalCheckAnswer(checks, { sections = [], agreement = null, ques
 }
 
 export function buildMessages({ question, history = [], sections, agreement, legalChecks = [] }) {
+    // Earlier turns are stored as typed, so they're masked again on every request.
     const earlier = history.slice(-HISTORY_MESSAGES).map((message) => ({
         role: message.role,
-        content: message.content,
+        content: maskPersonalIdentifiers(message.content).text,
     }));
     // The API needs the conversation to start with a user turn and alternate.
     while (earlier.length && earlier[0].role !== "user") earlier.shift();

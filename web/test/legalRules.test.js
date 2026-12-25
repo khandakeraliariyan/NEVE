@@ -128,6 +128,14 @@ test("advance: payments recorded as advance count, and disputed ones don't", () 
     assert.deepEqual(result.paymentIds.sort(), [String(first._id), String(second._id)].sort());
 });
 
+test("advance: one month that the landlord settles at the end is still one month", () => {
+    const agreement = clearAgreement();
+    agreement.payments = [payment("advance", 25000, { payer: "renter" }), payment("advance", 25000, { payer: "landlord" })];
+    assert.equal(check(agreement, "advance_limit").result, "pass");
+    agreement.payments = [payment("advance", 75000, { payer: "renter" }), payment("advance", 50000, { payer: "landlord" })];
+    assert.equal(check(agreement, "advance_limit").result, "may_conflict");
+});
+
 test("advance: without the rent or any advance it can't be checked", () => {
     const agreement = clearAgreement();
     agreement.monthlyRentBdt = null;

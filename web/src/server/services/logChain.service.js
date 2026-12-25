@@ -3,8 +3,22 @@ import { hashChainEvent } from "./hashChain.service.js";
 // Mongoose plugin that makes an append-only log tamper-evident. Every new
 // entry gets the next chainSeq, the previous entry's hash, and a SHA-256 of
 // its own content. A unique index on chainSeq stops two writers from both
-// taking the same position; the losing write is retried by
-// createChainedLogEntry.
+// taking the same position; the losing write is retried (see below).
+
+const lastEntryOf = (Model) =>
+    Model.findOne({ chainSeq: { $type: "number" } })
+        .sort({ chainSeq: -1 })
+        .select("chainSeq hash")
+        .lean();
+
+function linkTo(entry, previous) {
+    const now = new Date();
+    if (!entry.createdAt) entry.createdAt = now;
+    if (!entry.updatedAt) entry.updatedAt = entry.createdAt;
+    entry.chainSeq = (previous?.chainSeq ?? 0) + 1;
+    entry.prevHash = previous?.hash ?? null;
+    entry.hash = hashChainEvent(entry.constructor.chainFieldsOf(entry), entry.prevHash);
+}
 
 export function logChainPlugin(schema, { fields }) {
     schema.add({
@@ -20,17 +34,7 @@ export function logChainPlugin(schema, { fields }) {
 
     schema.pre("save", async function chainEntry() {
         if (!this.isNew || this.chainSeq != null) return;
-        const now = new Date();
-        if (!this.createdAt) this.createdAt = now;
-        if (!this.updatedAt) this.updatedAt = this.createdAt;
-        const last = await this.constructor
-            .findOne({ chainSeq: { $type: "number" } })
-            .sort({ chainSeq: -1 })
-            .select("chainSeq hash")
-            .lean();
-        this.chainSeq = (last?.chainSeq ?? 0) + 1;
-        this.prevHash = last?.hash ?? null;
-        this.hash = hashChainEvent(fields(this), this.prevHash);
+        linkTo(this, await lastEntryOf(this.constructor));
     });
 
     // Chained entries are append-only.
@@ -42,16 +46,60 @@ export function logChainPlugin(schema, { fields }) {
 }
 
 const DUPLICATE_KEY = 11000;
+const MAX_ATTEMPTS = 30;
 
-export async function createChainedLogEntry(Model, data, attempts = 5) {
+// Writes to one log take turns within this server, so requests that arrive
+// together never compete for a position. Kept on globalThis because Next.js
+// can load this file once per route bundle.
+const turns = (globalThis.__neveLogTurns ??= new WeakMap());
+
+function takeTurn(Model, write) {
+    const turn = (turns.get(Model) ?? Promise.resolve()).then(write);
+    turns.set(Model, turn.catch(() => {}));
+    return turn;
+}
+
+// Another server can still take the position first. That write reads the
+// chain again and retries after a short random pause.
+async function retryWhenBeaten(write) {
     for (let attempt = 1; ; attempt += 1) {
         try {
-            return await Model.create(data);
+            return await write();
         } catch (error) {
             const chainConflict = error?.code === DUPLICATE_KEY && /chainSeq/.test(String(error.message));
-            if (!chainConflict || attempt >= attempts) throw error;
+            if (!chainConflict || attempt >= MAX_ATTEMPTS) throw error;
+            await new Promise((resolve) => setTimeout(resolve, Math.random() * Math.min(20 * attempt, 200)));
         }
     }
+}
+
+export function createChainedLogEntry(Model, data) {
+    return takeTurn(Model, () => retryWhenBeaten(() => Model.create(data)));
+}
+
+// Adds several entries with one write, in order. A list of twenty agreements
+// needs twenty entries, and one round trip for each would slow the page.
+export async function createChainedLogEntries(Model, items) {
+    let waiting = items;
+    if (!waiting.length) return;
+    await takeTurn(Model, () =>
+        retryWhenBeaten(async () => {
+            let previous = await lastEntryOf(Model);
+            const entries = waiting.map((data) => {
+                const entry = new Model(data);
+                linkTo(entry, previous);
+                previous = entry;
+                return entry;
+            });
+            try {
+                await Model.insertMany(entries);
+            } catch (error) {
+                // Entries before the lost position are saved; only the rest try again.
+                waiting = waiting.slice(error.insertedDocs?.length ?? 0);
+                throw error;
+            }
+        })
+    );
 }
 
 // Streams the whole chain in order and verifies it.

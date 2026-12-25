@@ -8,6 +8,8 @@
 // Control Act applies only where it is in force (section 1(2)), the Rent
 // Controller can approve exceptions, and wording can be read more than one way.
 
+import { paidByRenter, recordedTotal } from "../../lib/payments.js";
+
 export const PRCA = "bd-premises-rent-control-act-1991";
 export const TPA = "bd-transfer-of-property-act-1882-ch5";
 
@@ -34,13 +36,22 @@ const law = (sourceKey, sectionNumber, provision, says) => ({ sourceKey, act: AC
 const textOf = (value) => String(value ?? "");
 const re = (source, flags = "iu") => new RegExp(source, flags);
 
-const NUMBER_WORDS = {
-    one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
-};
-const COUNT_WORD = Object.keys(NUMBER_WORDS).sort((a, b) => b.length - a.length).join("|");
-// "3", "three", "3 (three)", "three (3)".
-const COUNT = `(?<![\\p{L}\\p{M}\\p{N}])(\\d{1,2}|${COUNT_WORD})(?:\\s*\\(\\s*(?:\\d{1,2}|${COUNT_WORD})\\s*\\))?`;
-const toCount = (word) => (/^\d+$/.test(word) ? Number(word) : NUMBER_WORDS[word.toLowerCase()] ?? null);
+const UNITS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+const TEENS = { ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19 };
+const TENS = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const NUMBER_WORDS = { ...UNITS, ...TEENS, ...TENS };
+const wordsOf = (numbers) => Object.keys(numbers).join("|");
+const COUNT_WORD = `(?:${wordsOf(TENS)})(?:[\\s-](?:${wordsOf(UNITS)}))?|${wordsOf(TEENS)}|${wordsOf(UNITS)}`;
+// "3", "three", "forty-five", "3 (three)", "three (3)".
+const COUNT = `(?<![\\p{L}\\p{M}\\p{N}])(\\d{1,3}|${COUNT_WORD})(?:\\s*\\(\\s*(?:\\d{1,3}|${COUNT_WORD})\\s*\\))?`;
+const toCount = (word) =>
+    /^\d+$/.test(word) ? Number(word) : word.toLowerCase().split(/[\s-]+/).reduce((sum, part) => sum + NUMBER_WORDS[part], 0);
+
+// A notice period: "30 (thirty) days", "one calendar month's", "a month's notice".
+const PERIOD_UNIT = "(?:(?:full|clear|calendar|whole|complete|consecutive|working)\\s+)?(?:days?|weeks?|fortnights?|months?)";
+export const NOTICE_PERIOD = re(
+    `${COUNT}[\\s-]*${PERIOD_UNIT}|\\ba\\s+${PERIOD_UNIT}['’]?s?\\s+(?:\\S+\\s+){0,2}?notice|notice\\s+of\\s+(?:at\\s+least\\s+)?a\\s+${PERIOD_UNIT}`
+);
 
 const ADVANCE_WORD = "advance";
 const MONTHS_THEN_ADVANCE = re(
@@ -62,8 +73,34 @@ const NUMBER_IN = re(AMOUNT, "giu");
 // salami of Tk 50,000" gives the salami amount, not the advance.
 const OTHER_SUM = re("\\b(?:and|plus|with|while|besides)\\b|salami|premium|deposit|security|service charge");
 
-const amountsIn = (text) =>
-    [...textOf(text).matchAll(NUMBER_IN)].map((m) => Number(m[1].replace(/,/g, ""))).filter((n) => Number.isFinite(n) && n >= 500);
+const CURRENCY = re("^\\s*(?:৳|tk|taka|bdt|/-)");
+const PHONE = /(?<!\d)(?:(?:\+|00)?88)?0?\s?1[3-9]\d{2}[\s-]?\d{3}[\s-]?\d{3}(?!\d)/gu;
+const NOT_MONEY_NEXT = re("^\\s*(?:sq\\b|sq\\.|sqft|sft|square|%|percent)");
+// Sums of 500 Taka or more. A year ("January 2026"), a floor area and a phone
+// or account number aren't sums.
+export function amountsIn(value) {
+    const text = textOf(value).replace(PHONE, " ");
+    return [...text.matchAll(NUMBER_IN)]
+        .filter((m) => {
+            const next = text.slice(m.index + m[0].length);
+            if (NOT_MONEY_NEXT.test(next) || /^0|^\d{8,}/.test(m[1])) return false;
+            return !/^(?:19|20)\d{2}$/.test(m[1]) || CURRENCY.test(m[0]) || CURRENCY.test(next);
+        })
+        .map((m) => Number(m[1].replace(/,/g, "")))
+        .filter((n) => Number.isFinite(n) && n >= 500);
+}
+
+// "Two months' advance notice", "advance notice of two months" and "inform the
+// landlord two months in advance" are about notice, not about advance rent.
+const NOTICE_NEXT = re("^\\s*(?:(?:written|prior|formal|signed)\\s+){0,2}(?:notice|intimation)\\b");
+const PAYMENT_WORD = "pay|pays|paid|payable|payment|rent|deposit|taka|tk|bdt";
+const TOLD_BEFORE = re(`\\b(?:notice|notif\\w+|inform\\w*|intimat\\w+|tell|told)\\b(?!.*\\b(?:${PAYMENT_WORD})\\b).*$`);
+function isAboutNotice(sentence, match) {
+    const quote = match[0];
+    if (/\bnotice\b/iu.test(quote) || NOTICE_NEXT.test(sentence.slice(match.index + quote.length))) return true;
+    if (!/\bin\s+advance$/iu.test(quote) || /\brent/iu.test(quote)) return false;
+    return !re(`\\b(?:${PAYMENT_WORD})\\b`).test(sentence) || TOLD_BEFORE.test(sentence.slice(0, match.index));
+}
 
 // Negation next to a keyword: "no salami", "no salami, premium or key money",
 // "salami will not be charged". Only the words just before the keyword (up to a
@@ -114,27 +151,30 @@ export function advanceTerms(agreement) {
     const clauseMonths = [];
     const clauseAmounts = [];
     for (const clause of activeClauses(agreement)) {
-        const text = textOf(clause.text);
-        for (const pattern of [MONTHS_THEN_ADVANCE, ADVANCE_THEN_MONTHS]) {
-            for (const match of text.matchAll(pattern)) {
+        for (const sentence of sentencesOf(clause.text)) {
+            const matches = (pattern) => [...sentence.matchAll(pattern)].filter((match) => !isAboutNotice(sentence, match));
+            for (const match of [...matches(MONTHS_THEN_ADVANCE), ...matches(ADVANCE_THEN_MONTHS)]) {
                 const count = toCount(match[1]);
                 if (count) clauseMonths.push({ months: count, clauseId: clause._id, quote: match[0].trim() });
             }
-        }
-        for (const match of text.matchAll(ADVANCE_THEN_AMOUNT)) {
-            const amount = amountsIn(match[1].split(/\.\s+(?=[A-Z])/u)[0].split(OTHER_SUM)[0])[0];
-            if (amount) clauseAmounts.push({ amount, clauseId: clause._id, quote: `${match[0].trim()}` });
-        }
-        for (const match of text.matchAll(AMOUNT_THEN_ADVANCE)) {
-            const amount = Number(match[1].replace(/,/g, ""));
-            if (amount >= 500) clauseAmounts.push({ amount, clauseId: clause._id, quote: match[0].trim() });
+            for (const match of sentence.matchAll(ADVANCE_THEN_AMOUNT)) {
+                if (NOTICE_NEXT.test(match[1])) continue;
+                const amount = amountsIn(match[1].split(OTHER_SUM)[0])[0];
+                if (amount) clauseAmounts.push({ amount, clauseId: clause._id, quote: `${match[0].trim()}` });
+            }
+            for (const match of matches(AMOUNT_THEN_ADVANCE)) {
+                const amount = Number(match[1].replace(/,/g, ""));
+                if (amount >= 500) clauseAmounts.push({ amount, clauseId: clause._id, quote: match[0].trim() });
+            }
         }
     }
-    const advancePayments = (agreement.payments ?? []).filter((p) => p.paymentType === "advance" && p.status !== "disputed");
+    const advancePayments = paidByRenter(
+        (agreement.payments ?? []).filter((p) => p.paymentType === "advance" && p.status !== "disputed")
+    );
     return {
         rent,
         recorded: known(agreement.advanceRentBdt) ? Number(agreement.advanceRentBdt) : null,
-        paid: advancePayments.length ? advancePayments.reduce((sum, p) => sum + Number(p.amountBdt || 0), 0) : null,
+        paid: advancePayments.length ? recordedTotal(advancePayments, agreement.advanceRentBdt) : null,
         paymentIds: advancePayments.map((p) => p._id),
         clauseMonths,
         clauseAmounts,
@@ -368,7 +408,7 @@ function checkEvictionProtection(agreement) {
     const atWill = clauses.flatMap((c) =>
         sentencesOf(c.text)
             .filter((s) => EVICT.test(s) && AT_WILL.test(s) && (LANDLORD.test(s) || TENANT_MUST_LEAVE.test(s)))
-            .filter((s) => WITHOUT_NOTICE.test(s) || !(NOTICE_WORD.test(s) && PERIOD.test(textOf(s))))
+            .filter((s) => WITHOUT_NOTICE.test(s) || !(NOTICE_WORD.test(s) && NOTICE_PERIOD.test(textOf(s))))
             .map((sentence) => ({ clauseId: c._id, sentence }))
     );
     const values = atWill.map((a) => ({ label: "In a clause", value: `"${a.sentence.trim().slice(0, 200)}"` }));
@@ -399,13 +439,13 @@ function checkEvictionProtection(agreement) {
 }
 
 const NOTICE_WORD = re("notice");
-const PERIOD = re(`${COUNT}\\s*(?:days?|weeks?|months?)`);
+const GIVES_NOTICE = re("notice|notif(?:y|ied)|inform|intimat");
 
 function checkNoticeDefault(agreement) {
     const clauses = activeClauses(agreement);
     if (!clauses.length) return noClauses("notice");
     const noticeClauses = clauses.filter((c) => c.category === "notice" || NOTICE_WORD.test(textOf(c.text)));
-    const withPeriod = noticeClauses.filter((c) => sentencesOf(textOf(c.text)).some((s) => NOTICE_WORD.test(s) && PERIOD.test(s)));
+    const withPeriod = noticeClauses.filter((c) => sentencesOf(textOf(c.text)).some((s) => GIVES_NOTICE.test(s) && NOTICE_PERIOD.test(s)));
     const says =
         "Section 106 of the Transfer of Property Act says that, unless a contract, local law or usage says otherwise, a lease for a purpose other than farming or manufacturing is month to month, and either side can end it with fifteen days' written, signed notice expiring with the end of a month of the tenancy.";
     if (withPeriod.length) {
@@ -415,7 +455,7 @@ function checkNoticeDefault(agreement) {
             summary: "The agreement sets its own notice period.",
             explanation: `${says} The agreement states its own notice period, so the default doesn't apply. For premises under the Premises Rent Control Act, section 18 still limits when a tenant can be made to leave.`,
             suggestedAction: "",
-            values: withPeriod.map((c) => ({ label: "Notice period in a clause", value: firstMatch(textOf(c.text), PERIOD) })),
+            values: withPeriod.map((c) => ({ label: "Notice period in a clause", value: firstMatch(textOf(c.text), NOTICE_PERIOD) })),
             clauseIds: [],
             paymentIds: [],
         };

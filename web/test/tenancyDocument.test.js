@@ -2,7 +2,13 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import mongoose from "mongoose";
 
-import { canSeeDocument, documentStatus, validateDocumentInput } from "../src/server/services/tenancyDocument.service.js";
+import {
+    canSeeDocument,
+    documentRuleError,
+    documentStatus,
+    needsNewResponse,
+    validateDocumentInput,
+} from "../src/server/services/tenancyDocument.service.js";
 
 const renter = new mongoose.Types.ObjectId();
 const landlord = new mongoose.Types.ObjectId();
@@ -39,4 +45,20 @@ test("amendments need the other party's acceptance; notices their acknowledgemen
     notice.responses = [{ user: landlord, response: "acknowledged" }];
     assert.equal(documentStatus(notice, agreement), "acknowledged");
     assert.equal(documentStatus({ category: "receipt", owner: renter }, agreement), null);
+});
+
+
+test("the rules for notices and amendments also hold when a document changes", () => {
+    // Checked on the whole document, since a change may name only one field.
+    assert.equal(documentRuleError({ category: "receipt", visibility: "private" }), null);
+    assert.match(documentRuleError({ category: "amendment", visibility: "private" }), /must be shared/);
+    assert.equal(documentRuleError({ category: "amendment", visibility: "shared" }), null);
+    assert.match(documentRuleError({ category: "notice", visibility: "shared", notice: {} }), /notice type/);
+    assert.equal(documentRuleError({ category: "notice", visibility: "shared", notice: { noticeType: "repair" } }), null);
+});
+
+test("an accepted amendment that changes asks for a new answer", () => {
+    for (const change of ["category", "title", "description", "effectiveAt"]) assert.equal(needsNewResponse("amendment", [change]), true, change);
+    assert.equal(needsNewResponse("amendment", ["archived"]), false);
+    assert.equal(needsNewResponse("receipt", ["title"]), false);
 });

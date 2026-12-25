@@ -299,3 +299,12 @@ test("the inputs are read from the records and shaped for the report", async () 
     assert.equal(byId(report).legal_two_person.status, "fail");
     assert.equal(byId(report).data_backup.status, "attention");
 });
+
+
+test("citations that couldn't be checked are unknown, not fine", () => {
+    const inputs = { ...goodInputs(), outdatedCitationsError: "Database unavailable." };
+    const { legal_citations_current: control } = byId(buildGovernanceReport(inputs, { now }));
+    assert.equal(control.status, "unknown");
+    assert.match(control.evidence, /couldn't be checked: Database unavailable\./);
+    assert.equal(byId(buildGovernanceReport(goodInputs(), { now })).legal_citations_current.status, "pass");
+});

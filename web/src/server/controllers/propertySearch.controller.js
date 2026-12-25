@@ -6,7 +6,7 @@ import {
   getPropertySort,
 } from "../services/propertySearch.service.js";
 
-export const searchProperties = async (req, res) => {
+export const searchProperties = async (req, res, next) => {
   try {
     const query = req.validated.query;
     const { page, limit, skip } = getPagination(query);
@@ -14,7 +14,7 @@ export const searchProperties = async (req, res) => {
 
     const [properties, total] = await Promise.all([
       Property.find(filter)
-        .populate("landlord", "displayName photoURL")
+        .populate("landlord", "displayName")
         .sort(getPropertySort(query.sort))
         .skip(skip)
         .limit(limit)
@@ -33,10 +33,6 @@ export const searchProperties = async (req, res) => {
       }),
     });
   } catch (error) {
-    console.error("Property search error:", error);
-
-    return res.status(500).json({
-      message: "Could not search properties.",
-    });
+    next(error);
   }
 };

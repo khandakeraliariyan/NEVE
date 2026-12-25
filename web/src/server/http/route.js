@@ -63,6 +63,14 @@ export function setPreflight(handler) {
 function errorResponse(error, req, res) {
     console.error(error);
 
+    // Mongoose found that the record changed after this request read it.
+    if (error?.name === "VersionError") {
+        return res.status(409).json({
+            success: false,
+            message: "Someone else changed this a moment ago. Reload the page and try again.",
+        });
+    }
+
     const statusCode =
         Number.isInteger(error?.status) && error.status >= 400 && error.status < 600 ? error.status : 500;
 

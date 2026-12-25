@@ -127,8 +127,8 @@ export function buildDemoScenario({ renterId, landlordId }) {
         stage: "move_in",
         createdBy: renterId,
         entries: [
-            { recordKey: "bathroom-ceiling", kind: "room_condition", room: "Bathroom", item: "Ceiling", condition: "good", notes: "No stains or damp at move-in.", recordedBy: renterId, recordedAt: day("2026-01-01") },
-            { recordKey: "meter-electricity", kind: "meter_reading", meterType: "electricity", reading: 5400, unit: "kWh", recordedBy: renterId, recordedAt: day("2026-01-01") },
+            { recordKey: "room:bathroom:ceiling", kind: "room_condition", room: "Bathroom", item: "Ceiling", condition: "good", notes: "No stains or damp at move-in.", recordedBy: renterId, recordedAt: day("2026-01-01") },
+            { recordKey: "meter:electricity", kind: "meter_reading", meterType: "electricity", reading: 5400, unit: "kWh", recordedBy: renterId, recordedAt: day("2026-01-01") },
         ],
     });
     return { property, inquiry, agreement, leak, moveIn };

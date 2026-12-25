@@ -99,17 +99,14 @@ function httpError(status, message, type) {
     return error;
 }
 
-// Like express.json(): parses JSON bodies up to the limit and leaves req.body
-// undefined for other content types; an empty JSON body becomes {}. Only
-// objects and arrays are accepted at the top level.
+// Like express.json(): parses JSON bodies up to the limit. Without a JSON body
+// req.body is {}, so endpoints answer with their own "field is required"
+// message. Only objects and arrays are accepted at the top level.
 export async function readJsonBody(request, req, { limitBytes = 1024 * 1024 } = {}) {
     if (request.method === "GET" || request.method === "HEAD") return;
+    req.body = {};
     const contentType = request.headers.get("content-type") ?? "";
-    if (!JSON_TYPE.test(contentType)) return;
-    if (!request.body) {
-        req.body = {};
-        return;
-    }
+    if (!JSON_TYPE.test(contentType) || !request.body) return;
 
     const declaredLength = Number(request.headers.get("content-length"));
     if (Number.isFinite(declaredLength) && declaredLength > limitBytes) {
@@ -118,10 +115,7 @@ export async function readJsonBody(request, req, { limitBytes = 1024 * 1024 } = 
 
     const buffer = Buffer.from(await request.arrayBuffer());
     if (buffer.length > limitBytes) throw httpError(413, "request entity too large", "entity.too.large");
-    if (buffer.length === 0) {
-        req.body = {};
-        return;
-    }
+    if (buffer.length === 0) return;
 
     const text = buffer.toString("utf8");
     if (!STRICT_JSON_START.test(text)) {

@@ -479,7 +479,7 @@ Take `PATCH /api/v1/reviews/abc123` from a signed-in renter:
 5. **The controller** loads the review, checks that this renter wrote it, calls the service, and answers with `res.status(200).json({ success: true, ... })`.
 6. **Errors** go to the central error handler: `next(error)`, a thrown error, or a rejected promise.
    - For a `4xx` status set on the error (`error.status = 422`), the client gets `{ success: false, message }`.
-   - Anything else becomes `500` with a generic message (or the error's `publicMessage`). It is recorded as a `SystemError`, which admins see under **Admin → System errors**. Clients never see stack traces or internal details.
+   - Anything else becomes `500` with a generic message (or the error's `publicMessage`). It is recorded as a `SystemError`, which admins see under **Admin → System errors** until 90 days after it last happened. Clients never see stack traces or internal details.
 
 The pages call the API on the same origin (`/api/v1`), so there is no CORS. A cross-site page can't call the API with the admin cookie, because it can't add the `X-Neve-Admin` header without a CORS preflight, which the API never answers.
 
@@ -768,7 +768,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 558 unit tests; no database or network needed
+npm test                      # 623 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -784,7 +784,7 @@ After clause approval, version history and amendments were added:
 
 | Check | Result |
 |---|---|
-| Unit tests | 558 of 558 pass |
+| Unit tests | 623 of 623 pass |
 | Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 0.957 |
 | Lint | 0 errors |
 | Production build | succeeds |

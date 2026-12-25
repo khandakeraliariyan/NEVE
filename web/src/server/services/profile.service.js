@@ -204,6 +204,19 @@ export async function landlordResponsiveness(landlordId, deps = {}) {
     };
 }
 
+// Address of an uploaded profile photo. It's relative, so it works wherever
+// Neve is hosted, and it redirects to a short-lived signed URL.
+export function uploadedPhotoUrl(userId) {
+    return `/api/v1/users/${userId}/photo`;
+}
+
+// The photo other people see: null when there is none or it's hidden. Uploads
+// use the current address, whatever was stored when the photo was added.
+export function visiblePhotoUrl(user) {
+    if (user.privacy?.showPhoto === false) return null;
+    return user.photoSource === "upload" ? uploadedPhotoUrl(user._id) : user.photoURL ?? null;
+}
+
 // What any visitor may see. Never contact details, addresses, identity data
 // or date of birth.
 export function buildPublicProfile(user, landlordStats = null) {
@@ -212,7 +225,7 @@ export function buildPublicProfile(user, landlordStats = null) {
         id: user._id,
         displayName: user.displayName,
         role: user.role,
-        photoURL: privacy.showPhoto === false ? null : user.photoURL ?? null,
+        photoURL: visiblePhotoUrl(user),
         bio: privacy.showBio === false ? "" : user.profile?.bio ?? "",
         memberSince: user.createdAt ?? null,
         badges: privacy.showBadges === false ? [] : publicBadges(user, landlordStats?.ownership),

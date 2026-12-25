@@ -275,7 +275,7 @@ export default function PlatformHealth() {
                                 <td className="px-5 py-3">
                                     <Badge tone="gray">{label(log.targetType)}</Badge>
                                 </td>
-                                <td className="px-5 py-3 text-xs text-muted">{log.actor?.email ?? String(log.actor?._id ?? log.actor ?? "—")}</td>
+                                <td className="px-5 py-3 text-xs text-muted">{log.actor?.displayName ?? log.actor?.email ?? "Unknown admin"}</td>
                             </tr>
                         ))}
                         {!audit.loading && (audit.data?.data ?? []).length === 0 && (

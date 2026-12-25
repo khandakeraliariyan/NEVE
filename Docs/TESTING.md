@@ -148,7 +148,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **3.2.1** **Create property**: fill every step (title, address, rent, deposit, service charge, rooms, amenities) and save as a draft.
       **Expect:** the draft is listed under **My properties**.
 - [ ] **3.2.2** **Media & floor plans**: upload two photos, set a cover, and remove one (**Remove photo**).
-      **Expect:** the thumbnails update.
+      **Expect:** the thumbnails update. A photo over the size limit is refused with "This file is too large. It can be at most 5 MB."
 - [ ] **3.2.3** **Publish listing**.
       **Expect:** the listing becomes visible on **Find Homes** when signed out.
 - [ ] **3.2.4** **Edit listing**: change the rent and save.
@@ -174,7 +174,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **3.4.2** **Viewing management**: confirm the renter's request, and later confirm the rescheduled time.
       **Expect:** both sides see the new status.
 - [ ] **3.4.3** Try to mark a viewing done before its time.
-      **Expect:** refused. After the time has passed it works.
+      **Expect:** refused. After the time has passed it works, and a request that was never answered can only be declined.
 - [ ] **3.4.4** Reply to the renter's review on the listing.
       **Expect:** the reply shows under the review.
 - [ ] **3.4.5** When the renter reports the listing, add your side to the report.
@@ -190,6 +190,8 @@ Two admins are needed because an admin can't approve a legal source they created
       **Expect:** **Platform health**.
 - [ ] **4.1.2** Try the normal `/sign-in` with the admin email.
       **Expect:** a message that admins must use the admin portal.
+- [ ] **4.1.2b** Sign out of the admin portal, then open `/admin` again.
+      **Expect:** the admin sign-in page. Signing out ends the session on the server, so a copied session cookie stops working too.
 - [ ] **4.1.3** Check the sidebar.
       **Expect:** Trust & safety (Moderation, Verification queue) · People & content (Users, Account appeals, Legal sources) · System governance (**AI governance**, Platform health, Audit trail, Security & incidents, Data retention, System jobs & delivery, System errors, Platform settings, **AI oversight**, AI evaluations, AI usage & cost).
 - [ ] **4.1.4** Confirm there is no "Legal reviewers" item, and that `/admin/reviewers`, `/legal-review` and `/cases` show "not found".
@@ -383,8 +385,8 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 - [ ] **5.5.1** **Obligations** tab: **Add obligation** (for example "Pay rent by the 5th"), then **Mark as completed**.
       **Expect:** it shows on **Legal checks → Obligations** for both people.
 - [ ] **5.5.2** Review the obligations proposed by the AI extraction: accept one and reject one.
-- [ ] **5.5.3** **Payments** tab: **Record payment** with a receipt.
-      **Expect:** the other party can dispute it. Dispute it as the other party.
+- [ ] **5.5.3** **Payments** tab: **Record payment** with a receipt, and choose who paid it (**Paid by**).
+      **Expect:** the row says who paid, and the other party can dispute it. Dispute it as the other party.
 - [ ] **5.5.4** **Legal checks → Obligations**.
       **Expect:** due and overdue items across agreements.
 - [ ] **5.5.5** On an agreement with 3 months' rent as advance, a clause asking for salami and a rent payment without a receipt, open the **Legal checks** tab.
@@ -407,7 +409,7 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 
 - [ ] **5.7.1** **Condition reports**: create a move-in report. Add room entries with condition and photos, and a meter reading.
 - [ ] **5.7.2** The other party disputes one entry.
-      **Expect:** it is marked disputed.
+      **Expect:** it is marked disputed. Nobody can confirm or dispute an entry they recorded themselves.
 - [ ] **5.7.3** Create a move-out report, then **Compare move-in vs move-out**.
       **Expect:** the differences are highlighted.
 
@@ -417,7 +419,8 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
       **Expect:** the landlord is notified.
 - [ ] **5.8.2** Landlord: **Post update**, add a contractor (name and phone), change the status, and set who pays.
       **Expect:** the renter sees each update.
-- [ ] **5.8.3** Mark it completed.
+- [ ] **5.8.3** Mark it completed, then move it back to in progress.
+      **Expect:** it is open again, without a completion date.
 
 ### 5.9 Evidence graph and integrity
 
@@ -448,10 +451,10 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 - [ ] **5.11.3** **Save private draft** of a statement, then **Share statement**.
       **Expect:** the confirmation mentions only "the other party", and the other party sees only shared statements.
 - [ ] **5.11.4** **Review evidence**: **Add to case** files from the agreement, view them in the viewer, and remove one.
-      **Expect:** removed files show under "Removed (kept for history)".
+      **Expect:** removed files show under "Removed (kept for history)". Only the person who added a file can remove it, so the other party sees no **Remove from case** button on it.
 - [ ] **5.11.5** **Download case report (PDF)**.
 - [ ] **5.11.6** Close the case.
-      **Expect:** it can't be edited.
+      **Expect:** it can't be edited, and files can't be added or removed.
 
 ---
 

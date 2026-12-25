@@ -298,6 +298,9 @@ const obligationSchema = new mongoose.Schema(
         recurrence: {
             frequency: { type: String, enum: ["none", "weekly", "monthly", "quarterly", "yearly"], default: "none" },
             until: { type: Date, default: null },
+            // The day the series was set up with, kept while a shorter month
+            // moves a due date earlier (31 Jan, 28 Feb, 31 Mar).
+            dayOfMonth: { type: Number, min: 1, max: 31, default: null },
         },
         completions: {
             type: [

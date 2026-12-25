@@ -59,6 +59,7 @@ export async function getNeighborhoodInsights(req, res, next) {
             fetchedAt: nearbyData.fetchedAt,
             radiusMeters: nearbyData.radiusMeters,
             cached: nearbyData.cached,
+            ...(nearbyData.stale ? { stale: true, notice: nearbyData.notice } : {}),
             attribution: nearbyData.attribution,
             distanceNote:
                 "Distances are straight-line estimates, not walking or driving distances.",

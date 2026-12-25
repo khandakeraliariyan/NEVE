@@ -83,10 +83,13 @@ function RespondPanel({ viewing, onDone }) {
                 onChange={(e) => setNote(e.target.value)}
             />
             <ErrorBox error={error} />
+            {isPast(viewing.requestedDate) && <p className="text-xs text-amber-ink">The requested time has passed, so move the viewing to a new time or decline it.</p>}
             <div className="flex gap-2">
-                <Button className="flex-1" disabled={busy} onClick={() => respond("confirmed")}>
-                    ✓ Confirm viewing
-                </Button>
+                {!isPast(viewing.requestedDate) && (
+                    <Button className="flex-1" disabled={busy} onClick={() => respond("confirmed")}>
+                        ✓ Confirm viewing
+                    </Button>
+                )}
                 <Button variant="danger" disabled={busy} onClick={() => respond("declined")}>
                     Decline
                 </Button>
