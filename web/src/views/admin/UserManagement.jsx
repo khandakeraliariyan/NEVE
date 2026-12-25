@@ -77,6 +77,28 @@ function SetupLinkBox({ link, instructions }) {
     );
 }
 
+// How many accounts there are in all, whatever the search below shows.
+function UserCounts({ counts }) {
+    const users = counts.data?.data?.users;
+    const boxes = [
+        ["Total users", users?.total],
+        ["Renters", users?.byRole?.renter],
+        ["Landlords", users?.byRole?.landlord],
+        ["Admins", users?.byRole?.admin],
+        ["Deactivated", users?.suspended],
+    ];
+    return (
+        <div className="mb-4 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {boxes.map(([title, value]) => (
+                <Card key={title}>
+                    <p className="eyebrow">{title}</p>
+                    <p className="mt-2 text-3xl font-semibold">{value ?? (counts.loading ? "…" : "—")}</p>
+                </Card>
+            ))}
+        </div>
+    );
+}
+
 export default function UserManagement() {
     const { profile } = useAuth();
     const [role, setRole] = useState("");
@@ -88,6 +110,11 @@ export default function UserManagement() {
     const [message, setMessage] = useState(null);
     const list = useApi(() => api.get("/admin/users", { role, q, page, limit: PAGE_SIZE }), [role, q, page]);
     const users = list.data?.data ?? [];
+    const counts = useApi(() => api.get("/admin/dashboard/overview"), []);
+    const reload = () => {
+        list.reload();
+        counts.refresh();
+    };
 
     const [addingStaff, setAddingStaff] = useState(false);
     const [setupLink, setSetupLink] = useState(null);
@@ -115,7 +142,7 @@ export default function UserManagement() {
         try {
             await api.patch(`/admin/users/${user._id}/role`, { action: toLandlord ? "make_landlord" : "make_renter" });
             setMessage(`${user.displayName} is now a ${next}.`);
-            list.reload();
+            reload();
         } catch (err) {
             setError(err);
         } finally {
@@ -137,7 +164,7 @@ export default function UserManagement() {
         try {
             await api.patch(`/admin/users/${user._id}/status`, { isActive, ...(reason?.trim() ? { reason: reason.trim() } : {}) });
             setMessage(`${user.displayName} is now ${isActive ? "active" : "deactivated"}.`);
-            list.reload();
+            reload();
         } catch (err) {
             setError(err);
         } finally {
@@ -164,11 +191,12 @@ export default function UserManagement() {
                         setAddingStaff(false);
                         setMessage(payload.message);
                         setSetupLink({ link: payload.data?.setupLink, instructions: payload.data?.instructions });
-                        list.reload();
+                        reload();
                     }}
                 />
             )}
             <SetupLinkBox link={setupLink?.link} instructions={setupLink?.instructions} />
+            <UserCounts counts={counts} />
             <Card className="mb-4">
                 <form
                     className="flex flex-wrap gap-3 text-sm"
