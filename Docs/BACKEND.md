@@ -225,7 +225,7 @@ same result, and they work without an AI key.
 | `geocode` | Renter, landlord | Address lookup for maps (60 requests per 15 minutes per IP) |
 | `tenancy` (77 endpoints) | Renter, landlord | Agreements, invitations, clauses and AI extraction, obligations, payments and receipts, documents, condition reports, maintenance, evidence links and graph, integrity, evidence report, legal links and suggestions, clause rewrites, proposals, approval and amendments, risk analysis, compliance and legal checks, Risk Sentinel, dispute cases |
 | `copilot` | Renter, landlord (switchable per role) | Conversations, questions, exports, cited sections, reporting answers |
-| `legal-sources` | Public | Approved sources, jurisdictions, law search (Legal library) |
+| `legal-sources` | Public | Approved sources, jurisdictions, law search |
 | `admin` | Admin | Platform settings and email templates |
 | `admin/dashboard`, `admin/users`, `admin/verifications`, `admin/moderation`, `admin/privacy`, `admin/security`, `admin/system`, `admin/audit-logs` | Admin | Overview, users and staff, appeals, verification queue, moderation, privacy requests, incidents, jobs, errors, deliveries, audit log |
 | `admin/legal-sources` | Admin | Source workflow, flags, outdated citations |

@@ -87,7 +87,7 @@ Folders in brackets, such as `(public)`, group pages without adding to the URL.
 
 | Who | URLs |
 |---|---|
-| Renter and landlord (`ROLES.TENANCY`) | `/agreements`, `/agreements/[agreementId]` and its `/clauses`, `/risks`, `/documents`, `/evidence`, `/condition` (and `/condition/compare`), `/maintenance`, `/cases`; `/cases/[caseId]`; `/compliance`, `/risk-sentinel`, `/copilot`, `/legal-library`, `/invitations`, `/invitations/[invitationId]` |
+| Renter and landlord (`ROLES.TENANCY`) | `/agreements`, `/agreements/[agreementId]` and its `/clauses`, `/risks`, `/documents`, `/evidence`, `/condition` (and `/condition/compare`), `/maintenance`, `/cases`; `/cases/[caseId]`; `/compliance`, `/risk-sentinel`, `/copilot`, `/invitations`, `/invitations/[invitationId]` |
 | Renter | `/renter` (dashboard), `/saved`, `/saved-searches`, `/recommendations`, `/viewings` |
 | Landlord | `/dashboard`, `/listings`, `/listings/new`, `/listings/[id]/edit`, `/listings/[id]/media`, `/listings/[id]/claims`, `/listings/viewings`, `/listings/warnings` |
 | Renter and landlord | `/inquiries` (shared view), `/verification` (`ROLES.VERIFICATION`) |
@@ -256,7 +256,7 @@ After a change, call `risk.reload()`. Pass `{ enabled: false }` to wait.
 | `landlord/` | Dashboard, my properties, property form, media, claims, listing warnings, viewing management |
 | `shared/` | Inquiries (renter and landlord) |
 | `tenancy/` | Agreements and every agreement tab: clauses, AI panels, rewrites, risks, legal checks, documents, condition, maintenance, evidence graph, integrity, cases and statements, compliance, Risk Sentinel, invitations |
-| `legal/` | Legal Copilot, Legal library, Legal sources (admin), AI oversight (admin) |
+| `legal/` | Legal Copilot, Legal sources (admin), AI oversight (admin) |
 | `account/` | Settings panels, notifications, verification, appeals |
 | `admin/` | GovernanceIQ, platform health, users, appeals, verification queue, moderation, audit trail, security, data retention, system jobs and errors, notification deliveries, settings, AI usage, AI evaluations |
 

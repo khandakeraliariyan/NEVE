@@ -65,7 +65,6 @@ const PARTY_TENANCY_NAV = (invitationsLabel) => [
     {
         title: "Legal help",
         items: [
-            { to: "/legal-library", label: "Legal library" },
             { to: "/copilot", label: "Legal Copilot" },
         ],
     },

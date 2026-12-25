@@ -83,7 +83,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **2.1.1** **Sign up** with email (or Google) and choose **Renter** on **Complete your profile**.
       **Expect:** you land on the renter **Dashboard**.
 - [ ] **2.1.2** Check the sidebar.
-      **Expect:** Dashboard · ContractMind (Contracts, Open issues, Legal checks, Invitations) · Legal help (Legal library, Legal Copilot) · Discovery & saved · Communications · Account (Notifications, Verification, Settings).
+      **Expect:** Dashboard · ContractMind (Contracts, Open issues, Legal checks, Invitations) · Legal help (Legal Copilot) · Discovery & saved · Communications · Account (Notifications, Verification, Settings).
 - [ ] **2.1.3** **Settings**: change the display name and phone, write a bio, fill the renter details and emergency contact, then **Save details**.
       **Expect:** saved, and still there after reload.
 - [ ] **2.1.4** **Settings**: change the privacy switches (photo, badges, bio). Open your public profile with **View public page**.
@@ -323,10 +323,8 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 - [ ] **5.1.5** Open the agreement. Check the tabs **Overview, Obligations, Payments, Activity**.
       **Expect:** there is no "Sharing" tab.
 
-### 5.2 Legal Copilot and Legal library
+### 5.2 Legal Copilot
 
-- [ ] **5.2.1** **Legal library**: browse the approved sources and search for "deposit".
-      **Expect:** matching sections. Only approved sources are shown.
 - [ ] **5.2.2** **Legal Copilot** → **New conversation** (general). Ask "How much advance rent can a landlord take?"
       **Expect:** an answer with citations to approved sections. Clicking a citation shows the section text and "approved [date]".
 - [ ] **5.2.3** New conversation linked to the agreement. Ask about the deposit clause.
