@@ -9,7 +9,7 @@ NEVE is **ContractMind for tenancy agreements in Bangladesh**, built for the Jus
 | **3. Proposed revisions** | **Clauses** | AI or either party proposes wording. It is shown as a redline, and the fixed rules check it before anyone agrees. |
 | **4. Approval** | **Clauses** | Wording replaces a clause only after both parties agree. Every earlier version is kept, and the changes download as an amendment to sign. |
 
-The home page has a clause checker anyone can try without an account. It runs the same legal rules in the browser. See the [180-second demo script](Docs/CONTRACTMIND-DEMO.md).
+The home page has a clause checker anyone can try without an account. It runs the same legal rules in the browser. See the [demo guide](Docs/CONTRACTMIND-DEMO.md).
 
 **Supporting features.** These serve the contract review and aren't separate products: Legal Copilot (questions about a clause, answered from approved law with citations), open issues across contracts (Risk Sentinel in the code), legal checks across contracts (ComplianceOS), AI governance for admins (GovernanceIQ), and the evidence graph. Rental listings are where a renter and landlord first connect, which an agreement starts from.
 
@@ -830,5 +830,5 @@ NEVE is a feature-rich MVP/prototype with broad frontend and backend workflows. 
 | [Manual test plan](Docs/TESTING.md) | Step-by-step test of every feature for each role |
 | [Frontend guide](Docs/FRONTEND.md) | Pages, routing, sign-in, components and how pages call the API |
 | [Project documentation (PDF)](Docs/NEVE-Project-Documentation.pdf) | The whole project in one document: product, design, setup, operations and quality. Printed from [its HTML source](Docs/NEVE-Project-Documentation.html), which says how to rebuild it |
-| [ContractMind demo script](Docs/CONTRACTMIND-DEMO.md) | A 180-second demo, the evidence for each judging criterion, and what is still missing |
+| [ContractMind demo guide](Docs/CONTRACTMIND-DEMO.md) | What to show, say and leave out in the demo, questions judges may ask, test results, and what is still missing |
 | [Backend guide](Docs/BACKEND.md) | API structure, request flow, roles and access, data model, AI calls, jobs and scripts |
