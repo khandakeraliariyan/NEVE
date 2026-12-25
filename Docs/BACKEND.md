@@ -408,7 +408,7 @@ Run from `web/`.
 | `npm run create-admin -- --email … --name …` | Create an admin or reset their password (`--promote` turns a user into an admin) |
 | `npm run import-legal-sources -- --as admin@… [--submit] legal-corpus/*.json` | Import legal sources as drafts (or in review); another admin approves them |
 | `npm run remove-legal-reviewers [-- --confirm]` | One-off migration: turns old legal reviewer accounts into renters and clears their leftover access |
-| `npm run seed-listings`, `npm run seed-demo-data`, `npm run seed-demo` | Demo listings, demo activity, and the `[DEMO]` scenario (an agreement that shows all five JusticeSphere challenges, plus a disputed leak) |
+| `npm run seed-listings`, `npm run seed-demo-data`, `npm run seed-demo` | Demo listings, demo activity, and the sample contract (an agreement that shows all five JusticeSphere challenges, plus a disputed leak) |
 | `npm run backup`, `npm run restore-backup` | Back up to R2, list or restore backups |
 | `npm run eval` | AI evaluation (`--live` calls Claude, `--save` stores the run for the admin page) |
 

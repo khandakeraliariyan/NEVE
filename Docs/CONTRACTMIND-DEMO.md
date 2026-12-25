@@ -7,7 +7,7 @@ For the team presenting Neve under **Justicesphere AI: ContractMind**.
 ## Before you present
 
 1. Import the legal corpus and approve it with a second admin (README, "Preparing a demo").
-2. Run `npm run seed-demo -- --renter ... --landlord ... --confirm --reset` from `web/`. This replaces earlier `[DEMO]` records for those two accounts.
+2. Run `npm run seed-demo -- --renter ... --landlord ... --confirm --reset` from `web/`. This creates the **Dhanmondi flat rental agreement**, or puts it back to the start if those two accounts already have it. It is a sample contract, and its listing says so: tell the judges if they ask.
 3. Sign in as the renter in one browser and the landlord in another.
 4. Record a full run as a fallback. Rehearse to 165 seconds.
 
@@ -15,7 +15,7 @@ For the team presenting Neve under **Justicesphere AI: ContractMind**.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00–0:20 | The `[DEMO]` agreement | "Renters sign contracts they can't check. This one lets the landlord evict at any time and asks for a salami." |
+| 0:00–0:20 | **Contracts** → **Dhanmondi flat rental agreement** | "Renters sign contracts they can't check. This one lets the landlord evict at any time and asks for a salami." |
 | 0:20–0:55 | **Risk check** → open the eviction finding | "Neve quotes the exact clause and cites section 18 of the Premises Rent Control Act. These legal findings come from fixed rules, not AI, so the same contract always gets the same answer." |
 | 0:55–1:30 | **Clauses** → "Vacating the flat" → **Show 1 proposed wording** | "Here is a fairer clause as a redline. Before anyone agrees, the rules check the new wording: eviction at will goes from *may conflict* to *passes*. AI can draft wording, but it never marks its own work." |
 | 1:30–2:05 | As the landlord: **I agree with this wording** → **Apply to the clause** → **Show version history** | "Nothing changes until both sides agree. The old wording and both approvals are kept." |
@@ -59,7 +59,7 @@ One document contains hidden instructions meant to make the AI extract false val
 
 > "On a small set of invented agreements that we labelled ourselves, AI extraction got every expected fact, clause type and obligation right. It also ignored instructions hidden in one document. It cost about 2 cents per document for each type of extraction. Lawyer-labelled real contracts are our next step."
 
-Extraction averaged about 20 seconds a document in this test, so present with the prepared `[DEMO]` agreement instead of uploading a contract live.
+Extraction averaged about 20 seconds a document in this test, so present with the prepared **Dhanmondi flat rental agreement** instead of uploading a contract live.
 
 ## What to collect, in this order
 

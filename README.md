@@ -384,7 +384,7 @@ Run each command from `web/`.
 | `npm run remove-legal-reviewers` | One-off migration for databases created before the legal reviewer role was removed: previews the changes, and with `-- --confirm` turns reviewer accounts into renter accounts and clears their leftover access. |
 | `npm run seed-listings` | Add 20 realistic, published Bangladeshi listings with photos (see [Preparing a demo](#preparing-a-demo)). `-- --dry-run` validates only; `-- --confirm --reset` replaces an earlier seed. |
 | `npm run seed-demo-data` | Prepare demo accounts: profiles, a landlord with listings, and a renter with saved homes, inquiries, viewings, notifications and a review. `-- --remove` deletes one renter's demo records. |
-| `npm run seed-demo` | Create the synthetic `[DEMO]` scenario for two existing demo accounts: an agreement that shows all five JusticeSphere challenges, and a disputed leak. `-- --dry-run` validates only. |
+| `npm run seed-demo` | Create the sample contract, **Dhanmondi flat rental agreement**, for two existing demo accounts: an agreement that shows all five JusticeSphere challenges, and a disputed leak. `-- --dry-run` validates only. |
 
 Restoring a backup (needs R2):
 
@@ -662,7 +662,7 @@ The demo uses one synthetic dispute and the real legal corpus. Run these from `w
    ```
 
    Notifications are inserted directly, so the demo sends no email.
-4. **Scenario.** Create the `[DEMO]` listing, agreement, payments, maintenance request and condition record:
+4. **Scenario.** Create the sample listing, agreement, obligations, payments, maintenance request and condition record:
 
    ```bash
    npm run seed-demo -- --dry-run
@@ -670,7 +670,7 @@ The demo uses one synthetic dispute and the real legal corpus. Run these from `w
    npm run seed-demo -- --renter ... --landlord ... --confirm --reset   # replace an earlier demo
    ```
 
-5. **Walkthrough.** The `[DEMO]` agreement asks for three months' rent as advance and a salami, lets the landlord raise the rent or end the tenancy at will, and has four rent payments without receipts. Everything below works without an AI key except where noted. Sign in as the renter and open the agreement:
+5. **Walkthrough.** The sample agreement, **Dhanmondi flat rental agreement**, asks for three months' rent as advance and a salami, lets the landlord raise the rent or end the tenancy at will, and has four rent payments without receipts. Everything below works without an AI key except where noted. Sign in as the renter and open the agreement:
    1. **ComplianceOS:** the **Legal checks** tab shows three possible conflicts with the Premises Rent Control Act (advance, salami, eviction at will), two to review (rent raised at will, receipts) and one pass (notice). Open a check to show the values used, the clause and the approved section text. With R2 file storage set up, attach a receipt to a payment, then **Check again**.
    2. **ContractMind:** **Risk check** → **Run risk check** (with an AI key, the AI review runs too). The legal findings sit with the rule findings, each with its decision trace and a link to suggest fairer wording for the clause. Then open **Clauses** → "Vacating the flat" → **Show 1 proposed wording**: the renter has proposed a fairer clause, and the check shows eviction at will going from *may conflict* to *passes*. As the landlord, **I agree with this wording** → **Apply to the clause** → **Download amendment to sign**. This needs no AI key.
    3. **Legal Copilot:** on **Legal checks**, **Ask Legal Copilot**, then send "Is my agreement legal under the rent law?". Without an AI key, the answer comes from the legal checks and says so.

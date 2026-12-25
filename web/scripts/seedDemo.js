@@ -1,7 +1,8 @@
-// Seeds one SYNTHETIC tenancy-dispute scenario for demonstrations: a listing,
-// an agreement with clauses and payments, a disputed maintenance request and
-// a move-in condition record. All names, places and amounts are invented and
-// every record title starts with "[DEMO]".
+// Seeds one invented tenancy dispute for demonstrations: a listing, an
+// agreement with clauses, obligations and payments, a disputed maintenance
+// request and a move-in condition record. The titles read like real ones, so the
+// listing's description says it is a sample, and the agreement's audit trail
+// starts with "demo_scenario_seeded", which is how --reset finds it.
 //
 // The agreement is built to show each JusticeSphere challenge: three months'
 // advance, a salami clause, rent raised at the landlord's discretion, an
@@ -29,7 +30,10 @@ import TenancyAgreement from "../src/server/models/TenancyAgreement.js";
 import User from "../src/server/models/User.js";
 import { appendAuditEvent } from "../src/server/services/tenancyAgreement.service.js";
 
-const DEMO = "[DEMO]";
+const SEEDED = "demo_scenario_seeded";
+// Find a seeded agreement and its listing, whatever their titles say.
+export const DEMO_AGREEMENT = { "auditTrail.action": SEEDED };
+export const DEMO_LISTING = { description: { $regex: "Neve demonstration" } };
 const args = process.argv.slice(2);
 const valueOf = (name) => {
     const index = args.indexOf(`--${name}`);
@@ -41,13 +45,16 @@ const day = (value) => new Date(`${value}T00:00:00.000Z`);
 export function buildDemoScenario({ renterId, landlordId }) {
     const property = new Property({
         landlord: landlordId,
-        title: `${DEMO} 2-bedroom flat, Road 12 (synthetic listing)`,
-        description: "Synthetic listing for a Neve demonstration. Not a real property.",
+        title: "2-bedroom flat, Road 12, Dhanmondi",
+        description: "Bright flat on the third floor with a balcony, a short walk from Dhanmondi Lake. Suits a small family. This is a sample listing for a Neve demonstration, not a real property.",
         propertyType: "apartment",
         address: { area: "Dhanmondi", city: "Dhaka" },
         bedrooms: 2,
         bathrooms: 2,
+        areaSqft: 1150,
+        floor: 3,
         furnishing: "unfurnished",
+        amenities: ["Lift", "Generator backup", "Gas line", "24/7 security"],
         pricing: { monthlyRent: 22000, securityDeposit: 44000, advanceRent: null },
         status: "paused",
     });
@@ -55,26 +62,28 @@ export function buildDemoScenario({ renterId, landlordId }) {
         property: property._id,
         renter: renterId,
         landlord: landlordId,
-        message: `${DEMO} Synthetic inquiry for the demonstration scenario.`,
+        message: "Hello, we are a family of three looking for a 2-bedroom flat in Dhanmondi from 1 October. Is yours still available?",
         status: "accepted",
     });
     const clause = (category, heading, text) => ({ category, heading, text, origin: "user", reviewStatus: "confirmed", createdBy: landlordId, updatedBy: landlordId });
+    // Marked as already reminded, so the demo never sends a reminder.
+    const obligation = (createdBy, responsibleParty, category, description, { dueAt = null, ...rest } = {}) => ({ responsibleParty, category, description, dueAt, dueReminderFor: dueAt, overdueNotifiedFor: dueAt, createdBy, updatedBy: createdBy, ...rest });
     const agreement = new TenancyAgreement({
         property: property._id,
         inquiry: inquiry._id,
         renter: renterId,
         landlord: landlordId,
         createdBy: landlordId,
-        title: `${DEMO} Road 12 flat tenancy (synthetic)`,
+        title: "Dhanmondi flat rental agreement",
         jurisdiction: "Bangladesh",
         status: "shared",
-        startAt: day("2026-01-01"),
-        endAt: day("2026-12-31"),
+        startAt: day("2026-10-01"),
+        endAt: day("2027-09-30"),
         monthlyRentBdt: 25000,
         depositBdt: 50000,
         advanceRentBdt: 75000,
         clauses: [
-            clause("term", "Term", "This tenancy runs from 1 January 2026 to 31 December 2026."),
+            clause("term", "Term", "This tenancy runs from 1 October 2026 to 30 September 2027."),
             clause("rent", "Rent", "The tenant shall pay a monthly rent of Tk 25,000 by the 5th day of each month by bank transfer. The landlord may increase the rent at any time at the landlord's discretion."),
             clause("deposit", "Advance", "The tenant has paid three months' rent, Tk 75,000, as advance, to be adjusted against the last three months of the tenancy."),
             clause("other", "Salami", "The tenant shall also pay a salami of Tk 30,000 at signing, which is not refundable."),
@@ -83,13 +92,18 @@ export function buildDemoScenario({ renterId, landlordId }) {
             clause("notice", "Ending the tenancy", "Either party may end this agreement by giving two months' written notice."),
             clause("term", "Vacating the flat", "The landlord may ask the tenant to vacate the flat at any time at the landlord's sole discretion."),
         ],
+        obligations: [
+            obligation(landlordId, "renter", "payment", "Pay the monthly rent of Tk 25,000 by bank transfer.", { dueAt: day("2027-01-05"), amountBdt: 25000, recurrence: { frequency: "monthly", until: day("2027-09-30"), dayOfMonth: 5 } }),
+            obligation(renterId, "landlord", "maintenance", "Have a plumber inspect the leak above the bathroom ceiling.", { dueAt: day("2026-12-31") }),
+            obligation(landlordId, "shared", "notice", "Give two months' written notice before ending the tenancy."),
+        ],
         payments: [
-            { paymentType: "deposit", amountBdt: 50000, paidAt: day("2025-12-28"), payer: "renter", recordedBy: renterId },
-            { paymentType: "advance", amountBdt: 75000, paidAt: day("2025-12-28"), payer: "renter", recordedBy: renterId },
-            { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-01-04"), payer: "renter", recordedBy: renterId },
-            { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-02-05"), payer: "renter", recordedBy: renterId },
-            { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-03-05"), payer: "renter", recordedBy: renterId },
-            { paymentType: "rent", amountBdt: 20000, paidAt: day("2026-03-05"), payer: "renter", recordedBy: landlordId },
+            { paymentType: "deposit", amountBdt: 50000, paidAt: day("2026-09-28"), payer: "renter", recordedBy: renterId },
+            { paymentType: "advance", amountBdt: 75000, paidAt: day("2026-09-28"), payer: "renter", recordedBy: renterId },
+            { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-10-04"), payer: "renter", recordedBy: renterId },
+            { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-11-05"), payer: "renter", recordedBy: renterId },
+            { paymentType: "rent", amountBdt: 25000, paidAt: day("2026-12-05"), payer: "renter", recordedBy: renterId },
+            { paymentType: "rent", amountBdt: 20000, paidAt: day("2026-12-05"), payer: "renter", recordedBy: landlordId },
         ],
     });
     // Wording the renter has proposed and agreed to, waiting for the landlord:
@@ -103,22 +117,22 @@ export function buildDemoScenario({ renterId, landlordId }) {
         requestedBy: renterId,
         responses: [{ user: renterId, response: "agree" }],
     });
-    appendAuditEvent(agreement, landlordId, "demo_scenario_seeded");
+    appendAuditEvent(agreement, landlordId, SEEDED);
     const leak = new MaintenanceRequest({
         agreement: agreement._id,
         property: property._id,
-        title: `${DEMO} Water leak from the bathroom ceiling`,
-        description: "Water has been dripping from the bathroom ceiling since 10 March. The stain is spreading and the light fitting is wet.",
+        title: "Water leak from the bathroom ceiling",
+        description: "Water has been dripping from the bathroom ceiling since 10 December. The stain is spreading and the light fitting is wet.",
         location: "Bathroom",
         category: "plumbing",
         priority: "high",
         status: "disputed",
         submittedBy: renterId,
-        createdAt: day("2026-03-10"),
+        createdAt: day("2026-12-10"),
         history: [
-            { actor: renterId, status: "submitted", message: "Reported the leak. Photos to follow.", createdAt: day("2026-03-10") },
-            { actor: landlordId, status: "disputed", responsibility: "renter", message: "The leak was caused by misuse of the bathroom, so the tenant should pay for it.", createdAt: day("2026-03-12") },
-            { actor: renterId, responsibility: "landlord", message: "The pipe above the ceiling is old; the leak started without any use of the bathroom.", createdAt: day("2026-03-13") },
+            { actor: renterId, status: "submitted", message: "Reported the leak. Photos to follow.", createdAt: day("2026-12-10") },
+            { actor: landlordId, status: "disputed", responsibility: "renter", message: "The leak was caused by misuse of the bathroom, so the tenant should pay for it.", createdAt: day("2026-12-12") },
+            { actor: renterId, responsibility: "landlord", message: "The pipe above the ceiling is old; the leak started without any use of the bathroom.", createdAt: day("2026-12-13") },
         ],
     });
     const moveIn = new ConditionReport({
@@ -127,22 +141,22 @@ export function buildDemoScenario({ renterId, landlordId }) {
         stage: "move_in",
         createdBy: renterId,
         entries: [
-            { recordKey: "room:bathroom:ceiling", kind: "room_condition", room: "Bathroom", item: "Ceiling", condition: "good", notes: "No stains or damp at move-in.", recordedBy: renterId, recordedAt: day("2026-01-01") },
-            { recordKey: "meter:electricity", kind: "meter_reading", meterType: "electricity", reading: 5400, unit: "kWh", recordedBy: renterId, recordedAt: day("2026-01-01") },
+            { recordKey: "room:bathroom:ceiling", kind: "room_condition", room: "Bathroom", item: "Ceiling", condition: "good", notes: "No stains or damp at move-in.", recordedBy: renterId, recordedAt: day("2026-10-01") },
+            { recordKey: "meter:electricity", kind: "meter_reading", meterType: "electricity", reading: 5400, unit: "kWh", recordedBy: renterId, recordedAt: day("2026-10-01") },
         ],
     });
     return { property, inquiry, agreement, leak, moveIn };
 }
 
 async function removeEarlierDemo(renterId, landlordId) {
-    const agreements = await TenancyAgreement.find({ renter: renterId, landlord: landlordId, title: { $regex: "^\\[DEMO\\]" } }).select("_id property inquiry");
+    const agreements = await TenancyAgreement.find({ renter: renterId, landlord: landlordId, ...DEMO_AGREEMENT }).select("_id property inquiry");
     for (const agreement of agreements) {
         await Promise.all([
-            MaintenanceRequest.deleteMany({ agreement: agreement._id, title: { $regex: "^\\[DEMO\\]" } }),
+            MaintenanceRequest.deleteMany({ agreement: agreement._id }),
             ConditionReport.deleteMany({ agreement: agreement._id }),
             ContractRiskAnalysis.deleteMany({ agreement: agreement._id }),
-            Inquiry.deleteOne({ _id: agreement.inquiry, message: { $regex: "^\\[DEMO\\]" } }),
-            Property.deleteOne({ _id: agreement.property, landlord: landlordId, title: { $regex: "^\\[DEMO\\]" } }),
+            Inquiry.deleteOne({ _id: agreement.inquiry, property: agreement.property }),
+            Property.deleteOne({ _id: agreement.property, landlord: landlordId, ...DEMO_LISTING }),
         ]);
         await TenancyAgreement.deleteOne({ _id: agreement._id });
     }
@@ -174,7 +188,7 @@ async function main() {
         ]);
         if (!renter) throw new Error(`No active renter account has the email ${renterEmail}.`);
         if (!landlord) throw new Error(`No active landlord account has the email ${landlordEmail}.`);
-        const existing = await TenancyAgreement.exists({ renter: renter._id, landlord: landlord._id, title: { $regex: "^\\[DEMO\\]" } });
+        const existing = await TenancyAgreement.exists({ renter: renter._id, landlord: landlord._id, ...DEMO_AGREEMENT });
         if (existing && !args.includes("--reset")) throw new Error("A demo scenario already exists for these accounts. Re-run with --reset to replace it.");
         if (existing) console.log(`Removed ${await removeEarlierDemo(renter._id, landlord._id)} earlier demo scenario(s).`);
         const docs = buildDemoScenario({ renterId: renter._id, landlordId: landlord._id });

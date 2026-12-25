@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import mongoose from "mongoose";
 
-import { buildDemoScenario } from "../scripts/seedDemo.js";
+import { buildDemoScenario, DEMO_AGREEMENT, DEMO_LISTING } from "../scripts/seedDemo.js";
 import { legalFindings, ruleFindings } from "../src/server/services/contractRisk.service.js";
 import { buildRecordGraphParts } from "../src/server/services/evidenceGraphRecords.service.js";
 import { analyzeAgreementEvidence } from "../src/server/services/evidenceGraphAnalysis.service.js";
@@ -17,7 +17,14 @@ test("the seeded demo scenario produces the findings the demo script shows", asy
     const { property, agreement, leak, moveIn } = buildDemoScenario(ids);
     for (const doc of Object.values(buildDemoScenario(ids))) await doc.validate();
 
-    assert.ok(agreement.title.startsWith("[DEMO]") && property.title.startsWith("[DEMO]") && leak.title.startsWith("[DEMO]"));
+    // The titles read like real ones, so the listing says it is a sample, and
+    // --reset finds the agreement by its audit entry.
+    for (const { title } of [property, agreement, leak]) assert.doesNotMatch(title, /demo|synthetic/i);
+    assert.match(property.description, new RegExp(DEMO_LISTING.description.$regex));
+    assert.match(property.description, /not a real property/);
+    assert.equal(agreement.pendingAuditEvents[0].action, DEMO_AGREEMENT["auditTrail.action"]);
+    // Its due dates never send a reminder.
+    for (const o of agreement.obligations) for (const sent of [o.dueReminderFor, o.overdueNotifiedFor]) assert.equal(sent?.getTime(), o.dueAt?.getTime());
 
     const findings = ruleFindings(agreement.toObject());
     const keys = findings.map((f) => f.key);

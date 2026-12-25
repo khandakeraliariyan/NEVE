@@ -11,7 +11,7 @@
 //   npm run seed-demo-data -- --renter you@gmail.com --keep-profile --confirm
 //       attaches the demo activity to a real account without changing its name or details
 //   npm run seed-demo-data -- --renter you@gmail.com --remove [--confirm]
-//       deletes the demo activity and the [DEMO] agreement of that account (preview unless --confirm);
+//       deletes the demo activity and the seed-demo agreement of that account (preview unless --confirm);
 //       the account, its name and the seeded listings stay
 //
 // The two accounts must already exist in Firebase (see secrets/local-accounts.txt).
@@ -35,6 +35,7 @@ import TenancyAgreement from "../src/server/models/TenancyAgreement.js";
 import UploadedFile from "../src/server/models/UploadedFile.js";
 import User from "../src/server/models/User.js";
 import ViewingRequest from "../src/server/models/ViewingRequest.js";
+import { DEMO_AGREEMENT, DEMO_LISTING } from "./seedDemo.js";
 
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
@@ -130,7 +131,7 @@ async function removeFor(email) {
     const renter = await User.findOne({ email, role: "renter" }).select("_id displayName");
     if (!renter) throw new Error(`No renter account has the email ${email}.`);
     const confirm = flag("confirm");
-    const agreements = await TenancyAgreement.find({ renter: renter._id, title: { $regex: "^\\[DEMO\\]" } }).select("_id inquiry property landlord");
+    const agreements = await TenancyAgreement.find({ renter: renter._id, ...DEMO_AGREEMENT }).select("_id inquiry property landlord");
     const agreementIds = agreements.map((a) => a._id);
     const inquiries = await Inquiry.find({ renter: renter._id }).select("_id");
     const inquiryIds = inquiries.map((i) => i._id);
@@ -148,8 +149,8 @@ async function removeFor(email) {
         ["maintenance requests", MaintenanceRequest, { agreement: { $in: agreementIds } }],
         ["condition reports", ConditionReport, { agreement: { $in: agreementIds } }],
         ["risk analyses", ContractRiskAnalysis, { agreement: { $in: agreementIds } }],
-        ["[DEMO] agreements", TenancyAgreement, { _id: { $in: agreementIds } }],
-        ["[DEMO] listings", Property, { _id: { $in: agreements.map((a) => a.property) }, title: { $regex: "^\\[DEMO\\]" } }],
+        ["demo agreements", TenancyAgreement, { _id: { $in: agreementIds } }],
+        ["demo listings", Property, { _id: { $in: agreements.map((a) => a.property) }, ...DEMO_LISTING }],
     ];
     for (const [label, Model, filter] of plan) {
         const count = await Model.countDocuments(filter);
