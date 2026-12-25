@@ -2,10 +2,10 @@
 import Announcement from "./Announcement";
 import CopilotLauncher from "./CopilotLauncher";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import NavLink from "./NavLink";
+import { usePathname, useRouter } from "next/navigation";
+import NavLink, { isActivePath } from "./NavLink";
 import Logo from "./Logo";
 import { useAuth } from "../context/AuthContext";
 import { ROLE_LABELS, workspaceNav } from "../nav";
@@ -46,41 +46,94 @@ function NotificationBell() {
     );
 }
 
+function NavItems({ items, onNavigate }) {
+    return (
+        <ul className="flex flex-col gap-0.5">
+            {items.map((item) => (
+                <li key={item.to}>
+                    <NavLink
+                        href={item.to}
+                        end={item.end}
+                        onClick={onNavigate}
+                        className={({ isActive }) =>
+                            `flex items-center justify-between rounded-full px-4 py-2 ${
+                                isActive ? "bg-forest text-white shadow-soft" : "text-ink/80 hover:bg-white hover:text-ink"
+                            }`
+                        }
+                    >
+                        {item.label}
+                    </NavLink>
+                </li>
+            ))}
+        </ul>
+    );
+}
+
+// A sidebar group whose items slide open and closed under its heading. Closed
+// items are inert, so the keyboard and screen readers skip them.
+function SlidingNavGroup({ group, open, onToggle, onNavigate }) {
+    const id = useId();
+    return (
+        <div>
+            <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={id}
+                onClick={onToggle}
+                className="flex w-full items-center justify-between gap-2 rounded-full px-3 py-2 text-left hover:bg-white/40"
+            >
+                <span className="eyebrow">{group.title}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform duration-300 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="m6 9 6 6 6-6" />
+                </svg>
+            </button>
+            <div id={id} inert={!open} className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                <div className="min-h-0 overflow-hidden">
+                    <div className="pt-1">
+                        <NavItems items={group.items} onNavigate={onNavigate} />
+                    </div>
+                </div>
+            </div>
+        </div>
+    );
+}
+
 export default function WorkspaceLayout({ children }) {
     const { profile, role, signOut } = useAuth();
     const router = useRouter();
+    const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
     const groups = workspaceNav(role);
+    // The admin menu is long, so its groups slide and one is open at a time: the
+    // group of the current page, until another heading is clicked on that page.
+    const sliding = role === "admin";
+    const [choice, setChoice] = useState({ pathname: null, title: null });
+    const currentGroup = groups.find((group) => group.items.some((item) => isActivePath(pathname, item.to, item.end)))?.title ?? null;
+    const openGroup = choice.pathname === pathname ? choice.title : currentGroup;
+    const closeMenu = () => setMenuOpen(false);
 
     const sidebar = (
         <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 py-6">
             <div>
                 <Logo subtitle={ROLE_LABELS[role]} />
             </div>
-            <nav className="flex flex-col gap-5 text-sm">
-                {groups.map((group) => (
-                    <div key={group.title}>
-                        <p className="eyebrow mb-2 px-3">{group.title}</p>
-                        <ul className="flex flex-col gap-0.5">
-                            {group.items.map((item) => (
-                                <li key={item.to}>
-                                    <NavLink
-                                        href={item.to}
-                                        end={item.end}
-                                        onClick={() => setMenuOpen(false)}
-                                        className={({ isActive }) =>
-                                            `flex items-center justify-between rounded-full px-4 py-2 ${
-                                                isActive ? "bg-forest text-white shadow-soft" : "text-ink/80 hover:bg-white hover:text-ink"
-                                            }`
-                                        }
-                                    >
-                                        {item.label}
-                                    </NavLink>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                ))}
+            <nav className={`flex flex-col text-sm ${sliding ? "gap-2" : "gap-5"}`}>
+                {groups.map((group) =>
+                    sliding ? (
+                        <SlidingNavGroup
+                            key={group.title}
+                            group={group}
+                            open={openGroup === group.title}
+                            onToggle={() => setChoice({ pathname, title: openGroup === group.title ? null : group.title })}
+                            onNavigate={closeMenu}
+                        />
+                    ) : (
+                        <div key={group.title}>
+                            <p className="eyebrow mb-2 px-3">{group.title}</p>
+                            <NavItems items={group.items} onNavigate={closeMenu} />
+                        </div>
+                    )
+                )}
             </nav>
             <div className="mt-auto rounded-2xl bg-night p-4 text-xs text-white/60">
                 <p className="font-medium text-white">Your records stay private</p>
