@@ -41,7 +41,7 @@ Two admins are needed because an admin can't approve a legal source they created
 
 - [ ] **0.3.1** Import the legal corpus as Admin A:
       `npm run import-legal-sources -- --as admin-a@example.com --submit legal-corpus/*.json`
-      **Expect:** two sources created "in_review".
+      **Expect:** six sources created "in_review".
 - [ ] **0.3.2** Optional: add 20 demo listings with `npm run seed-listings -- --confirm`.
 - [ ] **0.3.3** Have ready: two or three photos (JPEG/PNG), one PDF, and a short agreement saved as a `.txt` or PDF file. Write it with a rent amount, a deposit, a notice period and one unfair-sounding term, such as "the landlord may keep the full deposit for any reason".
 
@@ -193,7 +193,9 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **4.1.2b** Sign out of the admin portal, then open `/admin` again.
       **Expect:** the admin sign-in page. Signing out ends the session on the server, so a copied session cookie stops working too.
 - [ ] **4.1.3** Check the sidebar.
-      **Expect:** Trust & safety (Moderation, Verification queue) · People & content (Users, Account appeals, Legal sources) · System governance (**AI governance**, Platform health, Audit trail, Security & incidents, Data retention, System jobs & delivery, System errors, Platform settings, **AI oversight**, AI evaluations, AI usage & cost).
+      **Expect:** Trust & safety (Moderation, Verification queue) · People & content (Users, Account appeals, Legal sources) · System governance (**AI governance**, Platform health, Audit trail, Security & incidents, Data retention, System jobs & delivery, System errors, Platform settings, **AI oversight**, AI evaluations).
+- [ ] **4.1.3b** Click each sidebar heading.
+      **Expect:** its pages slide open and the other headings close. Clicking an open heading closes it, and opening a page leaves its own heading open.
 - [ ] **4.1.4** Confirm there is no "Legal reviewers" item, and that `/admin/reviewers`, `/legal-review` and `/cases` show "not found".
 
 ### 4.2 Platform health
@@ -244,7 +246,7 @@ Two admins are needed because an admin can't approve a legal source they created
       **Expect:** the source goes back to draft, and Admin A gets a notification with the note.
 - [ ] **4.5.4** As Admin A, **Submit for review** again. As Admin B, **Approve**.
       **Expect:** approved, and the other admins are notified that it was published.
-- [ ] **4.5.5** Approve the second source the same way.
+- [ ] **4.5.5** Approve the other sources the same way.
 - [ ] **4.5.6** As Admin A, click **New source** and create a small test source, then submit it. As Admin B, **Reject** it.
       **Expect:** it shows as rejected.
 - [ ] **4.5.7** Flag an approved source (reason and note).

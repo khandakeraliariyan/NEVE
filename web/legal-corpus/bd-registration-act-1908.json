@@ -1,0 +1,68 @@
+{
+    "sourceKey": "bd-registration-act-1908",
+    "jurisdiction": "Bangladesh",
+    "sourceType": "act",
+    "title": "The Registration Act, 1908 (selected sections)",
+    "citation": "Act No. XVI of 1908, sections 17, 18, 23, 47 and 49",
+    "language": "en",
+    "effectiveFrom": "1909-01-01",
+    "changeSummary": "Five sections of the Act as published on the Laws of Bangladesh website: which documents must or may be registered (including leases), the time for presenting them, when a registered document takes effect, and the effect of not registering. The rest of the Act is not included. The sections were picked for their bearing on tenancy agreements and not by a lawyer: check the selection as well as the text before approving. Topic tags are Neve retrieval metadata, not part of the law.",
+    "applicability": {
+        "summary": "Registration of documents about immoveable property, including leases from year to year, for more than one year, or reserving a yearly rent (section 17). Read it with section 107 of the Transfer of Property Act, 1882.",
+        "appliesTo": [
+            "all_tenancies"
+        ],
+        "regions": [],
+        "exclusions": "Only the listed sections are included. Fees, procedure and the time extensions in other sections are not."
+    },
+    "sections": [
+        {
+            "sectionNumber": "17",
+            "heading": "Documents of which registration is compulsory",
+            "text": "17. (1) The following documents shall be registered, if the property to which they relate is situate in a district in which, and if they have been executed on or after the date on which, 7[* * *] this Act came or comes into force, namely:-\n(a) instruments of gift of immoveable property;\n8[(aa) declaration of heba under the Muslim Personal Law (Shariat);]\n9[(aaa) declaration of gift under the Hindu, Christian and Buddhist Personal Law;]\n(b) other non-testamentary instruments which purport or operate to create, declare, assign, limit or extinguish, whether in present or in future, any right, title or interest, whether vested or contingent, 10[* * *] to or in immoveable property;\nExplanation − In the case of an assignment of a mortgage the consideration for the deed of assignment shall be deemed to be the value for registration.\n(c) Non-testamentary instruments (other than the acknowledge-ment of a receipt or payment made in respect of any transaction to which an instrument registered under clause (o) relates) which acknowledge the receipt or payment of any consideration on account of the creation, declaration, assignment, limitation or extinction of any such right, title or interest; and\n11[(cc) instrument of mortgage referred to in section 59 of the Transfer of Property Act, 1882;]\n(d) leases of immoveable property from year to year, or for any term exceeding one year, or reserving a yearly rent;\n(e) non-testamentary instruments transferring or assigning any decree or order of a Court or any award when such decree or order or award purports or operates to create, declare, assign, limit or extinguish, whether in present or in future, any right, title or interest, whether vested or contingent, 12[* * *] to or in immoveable property;\n13[(f) instrument of partition of immovable property effected by persons upon inheritance according to their respective personal laws;\n(g) instrument of sale in pursuance of an order of the Court under section 96 of the State Acquisition and Tenancy Act, 1950]:\nProvided that the Government may, by order published in the official Gazette, exempt from the operation of this sub-section any leases executed in any district, or part of a district, the terms granted by which do not exceed five years and the annual rents reserved by which do not exceed fifty taka.\n(2) Nothing in clauses (b) and (c) of sub-section (1) applies to-\n(i) any composition deed; or\n(ii) any instrument relating to shares in a Joint Stock Company, notwithstanding that the assets of such Company consist in whole or in part of immoveable property; or\n(iii) any debenture issued by any such Company and not creating, declaring, assigning, limiting or extinguishing any right, title or interest, to or in immoveable property except in so far as it entitles the holder to the security afforded by a registered instrument whereby the Company has mortgaged, conveyed or otherwise transferred the whole or part of its immoveable property or any interest therein to trustees upon trust for the benefit of the holders of such debentures; or\n(iv) any endorsement upon or transfer of any debenture issued by any such Company; or\n(v) any document not itself creating, declaring, assigning, limiting or extinguishing any right, title or interest 14[* * *] to or in immoveable property, but merely creating a right to obtain another document which will, when executed, create, declare, assign, limit or extinguish any such right, title or interest; or\n(vi) any decree or order of a Court except a decree or order expressed to be made on a compromise and comprising immoveable property other than that which is the subject-matter of the suit or proceeding; or\n(vii) any grant of immoveable property by the Government; or\n(viii) any instrument of partition made by a Revenue-officer; or\n(ix) any order granting a loan or instrument of collateral security granted under the Land Improvement Act, 1871, or the Land Improvement Loans Act, 1883; or\n(x) any order granting a loan under the Agriculturists' Loans Act, 1884, the Bangladesh Krishi Bank Order, 1973 or under any other law for the time being in force relating to the advancement of loans for agricultural purposes, or any instrument under which a loan is granted by a co-operative society for any such purpose, or any instrument made for securing the repayment of a loan so granted; or\n(xi) any endorsement on a mortgage-deed acknowledging the payment of the whole or any part of the mortgage-money, and any other receipt for payment of money due under a mortgage; or\n(xii) any certificate of sale granted to the purchaser of any property sold by public auction by a Civil or Revenue-officer; or\n(xiii)any counter-part of a lease, where the lease corresponding thereto has itself been registered.\n15[* * *]\n(3) Authorities to adopt a son, executed after the first day of January 1872, and not conferred by a will, shall also be registered.",
+            "topics": [
+                "other"
+            ]
+        },
+        {
+            "sectionNumber": "18",
+            "heading": "Documents of which registration is optional",
+            "text": "18. Any document not required to be registered under section 17 may also be registered under this Act.",
+            "topics": [
+                "other"
+            ]
+        },
+        {
+            "sectionNumber": "23",
+            "heading": "Time for presenting documents",
+            "text": "23. Subject to the provisions contained in sections 24, 25 and 26, no document other than a will shall be accepted for registration unless presented for that purpose to the proper officer within 19[three months] from the date of its execution:\nProvided that a copy of a decree or order may be presented within 20[three months] from the day on which the decree or order was made, or, where it is appealable, within 21[three months] from the day on which it becomes final.",
+            "topics": [
+                "other"
+            ]
+        },
+        {
+            "sectionNumber": "47",
+            "heading": "Time from which registered document operates",
+            "text": "47. A registered document shall operate from the time which it would have commenced to operate if no registration thereof had been required or made, and not from the time of its registration.",
+            "topics": [
+                "other"
+            ]
+        },
+        {
+            "sectionNumber": "49",
+            "heading": "Effect of non-registration of documents required to be registered",
+            "text": "49. No document required to be registered under this Act or under any earlier law providing for or relating to registration of documents shall-\n(a) operate to create, declare, assign, limit or extinguish, whether in present or in future, any right, title or interest, whether vested or contingent, to or in immoveable property, or\n(b) confer any power to adopt,\nunless it has been registered.",
+            "topics": [
+                "other"
+            ]
+        }
+    ],
+    "sourceUrl": "https://bdlaws.minlaw.gov.bd/act-details-90.html",
+    "provenance": {
+        "retrievedFrom": "https://web.archive.org/web/20250219121103/http://bdlaws.minlaw.gov.bd/act-details-90.html",
+        "retrievedAt": "2026-12-26",
+        "publisher": "Legislative and Parliamentary Affairs Division, Ministry of Law, Justice and Parliamentary Affairs (Laws of Bangladesh), via the Internet Archive",
+        "textOrigin": "official_text",
+        "notes": "The live official page did not respond on 2026-12-26, so the text was taken from the Internet Archive's copy captured on 2025-02-19 (page SHA-256 4a0b7c681a7230523f6138e9648995c370bcafa333a4167d41c9d0017a5d6fbd). Check it against the live page for later amendments before approving. Sections were split at the published section numbers; the text, including footnote markers such as \"2[\", was not edited. The same words appear in the official print page captured on 2026-02-11. The contents list of the Registration (Amendment) Act, 2026 (Act No. 14 of 2026) names sections 17A, 26, 52A, 68, 72, 73, 74, 77A and 80, none of them included here."
+    }
+}
