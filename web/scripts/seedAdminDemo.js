@@ -294,13 +294,16 @@ export function buildMoreDemo() {
         return new PropertyClaim({ property: p._id, claimType, statement, source: "landlord", status, reviewNote, reviewedAt: status === "unreviewed" ? null : ago(64 - i * 5), createdBy: p.landlord, createdAt: ago(66 - i * 5) });
     });
 
-    const request = (user, type, documentType, status, days, property = null, reviewNote = "") => new VerificationRequest({ user: user._id, type, property, documentType, documents: [new mongoose.Types.ObjectId()], note: NO_FILE, status, reviewNote, reviewedAt: status === "pending" ? null : ago(days - 1), createdAt: ago(days) });
+    const request = (user, type, documentType, status, days, property = null, reviewNote = "") => new VerificationRequest({ user: user._id, type, property, documentType, documents: [new mongoose.Types.ObjectId()], note: NO_FILE, status, reviewNote, reviewedAt: ["pending", "cancelled"].includes(status) ? null : ago(days - 1), createdAt: ago(days) });
     const verifications = [
         ...renters.flatMap((r, i) => (i % 3 !== 2 ? [request(r, "identity", pick(["national_id", "passport", "national_id", "driving_licence"], i), "approved", 93 - i * 2.5)] : [])),
         ...landlords.slice(0, 10).map((l, i) => request(l, "identity", "national_id", "approved", 86 - i * 6)),
         ...properties.slice(0, 10).map((p, i) => request({ _id: p.landlord }, "ownership", pick(["title_deed", "holding_tax_receipt", "mutation_record", "utility_bill"], i), i === 6 ? "rejected" : "approved", 80 - i * 7, p._id, i === 6 ? "The name on the document doesn't match the account." : "")),
         request(renters[32], "identity", "national_id", "pending", 1),
         request({ _id: properties[14].landlord }, "ownership", "mutation_record", "pending", 2, properties[14]._id),
+        // Withdrawn by the person who asked, so no admin reviewed them.
+        ...[[2, "national_id", 71], [8, "passport", 52], [14, "driving_licence", 38], [20, "national_id", 23], [26, "birth_certificate", 9]].map(([i, documentType, days]) => request(renters[i], "identity", documentType, "cancelled", days)),
+        ...[[11, "utility_bill", 46], [15, "holding_tax_receipt", 30], [19, "management_authorisation", 14]].map(([i, documentType, days]) => request({ _id: properties[i].landlord }, "ownership", documentType, "cancelled", days, properties[i]._id)),
     ];
     return { landlords, renters, properties, inquiries, messages, agreements, maintenance, viewings, reviews, propertyReports, claims, verifications };
 }
