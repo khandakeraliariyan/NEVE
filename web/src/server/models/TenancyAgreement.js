@@ -23,10 +23,17 @@ const rewriteSuggestionSchema = new mongoose.Schema(
             ],
             default: [],
         },
+        // "ai" wording comes from the AI model; "party" wording was written by
+        // the renter or landlord in requestedBy.
+        origin: { type: String, enum: ["ai", "party"], default: "ai" },
         model: { type: String, default: null },
         requestedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+        // The clause's wording when this was proposed. If the clause changes
+        // first, the proposal is out of date and can't be applied.
+        basedOnText: { type: String, maxlength: 6000, default: "" },
+        appliedAt: { type: Date, default: null },
         // Each participant's view of the suggestion. Agreeing doesn't change
-        // the clause; the parties edit the clause themselves.
+        // the clause; once both agree, either of them can apply it.
         responses: {
             type: [
                 {
@@ -54,6 +61,44 @@ const rewriteSuggestionSchema = new mongoose.Schema(
     },
     { timestamps: true }
 );
+
+// A change to a clause that both parties agreed to. Revisions are only added,
+// so the original wording is always revisions[0].previousText.
+const clauseRevisionSchema = new mongoose.Schema({
+    version: { type: Number, required: true, min: 2 },
+    previousText: { type: String, required: true, maxlength: 6000 },
+    text: { type: String, required: true, maxlength: 6000 },
+    origin: { type: String, enum: ["ai", "party"], required: true },
+    rationale: { type: String, maxlength: 2000, default: "" },
+    suggestion: { type: mongoose.Schema.Types.ObjectId, required: true },
+    proposedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    approvals: {
+        type: [
+            {
+                _id: false,
+                user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+                approvedAt: { type: Date, required: true },
+            },
+        ],
+        default: [],
+    },
+    // The legal rules this change affected, before and after it.
+    legalChecks: {
+        type: [
+            {
+                _id: false,
+                ruleId: { type: String, maxlength: 60 },
+                title: { type: String, maxlength: 200 },
+                before: { type: String, maxlength: 20 },
+                after: { type: String, maxlength: 20 },
+                provisions: { type: [String], default: [] },
+            },
+        ],
+        default: [],
+    },
+    appliedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    appliedAt: { type: Date, required: true },
+});
 
 const clauseSchema = new mongoose.Schema(
     {
@@ -99,6 +144,7 @@ const clauseSchema = new mongoose.Schema(
         sourceVerified: { type: Boolean, default: null },
         ambiguityNote: { type: String, trim: true, maxlength: 1000, default: "" },
         rewriteSuggestions: { type: [rewriteSuggestionSchema], default: [] },
+        revisions: { type: [clauseRevisionSchema], default: [] },
         reviewedBy: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",

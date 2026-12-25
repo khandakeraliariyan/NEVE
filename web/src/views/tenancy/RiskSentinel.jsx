@@ -35,7 +35,7 @@ export default function RiskSentinel() {
     return (
         <div>
             <PageHeader
-                eyebrow="Risk Sentinel"
+                eyebrow="ContractMind"
                 title="What needs checking"
                 description="Terms that may conflict with Bangladesh's rental law, contract wording to check, records that disagree, and missing evidence across your agreements, ranked by what is at stake. Every item links back to the record it comes from."
             />

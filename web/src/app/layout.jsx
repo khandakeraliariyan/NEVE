@@ -14,7 +14,7 @@ const REVEAL_BOOT = `if(!matchMedia("(prefers-reduced-motion: reduce)").matches&
 
 export const metadata = {
     title: { default: "Neve", template: "%s · Neve" },
-    description: "Rental discovery and tenancy records for renters and landlords in Bangladesh.",
+    description: "Check a tenancy agreement against the rent law in Bangladesh, and agree fairer wording with the other party.",
 };
 
 export const viewport = {

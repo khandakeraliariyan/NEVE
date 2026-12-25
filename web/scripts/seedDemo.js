@@ -92,6 +92,17 @@ export function buildDemoScenario({ renterId, landlordId }) {
             { paymentType: "rent", amountBdt: 20000, paidAt: day("2026-03-05"), payer: "renter", recordedBy: landlordId },
         ],
     });
+    // Wording the renter has proposed and agreed to, waiting for the landlord:
+    // the landlord agrees and applies it live, and the legal check then passes.
+    const vacating = agreement.clauses.find((c) => c.heading === "Vacating the flat");
+    vacating.rewriteSuggestions.push({
+        text: "The landlord may ask the tenant to vacate the flat only for a reason allowed by section 18 of the Premises Rent Control Act, 1991, and by giving two months' written notice that states the reason.",
+        rationale: "The current wording lets the tenancy end at any time without a reason. This keeps the landlord's right to ask, with a reason and notice.",
+        origin: "party",
+        basedOnText: vacating.text,
+        requestedBy: renterId,
+        responses: [{ user: renterId, response: "agree" }],
+    });
     appendAuditEvent(agreement, landlordId, "demo_scenario_seeded");
     const leak = new MaintenanceRequest({
         agreement: agreement._id,

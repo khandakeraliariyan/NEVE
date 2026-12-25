@@ -17,7 +17,7 @@ const GETTING_STARTED = [
     ["Create the agreement", "Start from your inquiry with the other party, so both of you are on it."],
     ["Upload the signed document", "A file or a scan, in English. Only the two parties can open it."],
     ["Run the risk check", "ContractMind flags ambiguous, missing, one-sided or contradictory terms, quoting each clause."],
-    ["Keep the record", "Log payments, obligations, maintenance and move-in condition as the tenancy goes on."],
+    ["Agree the fix", "Propose fairer wording, approve it together, and download the amendment to sign."],
 ];
 
 // "Overdue", "Due soon" (within a week) or nothing, for an open obligation.
@@ -54,8 +54,8 @@ export default function TenancyDashboard() {
     return (
         <div>
             <PageHeader
-                eyebrow="Tenancy oversight"
-                title="Tenancy dashboard"
+                eyebrow="ContractMind"
+                title="Contracts"
                 description="Your agreements, obligations, payments and maintenance in one place. Everything here is private to the people on each agreement."
                 actions={
                     canCreate &&

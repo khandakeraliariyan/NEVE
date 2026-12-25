@@ -581,3 +581,46 @@ export function renderGovernanceReportPdf(report) {
     writer.text("Controls are computed from Neve's records when the report is generated. Hash-chain checks cover entries written since chaining was added.", { size: 8.8, color: COLORS.muted });
     return writer.close();
 }
+
+const CHECK_TEXT = { may_conflict: "May conflict", needs_review: "Needs review", unknown: "Can't be checked", pass: "Passes" };
+
+// Clause changes both parties approved (clauseRevision.service.js), laid out as
+// an amendment to print and sign.
+export function renderAmendmentPdf(amendment) {
+    const writer = new PdfWriter({
+        title: `Amendment: ${amendment.title}`,
+        footer: `Amendment draft · ${String(amendment.title).slice(0, 60)} · ${amendment.agreementId}`,
+    });
+    writer.text("NEVE", { size: 11, bold: true, color: COLORS.accent, after: 2 });
+    writer.text("Amendment to tenancy agreement", { size: 20, bold: true, after: 2 });
+    writer.text(amendment.title, { size: 12, color: COLORS.muted, after: 10 });
+    writer.keyValues([
+        ["Property", amendment.propertyTitle],
+        ["Renter", amendment.renterName],
+        ["Landlord", amendment.landlordName],
+        ["Clauses changed", String(amendment.clauses.length)],
+        ["Generated", `${when(amendment.generatedAt)} (${env.NOTIFICATION_TIME_ZONE})`],
+    ]);
+    writer.text(
+        "The parties approved the wording below on Neve. This is a draft for them to check and sign, not legal advice. Have a lawyer review it before signing.",
+        { size: 9, color: COLORS.muted, after: 6 }
+    );
+    amendment.clauses.forEach((clause, index) => {
+        writer.heading(`${index + 1}. ${clause.heading}`);
+        writer.entry("Original wording", [clause.originalText], { tone: COLORS.rose });
+        writer.entry("Replaced by", [clause.text]);
+        writer.keyValues([
+            ["Reason", clause.rationale],
+            ["Drafted by", clause.origin === "ai" ? "AI suggestion, approved by both parties" : "One of the parties, approved by both"],
+            ["Approved", clause.approvals.map((a) => `${cap(a.role)}, ${when(a.approvedAt)}`).join("; ")],
+            ...clause.legalChecks.map((c) => ["Legal check", `${c.title}: ${CHECK_TEXT[c.before] ?? c.before} before this change, ${(CHECK_TEXT[c.after] ?? c.after).toLowerCase()} after it (${c.provisions.join("; ")})`]),
+        ]);
+    });
+    writer.heading("Effect and signatures");
+    writer.text("All other terms of the tenancy agreement stay the same.", { after: 22 });
+    for (const [role, name] of [["Renter", amendment.renterName], ["Landlord", amendment.landlordName]]) {
+        writer.ensure(50);
+        writer.text(`${role}${name ? ` (${name})` : ""}: ______________________________    Date: ________________`, { after: 24 });
+    }
+    return writer.close();
+}

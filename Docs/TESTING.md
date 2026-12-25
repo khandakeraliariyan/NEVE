@@ -49,8 +49,8 @@ Two admins are needed because an admin can't approve a legal source they created
 
 ## 1. Public pages (signed out)
 
-- [ ] **1.1** Open the home page. Scroll through all sections, then click **Legal AI** in the top menu.
-      **Expect:** it jumps to "Five challenges, one platform": cards for ContractMind, ComplianceOS, Legal Copilot, GovernanceIQ, Risk Sentinel and the evidence graph. The text says sources are "reviewed and approved" by Neve (no mention of legal reviewers), and the GovernanceIQ card has no **Open** link.
+- [ ] **1.1** Open the home page and click **Try a clause** in the top menu. Try each example, **Show fairer wording**, then paste your own clause.
+      **Expect:** each example is flagged with the law cited, and its fairer wording passes. No sign-in is needed. **How it works** shows the four steps: Contract, Issues, Proposed revisions, Approval.
 - [ ] **1.2** Click **Find Homes**.
       **Expect:** a list of listings, with filters.
 - [ ] **1.3** Apply filters (city, budget, bedrooms), then **Apply filters**.
@@ -83,7 +83,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **2.1.1** **Sign up** with email (or Google) and choose **Renter** on **Complete your profile**.
       **Expect:** you land on the renter **Dashboard**.
 - [ ] **2.1.2** Check the sidebar.
-      **Expect:** Dashboard · Legal intelligence (Risk Sentinel, Legal Copilot, Legal library) · Tenancy (Agreements & evidence, ComplianceOS, Invitations) · Discovery & saved · Communications · Account (Notifications, Verification, Settings).
+      **Expect:** Dashboard · ContractMind (Contracts, Open issues, Legal checks, Invitations) · Legal help (Legal library, Legal Copilot) · Discovery & saved · Communications · Account (Notifications, Verification, Settings).
 - [ ] **2.1.3** **Settings**: change the display name and phone, write a bio, fill the renter details and emergency contact, then **Save details**.
       **Expect:** saved, and still there after reload.
 - [ ] **2.1.4** **Settings**: change the privacy switches (photo, badges, bio). Open your public profile with **View public page**.
@@ -139,7 +139,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **3.1.1** Sign up and choose **Landlord** (property owner).
       **Expect:** the landlord **Dashboard**.
 - [ ] **3.1.2** Check the sidebar.
-      **Expect:** Dashboard · Legal intelligence · Tenancy (… **Invite a renter**) · Portfolio & assets (My properties, Create property, Listing warnings) · Tenants & engagement (Inquiries, Viewing management) · Account.
+      **Expect:** Dashboard · ContractMind (… **Invite a renter**) · Legal help · Portfolio & assets (My properties, Create property, Listing warnings) · Tenants & engagement (Inquiries, Viewing management) · Account.
 - [ ] **3.1.3** **Settings**: fill the contact address and contact hours, then **Save details**.
       **Expect:** the contact hours show on your public profile, and the address doesn't.
 
@@ -191,7 +191,7 @@ Two admins are needed because an admin can't approve a legal source they created
 - [ ] **4.1.2** Try the normal `/sign-in` with the admin email.
       **Expect:** a message that admins must use the admin portal.
 - [ ] **4.1.3** Check the sidebar.
-      **Expect:** Trust & safety (Moderation, Verification queue) · People & content (Users, Account appeals, Legal sources) · System governance (**GovernanceIQ**, Platform health, Audit trail, Security & incidents, Data retention, System jobs & delivery, System errors, Platform settings, **AI oversight**, AI evaluations, AI usage & cost).
+      **Expect:** Trust & safety (Moderation, Verification queue) · People & content (Users, Account appeals, Legal sources) · System governance (**AI governance**, Platform health, Audit trail, Security & incidents, Data retention, System jobs & delivery, System errors, Platform settings, **AI oversight**, AI evaluations, AI usage & cost).
 - [ ] **4.1.4** Confirm there is no "Legal reviewers" item, and that `/admin/reviewers`, `/legal-review` and `/cases` show "not found".
 
 ### 4.2 Platform health
@@ -265,15 +265,15 @@ Two admins are needed because an admin can't approve a legal source they created
 
 ### 4.7 Governance and system
 
-- [ ] **4.7.0** **GovernanceIQ**.
+- [ ] **4.7.0** **AI governance**.
       **Expect:** 14 controls in three groups (AI, legal sources, data and security), each marked Pass, Needs attention, Fails or Not enough records, with the records behind it in plain words and an **Open the records** link. Failing controls are listed first under **Alerts**, each with what to do.
-- [ ] **4.7.0a** **GovernanceIQ** after 4.6.3 (`npm run eval -- --save`).
+- [ ] **4.7.0a** **AI governance** after 4.6.3 (`npm run eval -- --save`).
       **Expect:** the scores table shows the run for each task, with the previous run beside it. A task whose score fell more than 2 points from its previous run is marked **Dropped**, and the regression control fails.
-- [ ] **4.7.0b** **GovernanceIQ** after 4.5 (two-person approval).
+- [ ] **4.7.0b** **AI governance** after 4.5 (two-person approval).
       **Expect:** "Every approved source was checked by a second admin" passes. The legal-source counts match **Legal sources**.
-- [ ] **4.7.0c** **GovernanceIQ** after 4.6.1 (a reported answer left unreviewed).
+- [ ] **4.7.0c** **AI governance** after 4.6.1 (a reported answer left unreviewed).
       **Expect:** "Reported Copilot answers are reviewed" needs attention until it is marked reviewed.
-- [ ] **4.7.0d** **GovernanceIQ**: switch between 7, 30 and 90 days, then **Download PDF report**.
+- [ ] **4.7.0d** **AI governance**: switch between 7, 30 and 90 days, then **Download PDF report**.
       **Expect:** the counts change with the window. The PDF lists every control with its status and evidence, and the alerts.
 - [ ] **4.7.1** **Audit trail**.
       **Expect:** your admin actions are listed, and the hash-chain check reports intact.
@@ -356,7 +356,15 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 - [ ] **5.3.4** On the unfair clause, **Suggest balanced wording**.
       **Expect:** an AI suggestion with reasons and sources.
 - [ ] **5.3.5** The renter agrees with the suggestion and the landlord agrees too.
-      **Expect:** "Both parties agree". There is no "Assess this suggestion" button.
+      **Expect:** "Both parties agree". There is no "Assess this suggestion" button. The clause hasn't changed yet.
+- [ ] **5.3.6** Open the proposed wording and read "If you apply this wording".
+      **Expect:** removed words struck through, added words underlined, and each affected legal check shown before and after.
+- [ ] **5.3.7** Before the other party agrees, look for **Apply to the clause**. Look again after both agree, and apply it.
+      **Expect:** the button appears only after both agree. The clause then shows the new wording and "Version 2", and **Show version history** shows the old wording and who approved the change.
+- [ ] **5.3.8** **Propose your own wording** on a clause, then sign in as the other party.
+      **Expect:** a notification, and "Waiting for your answer" on the clause. Other open proposals become "Out of date" once one is applied.
+- [ ] **5.3.9** **Download amendment to sign**.
+      **Expect:** a PDF with the original and new wording, both approvals, the legal checks and signature lines.
 
 ### 5.4 Risk check
 
@@ -373,17 +381,17 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
 ### 5.5 Obligations and payments
 
 - [ ] **5.5.1** **Obligations** tab: **Add obligation** (for example "Pay rent by the 5th"), then **Mark as completed**.
-      **Expect:** it shows on **ComplianceOS → Obligations** for both people.
+      **Expect:** it shows on **Legal checks → Obligations** for both people.
 - [ ] **5.5.2** Review the obligations proposed by the AI extraction: accept one and reject one.
 - [ ] **5.5.3** **Payments** tab: **Record payment** with a receipt.
       **Expect:** the other party can dispute it. Dispute it as the other party.
-- [ ] **5.5.4** **ComplianceOS → Obligations**.
+- [ ] **5.5.4** **Legal checks → Obligations**.
       **Expect:** due and overdue items across agreements.
 - [ ] **5.5.5** On an agreement with 3 months' rent as advance, a clause asking for salami and a rent payment without a receipt, open the **Legal checks** tab.
       **Expect:** "Advance rent of one month at most" and "No salami, premium or extra deposit" show **May conflict with the law**, citing sections 10(b) and 10(a) of the Premises Rent Control Act; "A signed receipt for every rent payment" shows **Needs review**. Each check opens to the values used, the clauses, and the approved section text.
 - [ ] **5.5.6** **Payments** tab: on the rent payment marked **No receipt**, **Attach receipt**.
       **Expect:** the receipt opens from the row, the Legal checks tab count drops by one, and the agreement's Activity shows the receipt being added.
-- [ ] **5.5.7** **ComplianceOS → Legal checks**.
+- [ ] **5.5.7** **Legal checks → Legal checks**.
       **Expect:** totals across agreements, the checks needing attention most serious first, and links that open each agreement's Legal checks tab.
 
 ### 5.6 Documents
@@ -421,13 +429,13 @@ Use the renter and landlord from sections 2 and 3, with an inquiry between them.
       **Expect:** the audit chain is valid.
 - [ ] **5.9.5** **Download PDF report** (evidence report).
 
-### 5.10 Risk Sentinel
+### 5.10 Open issues
 
-- [ ] **5.10.1** **Risk Sentinel**.
+- [ ] **5.10.1** **Open issues**.
       **Expect:** one prioritized list of open findings, conflicts and missing records across agreements, each linking to its source.
 - [ ] **5.10.2** Filter by Open, Awaiting review, and Resolved & dismissed.
       **Expect:** counts match.
-- [ ] **5.10.3** With an agreement asking for 3 months' rent as advance, open **Risk Sentinel**.
+- [ ] **5.10.3** With an agreement asking for 3 months' rent as advance, open **Open issues**.
       **Expect:** "May conflict with the law" items come first in their priority, with the **Legal rule** and **Rent law · s.10(b)** badges and a "Why it's ranked here" line; each links to the agreement's Legal checks tab. A legal_conflict finding from an earlier risk check isn't listed twice.
 - [ ] **5.10.4** Mark that legal item **Not an issue** with a reason (for example "The Rent Controller approved the advance"), then change the advance to one month's rent on the agreement.
       **Expect:** the item moves to Resolved & dismissed with the reason, and the agreement's Activity shows legal_check_dismissed. After the change the item no longer appears at all.

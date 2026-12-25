@@ -171,7 +171,7 @@ export default function LegalChecks({ agreement, legal, onShowPayments }) {
             <Card>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <p className="eyebrow">ComplianceOS legal checks</p>
+                        <p className="eyebrow">Rent law checks</p>
                         <h2 className="text-xl">{legalSummaryText(data.summary)}</h2>
                         <p className="text-xs text-muted">
                             Checked against the Premises Rent Control Act, 1991 and the Transfer of Property Act, 1882. No AI is used: the same records always give

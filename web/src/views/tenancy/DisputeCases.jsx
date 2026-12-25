@@ -169,7 +169,7 @@ export default function DisputeCases() {
     return (
         <div>
             <nav className="mb-2 text-xs text-muted">
-                <Link href="/agreements" className="hover:text-forest">Tenancy dashboard</Link> /{" "}
+                <Link href="/agreements" className="hover:text-forest">Contracts</Link> /{" "}
                 <Link href={`/agreements/${agreementId}`} className="hover:text-forest">{agreement?.title ?? "Agreement"}</Link> / Dispute cases
             </nav>
             <PageHeader

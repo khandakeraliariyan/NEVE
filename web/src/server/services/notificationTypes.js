@@ -27,6 +27,7 @@ export const NOTIFICATION_TYPES = [
     "evidence_link_proposed",
     "evidence_link_disputed",
     "agreement_analysis_complete",
+    "clause_revision_updated",
     "lease_ending",
     "obligation_due",
     "obligation_overdue",
@@ -101,6 +102,7 @@ export function defaultNotificationLink(notification) {
         case "favorite_property_changed":
             return property ? `/properties/${property}` : "/saved";
         case "agreement_analysis_complete":
+        case "clause_revision_updated":
             return agreement ? `/agreements/${agreement}/clauses` : "/agreements";
         case "maintenance_request_submitted":
         case "maintenance_request_updated":

@@ -119,7 +119,7 @@ export default function ComplianceOverview() {
     return (
         <div>
             <PageHeader
-                eyebrow="ComplianceOS"
+                eyebrow="ContractMind"
                 title="Compliance"
                 description="Whether your agreements follow Bangladesh's rental law, and the payments, repairs and notices they require, with what is overdue and coming up."
             />

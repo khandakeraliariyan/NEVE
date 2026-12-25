@@ -16,6 +16,16 @@ import TenancyRecordLink, {
 import LegalSource from "../models/LegalSource.js";
 import { searchSections } from "../services/legalSource.service.js";
 import { normalizeRewrite, requestClauseRewrite } from "../services/clauseRewrite.service.js";
+import {
+    applyRevision,
+    bothPartiesAgree,
+    buildAmendment,
+    checkRevision,
+    MAX_AI_SUGGESTIONS,
+    MAX_PARTY_PROPOSALS,
+    revisionBlock,
+    validateProposal,
+} from "../services/clauseRevision.service.js";
 import { validateRecordLinkInput } from "../services/evidenceFacts.service.js";
 import { agreementEventFields, verifyHashChain } from "../services/hashChain.service.js";
 import {
@@ -34,7 +44,7 @@ import UploadedFile from "../models/UploadedFile.js";
 import User from "../models/User.js";
 import { analyzeAgreementEvidence } from "../services/evidenceGraphAnalysis.service.js";
 import { buildAgreementEvidenceReport } from "../services/evidenceReport.service.js";
-import { renderEvidenceReportPdf } from "../services/reportPdf.service.js";
+import { renderAmendmentPdf, renderEvidenceReportPdf } from "../services/reportPdf.service.js";
 import {
     appendAuditEvent,
     canManageAgreement,
@@ -1803,8 +1813,8 @@ export async function suggestClauseRewrite(req, res, next) {
         }
         const clause = findActiveClause(agreement, req.params.clauseId);
         if (!clause) return res.status(404).json({ success: false, message: "Clause not found in this agreement." });
-        if ((clause.rewriteSuggestions ?? []).length >= 10) {
-            return res.status(409).json({ success: false, message: "This clause already has 10 suggestions." });
+        if (clause.rewriteSuggestions.filter((s) => s.origin !== "party").length >= MAX_AI_SUGGESTIONS) {
+            return res.status(409).json({ success: false, message: `This clause already has ${MAX_AI_SUGGESTIONS} AI suggestions.` });
         }
 
         key = `${agreement._id}:${clause._id}`;
@@ -1825,7 +1835,7 @@ export async function suggestClauseRewrite(req, res, next) {
         if (!suggestion.text) {
             return res.status(502).json({ success: false, message: "Clause suggestion failed. Please try again later." });
         }
-        clause.rewriteSuggestions.push({ ...suggestion, model: result.model, requestedBy: userId(req) });
+        clause.rewriteSuggestions.push({ ...suggestion, origin: "ai", basedOnText: clause.text, model: result.model, requestedBy: userId(req) });
         await saveAuditedChange(agreement, req, "clause_rewrite_suggested", "clause", clause._id);
 
         setPrivateResponse(res);
@@ -1878,18 +1888,164 @@ export async function respondToClauseRewrite(req, res, next) {
         const found = findSuggestion(agreement, req, res);
         if (!found) return;
         const { clause, suggestion } = found;
+        if (suggestion.appliedAt) {
+            return res.status(409).json({ success: false, message: "This wording has already been applied to the clause." });
+        }
+        const block = response === "agree" ? revisionBlock(clause, suggestion) : null;
+        if (block) return res.status(409).json({ success: false, message: block });
         suggestion.responses = suggestion.responses.filter((entry) => String(entry.user) !== String(userId(req)));
         suggestion.responses.push({ user: userId(req), response, respondedAt: new Date() });
         await saveAuditedChange(agreement, req, `clause_rewrite_${response}`, "clause", clause._id);
-        const agreedBy = new Set(
-            suggestion.responses.filter((entry) => entry.response === "agree").map((entry) => String(entry.user))
-        );
+        const bothAgree = bothPartiesAgree(agreement, suggestion);
+        await notifyClauseChange(agreement, req, clause, {
+            title: bothAgree ? "Clause wording agreed" : response === "agree" ? "Clause wording needs your answer" : "Clause wording dismissed",
+            message: bothAgree
+                ? "agreed to the new wording too. Either of you can now apply it."
+                : response === "agree"
+                  ? "agreed to new wording. Compare it with the current clause and agree or dismiss it."
+                  : "dismissed the proposed wording.",
+        });
+        setPrivateResponse(res);
+        return res.json({ success: true, data: suggestion, bothAgree });
+    } catch (error) {
+        if (isSaveConflict(error)) return sendSaveConflict(res);
+        next(error);
+    }
+}
+
+const isSaveConflict = (error) => error instanceof mongoose.Error.VersionError;
+const sendSaveConflict = (res) =>
+    res.status(409).json({ success: false, message: "The agreement changed while you were doing this. Reload the page and try again." });
+
+function notifyClauseChange(agreement, req, clause, { title, message }) {
+    return notifyOtherParty({
+        agreement,
+        actorId: userId(req),
+        type: "clause_revision_updated",
+        title,
+        message: `On "${clause.heading || "Untitled clause"}" in "${agreement.title}", the ${actorLabel(agreement, userId(req))} ${message}`,
+        link: `/agreements/${agreement._id}/clauses#clause-${clause._id}`,
+    });
+}
+
+// POST .../clauses/:clauseId/rewrite-proposals  { text, rationale? }
+// Wording written by the renter or landlord, including a counter-proposal to
+// an AI suggestion. The author agrees to it by proposing it.
+export async function proposeClauseWording(req, res, next) {
+    try {
+        const agreement = await getParticipantAgreement(req, res);
+        if (!agreement) return;
+        const clause = findActiveClause(agreement, req.params.clauseId);
+        if (!clause) return res.status(404).json({ success: false, message: "Clause not found in this agreement." });
+        if ((clause.reviewStatus ?? "confirmed") !== "confirmed") {
+            return res.status(409).json({ success: false, message: "Confirm the clause against the agreement first, then propose new wording." });
+        }
+        const { value, error } = validateProposal(req.body, clause);
+        if (error) return res.status(400).json({ success: false, message: error });
+        if (clause.rewriteSuggestions.filter((s) => s.origin === "party").length >= MAX_PARTY_PROPOSALS) {
+            return res.status(409).json({ success: false, message: `This clause already has ${MAX_PARTY_PROPOSALS} proposals from the parties.` });
+        }
+        clause.rewriteSuggestions.push({
+            ...value,
+            origin: "party",
+            basedOnText: clause.text,
+            requestedBy: userId(req),
+            responses: [{ user: userId(req), response: "agree", respondedAt: new Date() }],
+        });
+        const suggestion = clause.rewriteSuggestions.at(-1);
+        await saveAuditedChange(agreement, req, "clause_wording_proposed", "clause", clause._id);
+        await notifyClauseChange(agreement, req, clause, {
+            title: "New clause wording proposed",
+            message: "proposed new wording. Compare it with the current clause and agree or dismiss it.",
+        });
+        setPrivateResponse(res);
+        return res.status(201).json({ success: true, data: suggestion });
+    } catch (error) {
+        if (isSaveConflict(error)) return sendSaveConflict(res);
+        next(error);
+    }
+}
+
+// GET .../clauses/:clauseId/rewrite-suggestions/:suggestionId/check
+// What the legal rules and contract checks say with this wording in place.
+export async function checkClauseRewrite(req, res, next) {
+    try {
+        const agreement = await getParticipantAgreement(req, res);
+        if (!agreement) return;
+        const found = findSuggestion(agreement, req, res);
+        if (!found) return;
+        const { clause, suggestion } = found;
         setPrivateResponse(res);
         return res.json({
             success: true,
-            data: suggestion,
-            bothAgree: agreedBy.has(String(agreement.renter)) && agreedBy.has(String(agreement.landlord)),
+            data: { ...checkRevision(agreement, clause._id, suggestion.text), blocked: revisionBlock(clause, suggestion) },
         });
+    } catch (error) {
+        next(error);
+    }
+}
+
+// POST .../clauses/:clauseId/rewrite-suggestions/:suggestionId/apply
+// Puts wording both parties agreed to into the clause, keeping the old wording
+// as a version. This updates Neve's record, not the signed document: the
+// amendment PDF is for signing.
+export async function applyClauseRewrite(req, res, next) {
+    try {
+        const agreement = await getParticipantAgreement(req, res);
+        if (!agreement) return;
+        const found = findSuggestion(agreement, req, res);
+        if (!found) return;
+        const { clause, suggestion } = found;
+        const block = revisionBlock(clause, suggestion);
+        if (block) return res.status(409).json({ success: false, message: block });
+        if (!bothPartiesAgree(agreement, suggestion)) {
+            return res.status(409).json({ success: false, message: "Both the renter and the landlord must agree to this wording before it can be applied." });
+        }
+        const revision = applyRevision(agreement, clause, suggestion, userId(req));
+        // Fail the save if anything on the agreement changed since it was read,
+        // so an approval withdrawn at the same moment, or a second click, wins
+        // over this change instead of being overwritten.
+        agreement.increment();
+        await saveAuditedChange(agreement, req, "clause_revision_applied", "clause", clause._id);
+        await notifyClauseChange(agreement, req, clause, {
+            title: "Clause updated",
+            message: `applied the wording you both agreed to (version ${revision.version}). Download the amendment to sign it.`,
+        });
+        setPrivateResponse(res);
+        return res.json({ success: true, message: `Clause updated to version ${revision.version}.`, data: revision });
+    } catch (error) {
+        if (isSaveConflict(error)) return sendSaveConflict(res);
+        next(error);
+    }
+}
+
+// GET /api/v1/tenancy/agreements/:agreementId/amendment
+// The approved clause changes as a PDF to print and sign.
+export async function downloadAmendment(req, res, next) {
+    try {
+        const agreement = await getParticipantAgreement(req, res);
+        if (!agreement) return;
+        const amendment = buildAmendment(agreement);
+        if (!amendment.clauses.length) {
+            return res.status(409).json({ success: false, message: "No agreed clause changes to put in an amendment yet." });
+        }
+        const [property, people] = await Promise.all([
+            Property.findById(agreement.property).select("title").lean(),
+            User.find({ _id: { $in: [agreement.renter, agreement.landlord] } }).select("displayName").lean(),
+        ]);
+        const nameOf = (id) => people.find((person) => String(person._id) === String(id))?.displayName ?? "";
+        const pdf = renderAmendmentPdf({
+            ...amendment,
+            propertyTitle: property?.title ?? null,
+            renterName: nameOf(agreement.renter),
+            landlordName: nameOf(agreement.landlord),
+        });
+        await logAgreementAccess(agreement, req, "amendment_downloaded");
+        setPrivateResponse(res);
+        res.set("Content-Type", "application/pdf");
+        res.set("Content-Disposition", `attachment; filename="neve-amendment-${agreement._id}.pdf"`);
+        res.set("Content-Length", String(pdf.length));
+        return res.end(pdf);
     } catch (error) {
         next(error);
     }

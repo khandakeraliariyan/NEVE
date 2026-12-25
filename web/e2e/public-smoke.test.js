@@ -48,35 +48,32 @@ async function waitForMain(pattern) {
         .catch(() => assert.match(text, pattern));
 }
 
-test("landing page presents NEVE's legal intelligence features", async () => {
+test("landing page presents ContractMind", async () => {
     await open("/");
     const heading = await driver.wait(until.elementLocated(By.css("main h1")), 10000);
-    assert.match(await heading.getText(), /Find your place\.\s*Know your rights\./);
-    const features = driver.findElement(By.id("legal-ai"));
-    await driver.executeScript("arguments[0].scrollIntoView()", features);
-    await driver.wait(until.elementTextContains(features, "Risk Sentinel"), 10000);
-    assert.ok(await features.isDisplayed());
-    assert.match(await features.getText(), /ContractMind/);
+    assert.match(await heading.getText(), /Find the unfair clause\.\s*Agree a better one\./);
+    await waitForMain(/ContractMind/);
 });
 
-test("home search opens discovery with the selected filters", async () => {
+test("a visitor can check a clause and see fairer wording without an account", async () => {
     await open("/");
-    await driver.findElement(By.css('input[placeholder="Dhaka"]')).sendKeys("Dhaka");
-    await driver.findElement(By.css('input[placeholder="Dhanmondi"]')).sendKeys("Dhanmondi");
-    await driver.findElement(By.css("main button[type=submit]")).click();
-    await driver.wait(until.urlContains("/properties?"), 10000);
+    const checker = await driver.wait(until.elementLocated(By.id("try")), 10000);
+    await driver.executeScript("arguments[0].scrollIntoView()", checker);
+    await driver.wait(until.elementTextContains(checker, "May conflict"), 10000);
+    assert.match(await checker.getText(), /Premises Rent Control Act, 1991, section 18/);
+    const show = await checker.findElement(By.xpath(".//button[text()='Show fairer wording']"));
+    await driver.executeScript("arguments[0].click()", show);
+    await driver.wait(until.elementTextContains(checker, "passes the same checks"), 10000);
+    assert.ok((await checker.findElements(By.css("del"))).length > 0);
 
-    const current = new URL(await driver.getCurrentUrl());
-    assert.equal(current.pathname, "/properties");
-    assert.equal(current.searchParams.get("city"), "Dhaka");
-    assert.equal(current.searchParams.get("area"), "Dhanmondi");
-    await waitForMain(/City: Dhaka/);
+    const box = await checker.findElement(By.css("textarea"));
+    await box.clear();
+    await box.sendKeys("The tenant pays the rent by the 5th day of each month.");
+    await driver.wait(until.elementTextContains(checker, "found nothing in this clause"), 10000);
 });
 
-test("public navigation opens the property comparison page", async () => {
-    await open("/");
-    await driver.findElement(By.css('header a[href="/compare"]')).click();
-    await driver.wait(until.urlContains("/compare"), 10000);
+test("the property comparison page renders", async () => {
+    await open("/compare");
     await waitForMain(/Nothing to compare yet/);
     assert.equal(await driver.findElement(By.css("main h1")).getText(), "Property comparison");
 });

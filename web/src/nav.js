@@ -1,8 +1,8 @@
 // Top navigation for public pages.
 export const PUBLIC_NAV = [
-    { to: "/#legal-ai", label: "Legal AI" },
+    { to: "/#try", label: "Try a clause" },
+    { to: "/#how-it-works", label: "How it works" },
     { to: "/properties", label: "Find Homes", end: true },
-    { to: "/compare", label: "Compare" },
 ];
 
 // Sidebar groups per role in the signed-in workspace.
@@ -50,23 +50,23 @@ const LANDLORD_NAV = [
         ],
     },
 ];
-// Legal intelligence is Neve's core, so renters and landlords see it first.
-// Agreement risk checks and the evidence graph open from each agreement.
+// ContractMind is Neve's core, so renters and landlords see it first. The
+// contract steps (issues, revisions, approval) open from each agreement.
 const PARTY_TENANCY_NAV = (invitationsLabel) => [
     {
-        title: "Legal intelligence",
+        title: "ContractMind",
         items: [
-            { to: "/risk-sentinel", label: "Risk Sentinel" },
-            { to: "/copilot", label: "Legal Copilot" },
-            { to: "/legal-library", label: "Legal library" },
+            { to: "/agreements", label: "Contracts", end: true },
+            { to: "/risk-sentinel", label: "Open issues" },
+            { to: "/compliance", label: "Legal checks" },
+            { to: "/invitations", label: invitationsLabel },
         ],
     },
     {
-        title: "Tenancy",
+        title: "Legal help",
         items: [
-            { to: "/agreements", label: "Agreements & evidence", end: true },
-            { to: "/compliance", label: "ComplianceOS" },
-            { to: "/invitations", label: invitationsLabel },
+            { to: "/legal-library", label: "Legal library" },
+            { to: "/copilot", label: "Legal Copilot" },
         ],
     },
 ];
@@ -89,7 +89,7 @@ const ADMIN_NAV = [
     {
         title: "System governance",
         items: [
-            { to: "/admin/governance", label: "GovernanceIQ" },
+            { to: "/admin/governance", label: "AI governance" },
             { to: "/admin", label: "Platform health", end: true },
             { to: "/admin/audit-logs", label: "Audit trail" },
             { to: "/admin/security", label: "Security & incidents" },

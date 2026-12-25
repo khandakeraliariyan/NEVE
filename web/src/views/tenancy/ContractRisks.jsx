@@ -6,6 +6,7 @@ import { useState } from "react";
 import { api, downloadAuthenticated } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
 import { dateTime, label } from "../../lib/format";
+import ContractSteps from "./ContractSteps";
 import { useAgreement } from "./useAgreement";
 import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Loading, Stat } from "../../components/ui";
 import NotFound from "../NotFound";
@@ -235,7 +236,7 @@ export default function ContractRisks() {
     return (
         <div>
             <nav className="mb-2 text-xs text-muted">
-                <Link href="/agreements" className="hover:text-forest">Tenancy dashboard</Link> /{" "}
+                <Link href="/agreements" className="hover:text-forest">Contracts</Link> /{" "}
                 <Link href={`/agreements/${agreementId}`} className="hover:text-forest">{agreement.title}</Link> / Risk check
             </nav>
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
@@ -255,6 +256,7 @@ export default function ContractRisks() {
                     )}
                 </div>
             </div>
+            <ContractSteps agreement={agreement} current="issues" openIssues={analysis ? summary.open : null} />
             <ErrorBox error={runError || risk.error} />
 
             <div className="mb-6 grid gap-4 sm:grid-cols-3">

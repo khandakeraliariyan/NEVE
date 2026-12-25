@@ -93,7 +93,7 @@ Routes live in `src/app/` in three route groups. The group name in parentheses d
 | `(workspace)`: tenancy | `/agreements`, `/agreements/[agreementId]` with `/documents`, `/clauses`, `/risks`, `/evidence`, `/condition` (and `/condition/compare`), `/maintenance`, `/cases`; `/cases/[caseId]`; `/risk-sentinel` |
 | `(workspace)`: admin | `/admin` with `/governance`, `/users`, `/verifications`, `/moderation`, `/appeals`, `/legal-sources`, `/audit-logs`, `/security`, `/data-retention`, `/settings`, `/system`, `/system-errors`, `/ai-usage`, `/ai-oversight`, `/ai-evaluations` |
 
-Workspace navigation is role-aware (see `src/nav.js`). Renters and landlords see a **Legal intelligence** group (Risk Sentinel, Legal Copilot, Legal library) right after the dashboard, then **Tenancy** (Agreements & evidence, ComplianceOS, invitations). Admins see **GovernanceIQ** first under **System governance**. The public menu starts with **Legal AI**, which links to the home page's `#legal-ai` section. Admins sign in with a password through the admin portal rather than Firebase; admin accounts are created with `npm run create-admin`.
+Workspace navigation is role-aware (see `src/nav.js`). Renters and landlords see a **ContractMind** group (Contracts, Open issues, Legal checks, invitations) right after the dashboard, then **Legal help** (Legal library, Legal Copilot). Admins see **AI governance** first under **System governance**. The public menu starts with **Try a clause**, which links to the home page's clause checker (`#try`). Admins sign in with a password through the admin portal rather than Firebase; admin accounts are created with `npm run create-admin`.
 
 ## Deploying on Vercel
 

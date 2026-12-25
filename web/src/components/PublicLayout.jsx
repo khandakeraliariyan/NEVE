@@ -91,16 +91,16 @@ export default function PublicLayout({ children }) {
                 <div className="relative mx-auto max-w-7xl px-6 pb-8 pt-14 md:px-12">
                     <div className="flex flex-wrap items-end justify-between gap-6 border-b border-white/10 pb-12">
                         <h2 data-reveal="up" className="max-w-xl text-4xl text-white md:text-5xl">
-                            Find your place. <span className="text-taupe-soft">Know your rights.</span>
+                            Find the unfair clause. <span className="text-taupe-soft">Agree a better one.</span>
                         </h2>
-                        <Link href="/properties" data-reveal="right" className="rounded-full bg-white px-6 py-3 text-sm font-medium text-night hover:bg-canvas">
-                            Browse listings →
+                        <Link href="/#try" data-reveal="right" className="rounded-full bg-white px-6 py-3 text-sm font-medium text-night hover:bg-canvas">
+                            Try a clause →
                         </Link>
                     </div>
                     <div className="grid gap-10 py-12 text-sm md:grid-cols-4">
                         <div className="space-y-3">
                             <Logo tone="light" />
-                            <p className="text-white/60">Legal intelligence, tenancy records and rental discovery for renters and landlords in Bangladesh.</p>
+                            <p className="text-white/60">Contract review for renters and landlords in Bangladesh.</p>
                         </div>
                         <div>
                             <p className="mb-3 text-xs uppercase tracking-widest text-white/40">Explore</p>

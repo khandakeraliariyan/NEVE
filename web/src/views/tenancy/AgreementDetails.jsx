@@ -10,6 +10,7 @@ import { useAgreement } from "./useAgreement";
 import IntegrityCheck from "./IntegrityCheck";
 import LegalChecks from "./LegalChecks";
 import ObligationsPanel from "./ObligationsPanel";
+import ContractSteps from "./ContractSteps";
 import { Badge, Button, Card, Disclaimer, Empty, ErrorBox, Field, Loading, StatusBadge, Tabs } from "../../components/ui";
 import NotFound from "../NotFound";
 
@@ -380,7 +381,7 @@ export default function AgreementDetails() {
     return (
         <div>
             <nav className="mb-2 text-xs text-muted">
-                <Link href="/agreements" className="hover:text-forest">Tenancy dashboard</Link> / {agreement.title}
+                <Link href="/agreements" className="hover:text-forest">Contracts</Link> / {agreement.title}
             </nav>
             <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -393,16 +394,16 @@ export default function AgreementDetails() {
                     <p className="mt-1 text-sm text-muted">{agreement.property?.title} · {[agreement.property?.address?.area, agreement.property?.address?.city].filter(Boolean).join(", ")}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    <Button as={Link} href={`/agreements/${agreement._id}/clauses`} variant="outline">Clauses</Button>
-                    <Button as={Link} href={`/agreements/${agreement._id}/risks`} variant="outline">Risk check</Button>
                     <Button as={Link} href={`/agreements/${agreement._id}/documents`} variant="outline">Documents</Button>
                     <Button as={Link} href={`/agreements/${agreement._id}/evidence`} variant="outline">Evidence graph</Button>
                     <Button as={Link} href={`/agreements/${agreement._id}/condition`} variant="outline">Condition reports</Button>
                     <Button as={Link} href={`/agreements/${agreement._id}/maintenance`} variant="outline">Maintenance</Button>
                     <Button as={Link} href={`/copilot?agreementId=${agreement._id}`} variant="outline">Ask Legal Copilot</Button>
-                    {isParticipant && <Button as={Link} href={`/agreements/${agreement._id}/cases`}>Dispute cases</Button>}
+                    {isParticipant && <Button as={Link} href={`/agreements/${agreement._id}/cases`} variant="outline">Dispute cases</Button>}
                 </div>
             </div>
+
+            <ContractSteps agreement={agreement} current="contract" />
 
             <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Card>

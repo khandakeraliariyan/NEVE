@@ -65,7 +65,7 @@ Folders in brackets, such as `(public)`, group pages without adding to the URL.
 
 | URL | View | What it shows |
 |---|---|---|
-| `/` | `public/Landing` | Home page with the "Five challenges, one platform" section (`#legal-ai`) |
+| `/` | `public/Landing` | ContractMind home page with the clause checker (`#try`) and the four steps (`#how-it-works`) |
 | `/properties` | `public/PropertyDiscovery` | Search, filters, map search |
 | `/properties/[id]` | `public/property/PropertyDetails` | Listing details, inquiry, viewing request, reviews |
 | `/properties/[id]/true-cost` | `public/property/TrueCost` | Monthly, move-in and lease costs |

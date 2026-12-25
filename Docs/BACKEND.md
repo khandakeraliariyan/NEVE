@@ -202,7 +202,7 @@ same result, and they work without an AI key.
 
 ## API areas
 
-302 endpoints in 45 route files (plus the catch-all 404). All paths are under `/api/v1`.
+306 endpoints in 45 route files (plus the catch-all 404). All paths are under `/api/v1`.
 
 | Area | Who | What it covers |
 |---|---|---|
@@ -221,7 +221,7 @@ same result, and they work without an AI key.
 | `inquiries`, `viewings` | Renter, landlord | Inquiry threads; viewing requests, confirm, reschedule, complete |
 | `landlord/dashboard` | Landlord | Portfolio and performance |
 | `geocode` | Renter, landlord | Address lookup for maps (60 requests per 15 minutes per IP) |
-| `tenancy` (73 endpoints) | Renter, landlord | Agreements, invitations, clauses and AI extraction, obligations, payments and receipts, documents, condition reports, maintenance, evidence links and graph, integrity, evidence report, legal links and suggestions, clause rewrites, risk analysis, compliance and legal checks, Risk Sentinel, dispute cases |
+| `tenancy` (77 endpoints) | Renter, landlord | Agreements, invitations, clauses and AI extraction, obligations, payments and receipts, documents, condition reports, maintenance, evidence links and graph, integrity, evidence report, legal links and suggestions, clause rewrites, proposals, approval and amendments, risk analysis, compliance and legal checks, Risk Sentinel, dispute cases |
 | `copilot` | Renter, landlord (switchable per role) | Conversations, questions, exports, cited sections, reporting answers |
 | `legal-sources` | Public | Approved sources, jurisdictions, law search (Legal library) |
 | `admin` | Admin | Platform settings and email templates |
@@ -313,7 +313,7 @@ sends the request with `services/anthropicClient.service.js` (plain `fetch`).
 |---|---|
 | Clause and obligation extraction | `agreementExtraction.service.js` |
 | Contract risk check | `contractRisk.service.js` |
-| Clause rewrite suggestions | `clauseRewrite.service.js` |
+| Clause rewrite suggestions | `clauseRewrite.service.js` (checked and applied, without AI, by `clauseRevision.service.js`) |
 | Legal source suggestions for clauses | `legalSuggestion.service.js` |
 | Legal Copilot | `legalCopilot.service.js` |
 | Evidence link suggestions | `evidenceLinkSuggestion.service.js` |

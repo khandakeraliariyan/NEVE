@@ -1,18 +1,17 @@
 # NEVE
 
-NEVE is an **evidence-based legal intelligence platform for renting in Bangladesh**. It checks tenancy agreements for risky terms, answers questions from Bangladesh's rental law with citations, connects the records of a tenancy, and flags what is disputed or missing. It also includes rental discovery, with listings, itemized costs and neighborhood information.
+NEVE is **ContractMind for tenancy agreements in Bangladesh**, built for the Justicesphere AI **ContractMind** challenge. It finds the unfair clause, checks the fix against the rent law, and gets both parties to approve it.
 
-It is built for the five **JusticeSphere AI** challenges (Legal, Compliance & Trust Technologies). Each challenge is one feature of the same platform, working on the same tenancy records:
-
-| Challenge | Where in NEVE | What it does |
+| Step | Where in NEVE | What happens |
 |---|---|---|
-| **ContractMind** | An agreement's **Clauses** and **Risk check** pages | Extracts clauses and obligations from agreements in English (with OCR for scans) and flags ambiguous, missing, one-sided and contradictory terms, and terms that may conflict with the rent law. Each finding quotes the clause and shows why it was flagged, with a decision trace. Legal findings come from fixed rules, not AI, and link to fairer wording for the clause. |
-| **ComplianceOS** | `/compliance`, and an agreement's **Legal checks** tab | Checks every agreement against six rules from the Premises Rent Control Act, 1991 and section 106 of the Transfer of Property Act, 1882: an advance of one month at most, no salami or premium, a receipt for every rent payment, rent increases within the standard rent, no eviction at will, and the default notice period. Each result says *may conflict*, *needs review*, *can't be checked* or *passes*, with the values used and the approved section text. It also tracks obligations and deadlines, and receipts for rent payments. |
-| **Legal Copilot** | `/copilot`, and a panel on workspace pages | Answers tenancy questions asked in English, only from legal sources Neve's admins reviewed and approved. Citations are validated, so it can't cite a section it wasn't given. With an agreement attached, "Is my agreement legal?" is answered from the agreement's legal checks; without an AI model, from the checks alone. |
-| **GovernanceIQ** | `/admin/governance` | Checks 14 controls over Neve's own AI, legal sources and data: evaluation scores and regressions, how often people dismiss AI findings, reported answers reviewed, two-person approval of legal sources, citations to replaced law, verified hash chains on the audit and access logs, retention, backups and open incidents. Each control shows its evidence, failures become alerts with what to do, and the report downloads as a PDF. |
-| **Risk Sentinel** | `/risk-sentinel` | One list of what needs attention across tenancies: possible legal conflicts, contract risks, evidence conflicts and missing records. Items are ranked by what is at stake, say why they are ranked there and link to their source. Each can be resolved or dismissed with a recorded reason. |
+| **1. Contract** | An agreement's page | Upload an agreement in English, as a file or a scan. AI extracts its clauses and obligations, each quoting its source, and a person confirms them. |
+| **2. Issues** | **Risk check** and **Legal checks** | Flags ambiguous, missing, one-sided and contradictory terms, and terms that may conflict with the rent law. Legal findings come from fixed rules, not AI, and cite the section. |
+| **3. Proposed revisions** | **Clauses** | AI or either party proposes wording. It is shown as a redline, and the fixed rules check it before anyone agrees. |
+| **4. Approval** | **Clauses** | Wording replaces a clause only after both parties agree. Every earlier version is kept, and the changes download as an amendment to sign. |
 
-Under all five, the **evidence graph** and **contradiction detection** connect the records of a tenancy (clauses, payments, maintenance requests, condition records, photos, messages and legal sections) and show every conflicting value with its source.
+The home page has a clause checker anyone can try without an account. It runs the same legal rules in the browser. See the [180-second demo script](Docs/CONTRACTMIND-DEMO.md).
+
+**Supporting features.** These serve the contract review and aren't separate products: Legal Copilot (questions about a clause, answered from approved law with citations), open issues across contracts (Risk Sentinel in the code), legal checks across contracts (ComplianceOS), AI governance for admins (GovernanceIQ), and the evidence graph. Rental listings are where a renter and landlord first connect, which an agreement starts from.
 
 The platform is built around **clarity over opinion**: it aims to show what is documented, disputed, uncertain, or missing, rather than reducing a consequential decision to a single unexplained verdict.
 
@@ -28,7 +27,7 @@ NEVE brings these related details together. It helps people inspect the informat
 
 ### Legal intelligence (the core)
 
-The five features in the table above work together on one tenancy: the agreement is checked against the law and for risky terms, questions are answered with the law cited, the records are connected, conflicts are surfaced, open items are ranked, and the platform's own AI and data controls are checked. Every finding links to its source, and people make the decisions. Results are counts and reasons, never a single score. See [AI features and evaluation](#ai-features-and-evaluation) for how each one works and how it is measured.
+These features work together on one contract: the agreement is checked against the law and for risky terms, questions are answered with the law cited, the records are connected, conflicts are surfaced, open items are ranked, and the platform's own AI and data controls are checked. Every finding links to its source, and people make the decisions. Results are counts and reasons, never a single score. See [AI features and evaluation](#ai-features-and-evaluation) for how each one works and how it is measured.
 
 ### Find and compare rental properties
 
@@ -673,7 +672,7 @@ The demo uses one synthetic dispute and the real legal corpus. Run these from `w
 
 5. **Walkthrough.** The `[DEMO]` agreement asks for three months' rent as advance and a salami, lets the landlord raise the rent or end the tenancy at will, and has four rent payments without receipts. Everything below works without an AI key except where noted. Sign in as the renter and open the agreement:
    1. **ComplianceOS:** the **Legal checks** tab shows three possible conflicts with the Premises Rent Control Act (advance, salami, eviction at will), two to review (rent raised at will, receipts) and one pass (notice). Open a check to show the values used, the clause and the approved section text. With R2 file storage set up, attach a receipt to a payment, then **Check again**.
-   2. **ContractMind:** **Risk check** → **Run risk check** (with an AI key, the AI review runs too). The legal findings sit with the rule findings, each with its decision trace and a link to suggest fairer wording for the clause.
+   2. **ContractMind:** **Risk check** → **Run risk check** (with an AI key, the AI review runs too). The legal findings sit with the rule findings, each with its decision trace and a link to suggest fairer wording for the clause. Then open **Clauses** → "Vacating the flat" → **Show 1 proposed wording**: the renter has proposed a fairer clause, and the check shows eviction at will going from *may conflict* to *passes*. As the landlord, **I agree with this wording** → **Apply to the clause** → **Download amendment to sign**. This needs no AI key.
    3. **Legal Copilot:** on **Legal checks**, **Ask Legal Copilot**, then send "Is my agreement legal under the rent law?". Without an AI key, the answer comes from the legal checks and says so.
    4. **Risk Sentinel:** the legal items lead the list, each saying why it is ranked there. Mark one as not an issue, with a reason.
    5. **GovernanceIQ:** sign in as an admin, open **GovernanceIQ**, show a control's evidence and the alerts, and download the PDF.
@@ -769,7 +768,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 549 unit tests; no database or network needed
+npm test                      # 558 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -779,17 +778,17 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, the unit tests, the offli
 
 Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
-### Latest checks (24 December 2026)
+### Latest checks (25 December 2026)
 
-After the five JusticeSphere challenges were completed and Neve became English only:
+After clause approval, version history and amendments were added:
 
 | Check | Result |
 |---|---|
-| Unit tests | 549 of 549 pass |
+| Unit tests | 558 of 558 pass |
 | Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 0.957 |
 | Lint | 0 errors |
 | Production build | succeeds |
-| API endpoints | 302, each under its own route file's prefix and declared once (`test/routes.test.js`) |
+| API endpoints | 306, each under its own route file's prefix and declared once (`test/routes.test.js`) |
 
 The full click-through of every feature for each role is written up as a checklist in [Docs/TESTING.md](Docs/TESTING.md). It has not yet been run end to end since these changes, and neither has the full live (model-backed) AI evaluation, which costs money. AI answers still need human review.
 
@@ -831,4 +830,5 @@ NEVE is a feature-rich MVP/prototype with broad frontend and backend workflows. 
 | [Manual test plan](Docs/TESTING.md) | Step-by-step test of every feature for each role |
 | [Frontend guide](Docs/FRONTEND.md) | Pages, routing, sign-in, components and how pages call the API |
 | [Project documentation (PDF)](Docs/NEVE-Project-Documentation.pdf) | The whole project in one document: product, design, setup, operations and quality. Printed from [its HTML source](Docs/NEVE-Project-Documentation.html), which says how to rebuild it |
+| [ContractMind demo script](Docs/CONTRACTMIND-DEMO.md) | A 180-second demo, the evidence for each judging criterion, and what is still missing |
 | [Backend guide](Docs/BACKEND.md) | API structure, request flow, roles and access, data model, AI calls, jobs and scripts |

@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { api } from "../../lib/api";
+import { api, downloadAuthenticated } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
 import { ClauseLegalSources, ClauseReview, ExtractionPanel, LegalSuggestionsBar } from "./ClauseAiPanels";
+import ContractSteps from "./ContractSteps";
 import ClauseRewrites from "./ClauseRewrites";
 import { useAuth } from "../../context/AuthContext";
 import { dateTime, idOf, label } from "../../lib/format";
@@ -27,6 +28,7 @@ export default function ClausesAnnotations() {
     const [busy, setBusy] = useState(false);
     const [formError, setFormError] = useState(null);
     const [notice, setNotice] = useState(null);
+    const [downloadError, setDownloadError] = useState(null);
     const [showRejected, setShowRejected] = useState(false);
     const legal = useApi(() => api.get(`/tenancy/agreements/${agreementId}/legal-suggestions`), [agreementId]);
     const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -52,6 +54,7 @@ export default function ClausesAnnotations() {
     const rejectedCount = allClauses.filter((c) => c.reviewStatus === "rejected").length;
     const clauses = showRejected ? allClauses : allClauses.filter((c) => c.reviewStatus !== "rejected");
     const suggestions = legal.data?.data ?? [];
+    const revised = allClauses.some((c) => c.revisions?.length && c.reviewStatus !== "rejected");
     const q = query.trim().toLowerCase();
     const visible = clauses.filter(
         (c) =>
@@ -90,15 +93,34 @@ export default function ClausesAnnotations() {
     return (
         <div>
             <nav className="mb-2 text-xs text-muted">
-                <Link href="/agreements" className="hover:text-forest">Tenancy dashboard</Link> / <Link href={`/agreements/${agreementId}`} className="hover:text-forest">{agreement.title}</Link> / Clauses
+                <Link href="/agreements" className="hover:text-forest">Contracts</Link> / <Link href={`/agreements/${agreementId}`} className="hover:text-forest">{agreement.title}</Link> / Clauses
             </nav>
             <PageHeader
                 eyebrow="Clause repository"
                 title="Contract clauses & annotations"
                 description="Clauses from the agreement document, found by AI or added by the people on it, with plain-language notes and the legal sources they relate to."
-                actions={isParticipant && !adding && <Button onClick={() => setAdding(true)}>+ Add clause</Button>}
+                actions={
+                    isParticipant && (
+                        <>
+                            {revised && (
+                                <Button
+                                    variant="outline"
+                                    onClick={() => {
+                                        setDownloadError(null);
+                                        downloadAuthenticated(`/tenancy/agreements/${agreementId}/amendment`, "neve-amendment.pdf").catch(setDownloadError);
+                                    }}
+                                >
+                                    Download amendment to sign
+                                </Button>
+                            )}
+                            {!adding && <Button onClick={() => setAdding(true)}>+ Add clause</Button>}
+                        </>
+                    )
+                }
             />
 
+            <ContractSteps agreement={agreement} current="revisions" />
+            <ErrorBox error={downloadError} />
             {notice && <p className="mb-4 rounded-xl bg-sage/60 px-4 py-3 text-sm text-forest">{notice}</p>}
             <ExtractionPanel agreement={agreement} agreementId={agreementId} isParticipant={isParticipant} onDone={refresh} />
             {allClauses.length > 0 && (

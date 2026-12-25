@@ -144,7 +144,7 @@ export default function GovernanceIQ() {
         <div>
             <PageHeader
                 eyebrow="System governance"
-                title="GovernanceIQ"
+                title="AI governance"
                 description="Whether Neve's AI features are tested and overruled by people, whether legal sources pass the two-person review, and whether the audit logs, retention, backups and incident handling hold up. Every control shows the records behind it."
                 actions={
                     <div className="flex flex-wrap gap-2">

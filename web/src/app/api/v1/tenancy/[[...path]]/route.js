@@ -17,6 +17,10 @@ import {
     addAgreementLegalLink,
     suggestClauseRewrite,
     respondToClauseRewrite,
+    applyClauseRewrite,
+    checkClauseRewrite,
+    downloadAmendment,
+    proposeClauseWording,
     suggestAgreementEvidenceLinks,
     reviewSuggestedEvidenceLink,
     addAgreementRecordLink,
@@ -268,6 +272,22 @@ router.patch(
     allowRoles("renter", "landlord"),
     respondToClauseRewrite
 );
+router.get(
+    "/agreements/:agreementId/clauses/:clauseId/rewrite-suggestions/:suggestionId/check",
+    allowRoles("renter", "landlord"),
+    checkClauseRewrite
+);
+router.post(
+    "/agreements/:agreementId/clauses/:clauseId/rewrite-suggestions/:suggestionId/apply",
+    allowRoles("renter", "landlord"),
+    applyClauseRewrite
+);
+router.post(
+    "/agreements/:agreementId/clauses/:clauseId/rewrite-proposals",
+    allowRoles("renter", "landlord"),
+    proposeClauseWording
+);
+router.get("/agreements/:agreementId/amendment", allowRoles("renter", "landlord"), downloadAmendment);
 // Evidence vault: categorised documents with versions, amendments and notices.
 router.get("/agreements/:agreementId/documents", listDocuments);
 router.post("/agreements/:agreementId/documents", allowRoles("renter", "landlord"), createDocument);
