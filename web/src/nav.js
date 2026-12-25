@@ -98,7 +98,8 @@ const ADMIN_NAV = [
             { to: "/admin/settings", label: "Platform settings" },
             { to: "/admin/ai-oversight", label: "AI oversight" },
             { to: "/admin/ai-evaluations", label: "AI evaluations" },
-            { to: "/admin/ai-usage", label: "AI usage & cost" },
+            // Hidden from the menu for now; the page still works at its address.
+            // { to: "/admin/ai-usage", label: "AI usage & cost" },
         ],
     },
 ];
