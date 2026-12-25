@@ -104,6 +104,73 @@ test("advance: months written in a clause, in words or digits", () => {
     }
 });
 
+test("advance: rent paid quarterly, half-yearly or yearly in advance is more than one month's advance", () => {
+    for (const [text, count] of [
+        ["Rent of Tk 16,000 per month is payable quarterly in advance.", 3],
+        ["The rent shall be paid in advance on a quarterly basis.", 3],
+        ["The rent is due in advance every six months.", 6],
+        ["Rent is payable in half-yearly instalments, in advance.", 6],
+        ["The annual rent is payable in advance on 1 January.", 12],
+        ["The tenant shall pay the rent yearly in advance.", 12],
+    ]) {
+        const agreement = { ...clearAgreement(), advanceRentBdt: null, clauses: [clause("rent", text)] };
+        const result = check(agreement, "advance_limit");
+        assert.equal(result.result, "may_conflict", text);
+        assert.match(result.summary, new RegExp(`\\b${count} months' rent`), text);
+    }
+});
+
+test("common plain wordings of each problem are recognised", () => {
+    for (const [ruleId, text] of [
+        ["eviction_protection", "The owner can ask the tenant to leave whenever he wishes."],
+        ["eviction_protection", "The tenant must vacate within 24 hours if the landlord so demands."],
+        ["eviction_protection", "The landlord shall not be required to give notice and may evict the tenant at any time."],
+        ["eviction_protection", "The lessor may cancel this lease whenever he likes."],
+        ["eviction_protection", "The landlord can throw the tenant out without giving a reason."],
+        ["eviction_protection", "The landlord may take back the flat at any time."],
+        ["premium_salami", "A one-time goodwill payment of Tk 50,000 is due to the landlord on signing."],
+        ["advance_limit", "Four months rent must be paid upfront."],
+        ["advance_limit", "The tenant pays the first three months' rent before moving in."],
+        ["rent_increase", "Rent will go up by 20% every year."],
+        ["rent_receipts", "The landlord is not obliged to give rent receipts."],
+    ]) {
+        const agreement = { ...clearAgreement(), advanceRentBdt: null, clauses: [clause("other", text)] };
+        const result = check(agreement, ruleId);
+        assert.ok(["may_conflict", "needs_review"].includes(result.result), text);
+        assert.deepEqual(result.clauseIds, [String(agreement.clauses[0]._id)], text);
+    }
+});
+
+test("wording that protects the tenant isn't flagged", () => {
+    for (const [ruleId, text] of [
+        ["eviction_protection", "The landlord may not evict the tenant without notice or for any reason not listed here."],
+        ["eviction_protection", "The owner cannot ask the tenant to leave whenever he wishes."],
+        ["advance_limit", "One month's rent must be paid upfront."],
+        ["advance_limit", "A security deposit of two months' rent is payable on signing."],
+        ["rent_receipts", "The landlord must give a receipt and may not refuse one."],
+    ]) {
+        const agreement = { ...clearAgreement(), advanceRentBdt: null, clauses: [clause("other", text)] };
+        assert.notEqual(check(agreement, ruleId).result, "may_conflict", text);
+    }
+});
+
+test("advance: a long period that isn't about paying rent ahead isn't flagged", () => {
+    for (const text of [
+        "Rent is payable monthly in advance.",
+        "Rent is reviewed yearly and is payable monthly in advance.",
+        "Rent may be increased yearly, with two months' advance notice.",
+        "Rent is paid monthly. The service charge is payable quarterly in advance.",
+        "The rent and the service charge, payable quarterly in advance, are separate.",
+        "Rent is not payable quarterly in advance.",
+        "The rent shall not be collected yearly in advance.",
+        "Rent is Tk 1,80,000 per year, payable monthly in advance.",
+        "The landlord gives yearly notice in advance of any rent review.",
+    ]) {
+        const agreement = { ...clearAgreement(), advanceRentBdt: null, clauses: [clause("rent", text)] };
+        assert.notEqual(check(agreement, "advance_limit").result, "may_conflict", text);
+    }
+});
+
 test("advance: an amount after the word advance is compared with the rent, but not a salami that follows it", () => {
     const agreement = clearAgreement();
     agreement.advanceRentBdt = null;

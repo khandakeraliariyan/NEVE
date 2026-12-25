@@ -69,7 +69,7 @@ test("a visitor can check a clause and see fairer wording without an account", a
     const box = await checker.findElement(By.css("textarea"));
     await box.clear();
     await box.sendKeys("The tenant pays the rent by the 5th day of each month.");
-    await driver.wait(until.elementTextContains(checker, "found nothing in this clause"), 10000);
+    await driver.wait(until.elementTextContains(checker, "look for known wordings"), 10000);
 });
 
 test("the property comparison page renders", async () => {

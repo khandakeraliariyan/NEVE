@@ -36,15 +36,17 @@ For the team presenting Neve under **Justicesphere AI: ContractMind**.
 
 ## Test results you can quote
 
-From `npm run eval` on 25 December 2026:
+From `npm run eval` on 26 December 2026:
 
 | Test | Cases | Precision | Recall | F1 |
 |---|---|---|---|---|
-| Legal rules | 17 | 100% | 91.7% | 95.7% |
+| Legal rules | 17 | 100% | 100% | 100% |
 | Contract risk rules | 9 | 100% | 100% | 100% |
 | Conflicts between records | 25 | 88.9% | 100% | 94.1% |
 
-Always say this with them: the sets are small and synthetic, and the team labelled them. They show the rules work as intended, not how accurate Neve is on real contracts. The known miss is rent "payable quarterly in advance", which the rules don't recognise as three months' advance.
+Always say this with them: the sets are small and synthetic, and the team labelled them. They show the rules work as intended, not how accurate Neve is on real contracts. The legal rules scored 91.7% recall until we fixed the one miss this set found (rent "payable quarterly in advance"), so their 100% isn't independent evidence.
+
+**New wording test.** On 26 December we wrote 23 single clauses the rules had not been tuned for. The rules caught 8 of the 15 problem clauses and wrongly flagged none of the 8 fair ones. We then fixed three of the misses. This is the more honest number: the rules rarely accuse a fair clause, but unusual wording can get past them. In the demo, use the example buttons and don't type a new clause live.
 
 ## What to collect, in this order
 
@@ -60,3 +62,31 @@ Never present an estimate as a measurement. Judges are told to look for evidence
 - Six rules, for Bangladesh residential tenancies, in English only.
 - Applying wording updates Neve's record. The contract itself changes only when the parties sign.
 - A passed check means these rules found nothing. It isn't legal advice.
+
+## Word-for-word script
+
+Times match the table above. Rehearse to 165 seconds.
+
+> **0:00** Imagine you rent a flat in Dhaka. Your contract says the landlord can evict you at any time, and asks for salami. Most people sign, because checking it means finding a lawyer. Neve is ContractMind for tenancy agreements.
+>
+> **0:20** This is the contract. Neve flags the eviction clause, quotes the exact words, and cites section 18 of the Premises Rent Control Act. This finding comes from fixed rules, not AI, so the same contract always gets the same answer.
+>
+> **0:55** Neve doesn't stop at the problem. Here is fairer wording, shown as a redline. The rules check it before anyone agrees: it goes from "may conflict" to "passes". AI can draft, but it never marks its own work.
+>
+> **1:30** Now I'm the landlord. I read the change and agree. Only now can it replace the clause. The old wording and both approvals stay in the history.
+>
+> **2:05** Both sides download an amendment, ready for a lawyer to review and for them to sign.
+>
+> **2:25** We tested this honestly. On 23 new clauses, our rules wrongly flagged no fair clause, and caught 8 of 15 problem clauses. So we don't claim to replace a lawyer, and validation with a tenancy lawyer is our next step. We plan to charge landlords and property managers, and keep basic checks free for renters. Neve finds the unfair clause, checks the fix against the law, and gets both sides to agree. Thank you.
+
+The pricing line is a plan. Say it only if the team agrees with it.
+
+## Likely questions
+
+- **Why not use ChatGPT?** "A chatbot gives one person an answer. Neve takes a clause from problem to agreed wording: fixed rules cite the law, both parties approve, and every version is kept. We haven't run a side-by-side test yet."
+- **How accurate is it?** "On 23 new clauses: no false alarms on 8 fair ones, and 8 of 15 problems caught. We haven't tested on lawyer-labelled contracts yet."
+- **Has a lawyer checked the rules?** "Not yet. Each rule names its section, so a lawyer can check it quickly. That's our next step."
+- **Is this a rental website?** "No. Listings are only where an agreement starts. The product is contract review."
+- **What if the landlord refuses?** "Nothing changes in the contract. The renter still knows which clause to question and which law to cite."
+- **Can it scale to other countries?** "The workflow can. Each country needs its own law and rules reviewed by a local lawyer."
+- **What about private data?** "Personal details are masked before text goes to AI, and the home page checker runs in the browser."

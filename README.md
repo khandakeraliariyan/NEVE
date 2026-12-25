@@ -785,7 +785,7 @@ After clause approval, version history and amendments were added:
 | Check | Result |
 |---|---|
 | Unit tests | 623 of 623 pass |
-| Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 0.957 |
+| Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 1.000 (17 synthetic agreements; the one earlier miss was fixed, so this isn't independent evidence) |
 | Lint | 0 errors |
 | Production build | succeeds |
 | API endpoints | 306, each under its own route file's prefix and declared once (`test/routes.test.js`) |

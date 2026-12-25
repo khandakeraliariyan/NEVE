@@ -59,7 +59,7 @@ export default function ClauseChecker() {
                 {!text.trim() && <p className="text-muted">Choose an example or paste a clause to check it.</p>}
                 {text.trim() && issues.length === 0 && (
                     <p>
-                        <Badge>No issue found</Badge> These rules found nothing in this clause. That isn&apos;t a legal opinion.
+                        <Badge>No issue found</Badge> These rules look for known wordings, so they can miss a problem written another way. This isn&apos;t a legal opinion.
                     </p>
                 )}
                 {issues.map((issue) => (

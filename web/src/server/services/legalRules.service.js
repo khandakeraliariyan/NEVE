@@ -62,6 +62,29 @@ const ADVANCE_THEN_MONTHS = re(
     `(?:${ADVANCE_WORD})[^.\\n]{0,30}?(?:of|equal to|equivalent to|for|amounting to)\\s+${COUNT}\\s*months?`,
     "giu"
 );
+// "Four months' rent must be paid upfront", "three months' rent before moving in".
+const MONTHS_UPFRONT = re(
+    `${COUNT}\\s*months?['’]?s?\\s*(?:of\\s+)?rent\\s+(?:(?:must|shall|will|is|are|to|be|paid|payable|due)\\s+){0,4}(?:up[\\s-]?front|in\\s+advance|before\\s+(?:moving|taking|possession|occupation)|(?:on|at|upon)\\s+signing)`,
+    "giu"
+);
+const DEPOSIT_BEFORE = re("deposit|security");
+// Rent paid for a longer period up front: "rent is payable quarterly in advance",
+// "annual rent, payable in advance", "rent is due in advance every six months".
+// Rent reviewed or raised yearly, and other charges, aren't advance rent.
+const LONG_PERIODS = [
+    [6, "half[\\s-]?year(?:ly)?|six[\\s-]monthly|semi[\\s-]?annual(?:ly)?|bi[\\s-]?annual(?:ly)?|six\\s+months"],
+    [3, "quarter(?:ly)?|three[\\s-]monthly|three\\s+months"],
+    [12, "year(?:ly)?|annual(?:ly)?|twelve\\s+months"],
+];
+const LONG_PERIOD = LONG_PERIODS.map(([, words]) => words).join("|");
+const NOT_RENT = "increas|review|revis|rais|enhanc|charge|tax|bill|utilit|insurance|receipt|notice|monthly|per\\s+year|a\\s+year|per\\s+annum";
+const RENT_GAP = `(?:(?!${NOT_RENT})[^;\\n]){0,80}?`;
+const PAID_AHEAD = [
+    `\\brent\\b${RENT_GAP}\\b(?<period>${LONG_PERIOD})\\b(?:\\s+(?:basis|instal?lments?|payments?))?,?\\s+in\\s+${ADVANCE_WORD}\\b`,
+    `\\brent\\b${RENT_GAP}\\bin\\s+${ADVANCE_WORD},?\\s+(?:(?:on|at|in|for|by|a|an|each|every|the)\\s+){0,3}(?<period>${LONG_PERIOD})\\b`,
+    `\\b(?<period>${LONG_PERIOD})\\s+rent\\b${RENT_GAP}\\bin\\s+${ADVANCE_WORD}\\b`,
+].map((source) => re(source, "giu"));
+const periodMonths = (words) => LONG_PERIODS.find(([, pattern]) => re(`^(?:${pattern})$`).test(words))[0];
 const AMOUNT = "(?:৳|tk\\.?|taka|bdt)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)";
 const ADVANCE_THEN_AMOUNT = re(`(?:${ADVANCE_WORD})([^\\n]{0,40})`, "giu");
 const AMOUNT_THEN_ADVANCE = re(
@@ -157,6 +180,14 @@ export function advanceTerms(agreement) {
                 const count = toCount(match[1]);
                 if (count) clauseMonths.push({ months: count, clauseId: clause._id, quote: match[0].trim() });
             }
+            for (const match of matches(MONTHS_UPFRONT)) {
+                if (DEPOSIT_BEFORE.test(sentence.slice(0, match.index))) continue;
+                clauseMonths.push({ months: toCount(match[1]), clauseId: clause._id, quote: match[0].trim() });
+            }
+            for (const match of PAID_AHEAD.flatMap(matches)) {
+                if (negatedAt(sentence, match.index, match[0].length) || NEGATION_BEFORE.test(match[0])) continue;
+                clauseMonths.push({ months: periodMonths(match.groups.period), clauseId: clause._id, quote: match[0].trim() });
+            }
             for (const match of sentence.matchAll(ADVANCE_THEN_AMOUNT)) {
                 if (NOTICE_NEXT.test(match[1])) continue;
                 const amount = amountsIn(match[1].split(OTHER_SUM)[0])[0];
@@ -239,7 +270,7 @@ function checkAdvanceLimit(agreement) {
     };
 }
 
-const SALAMI = re("salami|selami|premium|key money|pagri");
+const SALAMI = re("salami|selami|premium|key money|pagri|goodwill (?:payment|money|fee|amount)");
 const SECURITY_DEPOSIT = re("security deposit|security money|security amount");
 
 function checkPremiumSalami(agreement) {
@@ -288,7 +319,7 @@ function checkPremiumSalami(agreement) {
 }
 
 const NO_RECEIPT = re(
-    "\\b(?:no|not)\\s+(?:rent\\s+)?receipts?\\s+(?:will|shall|is|are)\\s+(?:be\\s+)?(?:given|issued|provided)|\\breceipts?\\s+(?:will|shall)\\s+not\\s+be\\s+(?:given|issued|provided)|\\bwithout\\s+(?:any\\s+)?(?:rent\\s+)?receipts?\\s+(?:being\\s+)?(?:given|issued)"
+    "\\b(?:no|not)\\s+(?:rent\\s+)?receipts?\\s+(?:will|shall|is|are)\\s+(?:be\\s+)?(?:given|issued|provided)|\\breceipts?\\s+(?:will|shall)\\s+not\\s+be\\s+(?:given|issued|provided)|\\bwithout\\s+(?:any\\s+)?(?:rent\\s+)?receipts?\\s+(?:being\\s+)?(?:given|issued)|\\bnot\\s+(?:(?:be\\s+)?(?:obliged|required|bound|obligated)\\s+to\\s+)?(?:give|issue|provide)\\s+(?:the\\s+tenant\\s+)?(?:any\\s+|a\\s+)?(?:signed\\s+)?(?:rent\\s+)?receipts?"
 );
 
 function checkRentReceipts(agreement) {
@@ -348,7 +379,7 @@ function checkRentReceipts(agreement) {
     };
 }
 
-const INCREASE = re("increase|increment|raise|enhance|revise|revision|escalat");
+const INCREASE = re("increase|increment|raise|enhance|revise|revision|escalat|\\bgo(?:es)? up\\b|\\brises?\\b");
 const RENT_WORD = re("rent");
 const DISCRETION = re(
     "discretion|at any time|any time|whenever|as (?:the )?(?:landlord|owner) (?:thinks|deems|decides|wishes|sees fit)|without (?:any )?(?:prior )?notice"
@@ -393,13 +424,16 @@ function checkRentIncrease(agreement) {
 }
 
 const EVICT = re(
-    "evict|vacate|leave the (?:premises|flat|house|property|apartment)|quit|terminate|end the (?:tenancy|agreement|lease)|cancel the (?:tenancy|agreement|lease)"
+    "evict|vacate|leave the (?:premises|flat|house|property|apartment)|quit|terminate|(?:end|cancel) (?:the|this) (?:tenancy|agreement|lease)|(?:throw|kick|put) the (?:tenant|lessee) out|take back (?:the )?(?:possession|premises|flat|house|property|apartment)|(?:ask|tell|require|order|make) the (?:tenant|lessee) (?:to )?(?:leave|move out|go)|remove the (?:tenant|lessee)"
 );
 const AT_WILL = re(
-    "at any time|any time|without (?:any )?(?:prior )?notice|without (?:giving )?(?:any )?(?:reason|cause)|(?:sole|absolute) discretion|whenever|on demand|immediately (?:upon|on) (?:request|demand)"
+    "at any time|any time|without (?:any )?(?:prior )?notice|without (?:giving |assigning )?(?:any |a )?(?:reason|cause)|(?:sole|absolute) discretion|whenever|on demand|immediately (?:upon|on) (?:request|demand)|for any reason|if the (?:landlord|owner|lessor) (?:so )?(?:demands|asks|requests|wishes|wants)|(?:when|as) (?:he|she|they) (?:wish(?:es)?|wants?|pleases?|sees? fit)|within \\d+ hours"
 );
 const WITHOUT_NOTICE = re("without (?:any )?(?:prior )?notice");
 const LANDLORD = re("landlord|owner|lessor");
+// "The landlord may not evict the tenant without a reason" protects the tenant;
+// "shall not be required to give notice before evicting" doesn't.
+const LANDLORD_BARRED = re("(?:landlord|owner|lessor)\\s+(?:(?:may|shall|will|must|can|should)\\s+(?:not|never)|cannot|can't)\\b(?!\\s+(?:be\\s+)?(?:need|required|obliged|obligated|bound))");
 const TENANT_MUST_LEAVE = re("(?:tenant|lessee) (?:shall|must|will) (?:vacate|leave|quit)");
 
 function checkEvictionProtection(agreement) {
@@ -407,6 +441,7 @@ function checkEvictionProtection(agreement) {
     if (!clauses.length) return noClauses("ending the tenancy");
     const atWill = clauses.flatMap((c) =>
         sentencesOf(c.text)
+            .filter((s) => !LANDLORD_BARRED.test(s))
             .filter((s) => EVICT.test(s) && AT_WILL.test(s) && (LANDLORD.test(s) || TENANT_MUST_LEAVE.test(s)))
             .filter((s) => WITHOUT_NOTICE.test(s) || !(NOTICE_WORD.test(s) && NOTICE_PERIOD.test(textOf(s))))
             .map((sentence) => ({ clauseId: c._id, sentence }))
