@@ -70,15 +70,15 @@ function fromProperty(p) {
 
 function toBody(f) {
     const num = (v) => (v === "" || v === null ? null : Number(v));
-    const optional = (v) => (v === "" || v === null ? undefined : Number(v));
     return {
         title: f.title.trim(),
         description: f.description.trim(),
         propertyType: f.propertyType,
         bedrooms: Number(f.bedrooms),
         bathrooms: Number(f.bathrooms),
-        areaSqft: optional(f.areaSqft),
-        floor: optional(f.floor),
+        // null, not undefined: a cleared field has to reach the API to be cleared there.
+        areaSqft: num(f.areaSqft),
+        floor: num(f.floor),
         furnishing: f.furnishing,
         address: {
             area: f.area.trim(),
@@ -96,7 +96,7 @@ function toBody(f) {
             otherFees: feesToApi(f.otherFees),
         },
         availabilityDate: f.availabilityDate || null,
-        leaseDurationMonths: optional(f.leaseDurationMonths),
+        leaseDurationMonths: num(f.leaseDurationMonths),
         amenities: f.amenities.split(",").map((a) => a.trim()).filter(Boolean),
         houseRules: f.houseRules.split("\n").map((r) => r.trim()).filter(Boolean),
     };

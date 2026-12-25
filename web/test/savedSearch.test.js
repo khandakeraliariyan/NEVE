@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { createSavedSearch } from "../src/server/controllers/savedSearch.controller.js";
+import SavedSearch from "../src/server/models/SavedSearch.js";
 import {
     normalizeSavedSearchInput,
     propertyMatchesSavedSearch,
@@ -116,4 +118,19 @@ test("saved search respects bathroom count limits", () => {
         normalizeSavedSearchInput({ minBathrooms: 1, maxBathrooms: 2 }, { partial: true }).updates,
         { minBathrooms: 1, maxBathrooms: 2 }
     );
+});
+
+
+test("a search can be saved with only a number of bathrooms", async (t) => {
+    t.mock.method(SavedSearch, "distinct", async () => []);
+    const create = t.mock.method(SavedSearch, "create", async (doc) => doc);
+    const save = async (body) => {
+        const res = { statusCode: 200, status(code) { this.statusCode = code; return this; }, json(payload) { this.body = payload; return this; } };
+        await createSavedSearch({ body, neveUser: { _id: "507f1f77bcf86cd799439011" } }, res, (error) => { throw error; });
+        return res;
+    };
+    assert.equal((await save({ name: "Two baths", minBathrooms: 2 })).statusCode, 201);
+    assert.equal(create.mock.calls[0].arguments[0].minBathrooms, 2);
+    const empty = await save({ name: "Nothing chosen" });
+    assert.deepEqual([empty.statusCode, empty.body.message], [400, "Add at least one search criterion."]);
 });

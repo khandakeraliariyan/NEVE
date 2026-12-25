@@ -3,11 +3,15 @@ import User from "../models/User.js";
 import { checkPasswordChange } from "../services/securityAlerts.service.js";
 import {
     clearAdminSessionCookie,
+    passesAdminCsrfCheck,
+    readAdminSessionCookie,
     setAdminSessionCookie,
     signAdminToken,
+    verifyAdminToken,
     verifyAgainstDummy,
     verifyPassword,
 } from "../services/adminAuth.service.js";
+import { endSession } from "../services/sessions.service.js";
 
 export function getCurrentUser(req, res) {
     return res.status(200).json({
@@ -89,9 +93,24 @@ export async function adminLogin(req, res, next) {
     }
 }
 
+async function endAdminSession(token) {
+    let claims;
+    try {
+        claims = verifyAdminToken(token);
+    } catch {
+        return; // Expired or not ours: there is no session to end.
+    }
+    await endSession(claims.sub, claims.iat);
+}
+
 // POST /api/v1/auth/admin/logout
-// Page scripts can't remove an httpOnly cookie, so signing out goes through here.
-export function adminLogout(req, res) {
+// Page scripts can't remove an httpOnly cookie, so signing out goes through
+// here. The session also ends on the server, so a copied cookie stops working.
+export async function adminLogout(req, res) {
     clearAdminSessionCookie(res);
+    const token = readAdminSessionCookie(req);
+    if (token && passesAdminCsrfCheck(req)) {
+        await endAdminSession(token).catch((error) => console.error("Admin sign-out error:", error));
+    }
     return res.status(200).json({ success: true });
 }

@@ -1,4 +1,5 @@
 import os from "node:os";
+import { getHeapStatistics } from "node:v8";
 
 import mongoose from "mongoose";
 
@@ -37,13 +38,15 @@ async function checkDatabase() {
 
 function checkServer() {
     const memory = process.memoryUsage();
-    const heapUsedPercent = Math.round((memory.heapUsed / memory.heapTotal) * 100);
+    // heapTotal grows as it's needed, so only the limit says how full memory is.
+    const heapLimit = getHeapStatistics().heap_size_limit;
+    const heapUsedPercent = Math.round((memory.heapUsed / heapLimit) * 100);
     return {
         status: heapUsedPercent > 90 ? "warning" : "ok",
         uptimeSeconds: Math.round(process.uptime()),
         node: process.version,
         environment: env.NODE_ENV,
-        memoryMb: { rss: Math.round(memory.rss / 1048576), heapUsed: Math.round(memory.heapUsed / 1048576), heapTotal: Math.round(memory.heapTotal / 1048576) },
+        memoryMb: { rss: Math.round(memory.rss / 1048576), heapUsed: Math.round(memory.heapUsed / 1048576), heapLimit: Math.round(heapLimit / 1048576) },
         heapUsedPercent,
         loadAverage: os.loadavg().map((value) => Math.round(value * 100) / 100),
         message: heapUsedPercent > 90 ? "Memory is nearly full." : "Running.",

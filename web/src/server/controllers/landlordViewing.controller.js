@@ -4,6 +4,8 @@ import Property from "../models/Property.js";
 import { createNotification } from "../services/notification.service.js";
 import { manageablePropertyFilter } from "../services/propertyAccess.service.js";
 
+export const PAST_VIEWING = "The requested time has passed. Move the viewing to a new time, or decline it.";
+
 // GET /api/v1/viewings/landlord
 export const getLandlordViewingRequests = async (req, res, next) => {
     try {
@@ -55,7 +57,7 @@ export const getLandlordViewingRequests = async (req, res, next) => {
 
         const [requests, total] = await Promise.all([
             ViewingRequest.find(filter)
-                .populate("renter", "displayName email phoneNumber")
+                .populate("renter", "displayName")
                 .populate("property", "title address pricing")
                 .sort({ createdAt: -1 })
                 .skip(skip)
@@ -139,6 +141,13 @@ export const respondToViewingRequest = async (req, res, next) => {
             });
         }
 
+        if (status === "confirmed" && viewingRequest.requestedDate <= new Date()) {
+            return res.status(409).json({
+                success: false,
+                message: PAST_VIEWING,
+            });
+        }
+
         const updatedRequest = await ViewingRequest.findOneAndUpdate(
             {
                 _id: viewingId,
@@ -156,7 +165,7 @@ export const respondToViewingRequest = async (req, res, next) => {
                 runValidators: true,
             }
         )
-            .populate("renter", "displayName email")
+            .populate("renter", "displayName")
             .populate("property", "title address");
 
         if (!updatedRequest) {

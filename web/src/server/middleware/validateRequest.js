@@ -1,5 +1,7 @@
 import { ZodError } from "zod";
 
+import { firstZodProblem, zodProblem } from "../http/validationProblems.js";
+
 export const validateRequest = (schema) => {
     return (req, res, next) => {
         try {
@@ -15,10 +17,10 @@ export const validateRequest = (schema) => {
             if (error instanceof ZodError) {
                 return res.status(400).json({
                     success: false,
-                    message: "Invalid request data.",
+                    message: firstZodProblem(error),
                     errors: error.issues.map((issue) => ({
                         path: issue.path.join("."),
-                        message: issue.message,
+                        message: zodProblem(issue),
                     })),
                 });
             }

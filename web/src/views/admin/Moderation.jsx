@@ -470,9 +470,9 @@ function ReviewReportItem({ r, onDone }) {
             )}
             {r.details && <p className="text-sm text-muted">Reporter: “{r.details}”</p>}
             {review?.moderationReason && <p className="text-xs text-muted">Hidden because: {review.moderationReason}</p>}
-            {review && (
+            {(review || r.status === "pending") && (
                 <div className="space-y-2">
-                    {!hidden && (
+                    {review && !hidden && (
                         <input
                             className="field"
                             maxLength={500}
@@ -482,7 +482,7 @@ function ReviewReportItem({ r, onDone }) {
                         />
                     )}
                     <div className="flex flex-wrap gap-2">
-                        {hidden ? (
+                        {!review ? null : hidden ? (
                             <Button
                                 variant="outline"
                                 className="px-3 py-1 text-xs"
@@ -534,7 +534,7 @@ function ReviewReportItem({ r, onDone }) {
                                     onClick={() =>
                                         act("dismissed", async () => {
                                             await api.patch(`/review-moderation/reports/${r._id}`, { status: "dismissed" });
-                                            return "Report dismissed. The review stays visible.";
+                                            return review ? "Report dismissed. The review stays visible." : "Report dismissed.";
                                         })
                                     }
                                 >

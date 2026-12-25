@@ -10,7 +10,7 @@ import {
     verificationBadges,
 } from "./notification.service.js";
 import { propertyThumbnailUrl } from "./notificationLinks.service.js";
-import { formatBdt, formatDateTime } from "./notificationTemplates.js";
+import { formatBdt, formatDate, formatDateTime } from "./notificationTemplates.js";
 
 // One function per thing that happens in Neve and who hears about it.
 // Each one swallows its own errors: a failed notification never fails the
@@ -157,7 +157,7 @@ export function describeFavoriteChanges(before, after) {
     const oldDate = before.availabilityDate ? new Date(before.availabilityDate).getTime() : null;
     const newDate = after.availabilityDate ? new Date(after.availabilityDate).getTime() : null;
     if (oldDate !== newDate && newDate !== null) {
-        changes.push({ label: "Available from", value: formatDateTime(after.availabilityDate).replace(/,? \d{1,2}:\d{2}.*$/, "") });
+        changes.push({ label: "Available from", value: formatDate(after.availabilityDate) });
     }
     if (before.status !== after.status) {
         if (after.status === "paused") changes.push({ label: "Availability", value: "No longer taking inquiries for now" });
@@ -469,7 +469,7 @@ export function notifyAccountAppealSubmitted({ appeal, label, user }) {
                 type: "account_appeal_submitted",
                 title: `New ${label}`,
                 message: `${who} submitted a ${label}. It's waiting for review.`,
-                link: "/admin/users",
+                link: "/admin/appeals",
             })),
             "account appeal submitted"
         );

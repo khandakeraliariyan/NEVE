@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import { runAfterResponse } from "../http/afterResponse.js";
 import { getSettings } from "../services/platformSettings.service.js";
 import { ADMIN_SIGN_IN_PROVIDER } from "../services/adminAuth.service.js";
 import { trackSignIn } from "../services/securityAlerts.service.js";
@@ -95,14 +96,16 @@ function roleGuard(allowedRoles, { allowInactive = false } = {}) {
                     picture: req.user.picture ?? null,
                 };
                 const request = { userAgent: signIn.userAgent, ip: req.ip };
-                setImmediate(() => {
-                    trackSignIn(user, signIn).catch((error) =>
-                        console.error("Sign-in tracking error:", error)
-                    );
-                    touchSession(user, req.user, request).catch((error) =>
-                        console.error("Session tracking error:", error)
-                    );
-                });
+                runAfterResponse(() =>
+                    Promise.all([
+                        trackSignIn(user, signIn).catch((error) =>
+                            console.error("Sign-in tracking error:", error)
+                        ),
+                        touchSession(user, req.user, request).catch((error) =>
+                            console.error("Session tracking error:", error)
+                        ),
+                    ])
+                );
             }
 
             next();

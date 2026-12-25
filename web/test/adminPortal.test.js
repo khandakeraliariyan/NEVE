@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { getMyProfile } from "../src/server/controllers/user.controller.js";
+import { adminLogout } from "../src/server/controllers/auth.controller.js";
+import { createProfile, getMyProfile } from "../src/server/controllers/user.controller.js";
 import { allowRoles, isAdminSessionAllowed } from "../src/server/middleware/role.middleware.js";
 import User from "../src/server/models/User.js";
+import UserSession from "../src/server/models/UserSession.js";
 import { authenticateUser } from "../src/server/middleware/auth.middleware.js";
 import {
     ADMIN_SIGN_IN_PROVIDER,
@@ -141,6 +143,55 @@ test("an admin JWT is refused after deactivation, a password change, or tamperin
         assert.equal(res.statusCode, 401);
         t.mock.restoreAll();
     }
+});
+
+test("a database failure while checking an admin doesn't sign them out", async (t) => {
+    t.mock.method(User, "findById", () => ({ select: () => Promise.reject(new Error("Database unavailable.")) }));
+    const token = signAdminToken({ _id: "64b000000000000000000001", email: "a@neve.test" });
+    const res = createResponse();
+    let failure = null;
+    await authenticateUser({ headers: adminCookieHeaders(token) }, res, (error) => {
+        failure = error;
+    });
+    // The app signs an admin out on a 401, so this has to stay a server error.
+    assert.equal(failure.message, "Database unavailable.");
+    assert.equal(res.body, null);
+});
+
+test("signing out ends the admin's session on the server, not only in the browser", async (t) => {
+    const admin = { _id: "64b000000000000000000001", email: "a@neve.test" };
+    const updates = [];
+    t.mock.method(UserSession, "updateOne", async (filter, update) => updates.push([filter, update]));
+    const revoked = [];
+    t.mock.method(User, "updateOne", async (filter, update) => revoked.push([filter._id, update.$push["security.revokedAuthTimes"].$each]));
+    const token = signAdminToken(admin);
+    const { iat } = JSON.parse(Buffer.from(token.split(".")[1], "base64url"));
+    const signOut = async (headers) => {
+        const res = Object.assign(createResponse(), { cleared: null, clearCookie(name) { this.cleared = name; } });
+        await adminLogout({ headers }, res);
+        assert.equal(res.statusCode, 200);
+        assert.equal(res.cleared, "neve_admin_session");
+    };
+
+    await signOut(adminCookieHeaders(token));
+    assert.deepEqual(revoked, [[admin._id, [iat]]]);
+    assert.deepEqual(updates[0][0], { user: admin._id, authTime: iat });
+    assert.ok(updates[0][1].$set.revokedAt instanceof Date);
+
+    // Another site, an unknown token or no cookie only clears the cookie.
+    await signOut(adminCookieHeaders(token, { "x-neve-admin": undefined }));
+    await signOut(adminCookieHeaders("not-a-token"));
+    await signOut({});
+    assert.equal(revoked.length, 1);
+});
+
+test("a signed-out session can't read the profile through profile creation", async (t) => {
+    mockFindOne(t, { firebaseUid: "fb1", role: "renter", email: "r@neve.test", security: { revokedAuthTimes: [1700000000] } });
+    const res = createResponse();
+    await createProfile({ user: { uid: "fb1", authTime: 1700000000 }, body: {} }, res, (error) => { throw error; });
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.code, "SESSION_REVOKED");
+    assert.equal(res.body.user, undefined);
 });
 
 test("an admin cookie without the CSRF header, or from another origin, is refused", async (t) => {

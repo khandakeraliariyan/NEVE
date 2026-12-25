@@ -164,7 +164,11 @@ export async function openPrivateFile(fileId) {
 export async function signOutAdmin() {
     clearAdminSession();
     try {
-        await fetch(`${API_BASE_URL}/auth/admin/logout`, { method: "POST", credentials: "include" });
+        await fetch(`${API_BASE_URL}/auth/admin/logout`, {
+            method: "POST",
+            headers: { [ADMIN_REQUEST_HEADER]: "1" },
+            credentials: "include",
+        });
     } catch {
         // Offline: the cookie still expires on its own.
     }

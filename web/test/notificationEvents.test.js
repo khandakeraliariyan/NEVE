@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
+import { readdir } from "node:fs/promises";
 import test, { afterEach, mock } from "node:test";
 import mongoose from "mongoose";
 
 import { createInquiry } from "../src/server/controllers/inquiry.controller.js";
 import { sendInquiryMessage } from "../src/server/controllers/inquiryMessage.controller.js";
 import { applyUnsubscribe } from "../src/server/controllers/notificationSettings.controller.js";
+import { respondToViewingRequest } from "../src/server/controllers/landlordViewing.controller.js";
 import { cancelViewing, rescheduleViewing } from "../src/server/controllers/viewingChanges.controller.js";
 import Inquiry from "../src/server/models/Inquiry.js";
 import InquiryMessage from "../src/server/models/InquiryMessage.js";
@@ -19,9 +21,12 @@ import {
 } from "../src/server/services/notificationLinks.service.js";
 import {
     sendInquiryReminders,
+    sendLeaseEndingReminders,
+    sendObligationReminders,
     sendViewingReminders,
 } from "../src/server/services/notificationReminders.service.js";
 import { SAFETY_REMINDER, renderNotificationEmail } from "../src/server/services/notificationTemplates.js";
+import { NOTIFICATION_TYPES, defaultNotificationLink } from "../src/server/services/notificationTypes.js";
 import { describeDevice, trackSignIn } from "../src/server/services/securityAlerts.service.js";
 
 afterEach(() => mock.restoreAll());
@@ -308,6 +313,21 @@ test("a past confirmed viewing can't be cancelled", async () => {
     assert.equal(res.statusCode, 409);
 });
 
+test("a viewing whose time has passed can be declined but not confirmed", async () => {
+    const viewing = { _id: id(), property: id(), status: "requested", requestedDate: new Date(Date.now() - 60_000) };
+    mock.method(ViewingRequest, "findById", async () => viewing);
+    mock.method(Property, "findOne", () => ({ select: async () => ({ _id: viewing.property }) }));
+    const update = mock.method(ViewingRequest, "findOneAndUpdate", () => ({ populate: () => ({ populate: async () => null }) }));
+    const respond = (status) => run(respondToViewingRequest, { params: { viewingId: String(viewing._id) }, body: { status, landlordResponse: "" }, neveUser: { _id: id() } });
+
+    const confirmed = await respond("confirmed");
+    assert.equal(confirmed.statusCode, 409);
+    assert.match(confirmed.body.message, /time has passed/);
+    assert.equal(update.mock.callCount(), 0);
+    await respond("declined");
+    assert.equal(update.mock.callCount(), 1);
+});
+
 test("a renter's reschedule goes back to the landlord to confirm", async () => {
     const viewing = viewingFixture();
     mock.method(ViewingRequest, "findById", async () => viewing);
@@ -443,6 +463,33 @@ test("viewing reminders go to both sides once per viewing time", async () => {
     assert.ok(sent.every((doc) => doc.type === "viewing_reminder"));
 });
 
+test("due dates in reminders are days, with no clock time", async () => {
+    // 11 am in Dhaka on 10 March. Due dates are days, stored as midnight UTC.
+    const now = new Date("2030-03-10T05:00:00Z");
+    const agreement = {
+        _id: id(),
+        title: "Flat 3B",
+        renter: id(),
+        landlord: id(),
+        endAt: new Date("2030-03-11T00:00:00Z"),
+        obligations: ["2030-03-09", "2030-03-10", "2030-03-11", "2030-03-13"].map((day) => ({ _id: id(), description: `Due ${day}`, status: "open", dueAt: new Date(`${day}T00:00:00Z`), dueReminderFor: null })),
+    };
+    const sent = [];
+    const deps = {
+        AgreementModel: { find: () => ({ select: () => ({ limit: () => lean([agreement]) }) }), updateOne: async () => ({ modifiedCount: 1 }) },
+        createNotification: async (doc) => { if (String(doc.recipient) === String(agreement.renter)) sent.push(doc.message); return doc; },
+    };
+    await sendObligationReminders(now, deps);
+    await sendLeaseEndingReminders(now, deps);
+    // Yesterday's has its own overdue notice.
+    assert.deepEqual(sent, [
+        '"Due 2030-03-10" in Flat 3B is due today, on Sun, 10 Mar 2030.',
+        '"Due 2030-03-11" in Flat 3B is due tomorrow, on Mon, 11 Mar 2030.',
+        '"Due 2030-03-13" in Flat 3B is due in 3 days, on Wed, 13 Mar 2030.',
+        "Flat 3B ends tomorrow, on Mon, 11 Mar 2030.",
+    ]);
+});
+
 // --- Security -------------------------------------------------------------------
 
 function securityUserModel({ known = [], claimed = true, tokensValidAfter = null }) {
@@ -519,4 +566,22 @@ test("a password change is detected from Firebase and alerted once", async () =>
     });
     assert.equal(same, false);
     assert.equal(created.mock.callCount(), 1);
+});
+
+test("a notification without its own link still opens an existing page about it", async () => {
+    // "/(workspace)/cases/[caseId]" -> /^\/cases\/[^/]+$/
+    const files = await readdir(new URL("../src/app/", import.meta.url), { recursive: true });
+    const pages = files
+        .map((file) => file.replaceAll("\\", "/"))
+        .filter((file) => file.endsWith("page.jsx"))
+        .map((file) => new RegExp(`^/${file.replace(/\([^)]*\)\//g, "").replace(/\/?page\.jsx$/, "").replace(/\[[^\]]+\]/g, "[^/]+")}$`));
+    const records = { relatedProperty: "p1", relatedAgreement: "a1", relatedCase: "c1" };
+    for (const type of NOTIFICATION_TYPES) {
+        for (const notification of [{ type }, { type, ...records }]) {
+            const link = defaultNotificationLink(notification);
+            assert.ok(pages.some((page) => page.test(link)), `${type}: ${link}`);
+        }
+    }
+    assert.equal(defaultNotificationLink({ type: "tenancy_case_shared", ...records }), "/cases/c1");
+    assert.equal(defaultNotificationLink({ type: "account_appeal_submitted" }), "/admin/appeals");
 });

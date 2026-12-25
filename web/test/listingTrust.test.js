@@ -125,6 +125,11 @@ test("only matches on another landlord's live listing count", async () => {
     assert.deepEqual(listingFilter.landlord, { $ne: landlord });
 });
 
+const warnings = ({ updatedExisting, dismissed = [] }) => ({
+    find: () => ({ select: () => lean(dismissed) }),
+    findOneAndUpdate: async () => ({ value: { _id: id() }, lastErrorObject: { updatedExisting } }),
+});
+
 test("a new duplicate-photo warning alerts admins once; refreshing it doesn't", async () => {
     const property = { _id: id(), landlord: id(), title: "Flat", images: [id()] };
     const deps = (updatedExisting) => {
@@ -136,7 +141,7 @@ test("a new duplicate-photo warning alerts admins once; refreshing it doesn't", 
                 others: [{ _id: id(), perceptualHash: "ffff0000ffff0000" }],
             }),
             PropertyModel: { find: () => ({ select: () => lean([{ _id: id(), landlord: id(), images: [] }]) }) },
-            ListingWarningModel: { findOneAndUpdate: async () => ({ value: { _id: id() }, lastErrorObject: { updatedExisting } }) },
+            ListingWarningModel: warnings({ updatedExisting }),
             notifyListingFlagged: async (input) => alerts.push(input),
         };
     };
@@ -151,7 +156,7 @@ test("a new duplicate-photo warning alerts admins once; refreshing it doesn't", 
     assert.ok(await checkDuplicatePhotos(property, flagged));
     assert.equal(flagged.alerts.length, 1);
 
-    const refreshed = { ...flagged, alerts: [], ListingWarningModel: { findOneAndUpdate: async () => ({ value: { _id: id() }, lastErrorObject: { updatedExisting: true } }) } };
+    const refreshed = { ...flagged, alerts: [], ListingWarningModel: warnings({ updatedExisting: true }) };
     refreshed.UploadedFileModel = filesModel({ own: [{ _id: property.images[0], perceptualHash: "ffff0000ffff0000" }], others: [photo] });
     refreshed.notifyListingFlagged = async (input) => refreshed.alerts.push(input);
     await checkDuplicatePhotos(property, refreshed);
@@ -255,4 +260,31 @@ test("a rejected appeal keeps the warning as reviewed", async () => {
     });
     assert.equal(res.statusCode, 200);
     assert.equal(update.mock.calls[0].arguments[1].$set.status, "reviewed");
+});
+
+test("photos an admin already accepted aren't flagged again", async () => {
+    const landlord = id();
+    const ownPhoto = { _id: id(), perceptualHash: "ffff0000ffff0000" };
+    const copy = { _id: id(), perceptualHash: "ffff0000ffff0000" };
+    const otherListing = { _id: id(), landlord: id(), images: [copy._id] };
+    const property = { _id: id(), landlord, images: [ownPhoto._id] };
+    const check = async (dismissed) => {
+        const flag = mock.fn(async () => ({ value: { _id: id() }, lastErrorObject: { updatedExisting: false } }));
+        const warning = await checkDuplicatePhotos(property, {
+            UploadedFileModel: filesModel({ own: [ownPhoto], others: [copy] }),
+            PropertyModel: { find: () => ({ select: () => lean([otherListing]) }) },
+            ListingWarningModel: { find: () => ({ select: () => lean(dismissed) }), findOneAndUpdate: flag },
+            notifyListingFlagged: async () => {},
+        });
+        return { warning, flagged: flag.mock.callCount(), evidence: flag.mock.calls[0]?.arguments[1].$set.evidence };
+    };
+
+    const first = await check([]);
+    assert.equal(first.flagged, 1);
+    // Dismissed for exactly these photos: nothing new to look at.
+    assert.deepEqual(await check([{ type: "duplicate_photo", evidence: first.evidence }]), { warning: null, flagged: 0, evidence: undefined });
+    // Dismissed for another photo: this one still needs a look.
+    const other = structuredClone(first.evidence);
+    other.structuredValue.matches[0].otherPhoto = String(id());
+    assert.equal((await check([{ type: "duplicate_photo", evidence: other }])).flagged, 1);
 });

@@ -70,6 +70,20 @@ export function formatDateTime(value, timeZone = env.NOTIFICATION_TIME_ZONE) {
     }).format(date);
 }
 
+// For dates picked without a time, such as a due date.
+export function formatDate(value, timeZone = env.NOTIFICATION_TIME_ZONE) {
+    if (!value) return "";
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return "";
+    return new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+    }).format(date);
+}
+
 export function formatBdt(amount) {
     if (typeof amount !== "number" || !Number.isFinite(amount)) return "";
     return `BDT ${amount.toLocaleString("en-US")}`;

@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import Review from "../models/Review.js";
 import ReviewReport from "../models/ReviewReport.js";
+import { recordAdminAction } from "../services/adminAudit.service.js";
 
 export async function reportReview(req, res, next) {
     try {
@@ -190,6 +191,14 @@ export async function moderateReview(req, res, next) {
             });
         }
 
+        await recordAdminAction({
+            req,
+            action: action === "hide" ? "review_hidden" : "review_restored",
+            targetType: "review",
+            targetId: review._id,
+            details: { property: String(review.property), reason: review.moderationReason },
+        });
+
         return res.status(200).json({
             success: true,
             message:
@@ -245,6 +254,14 @@ export async function resolveReviewReport(req, res, next) {
                 message: "Report not found."
             });
         }
+
+        await recordAdminAction({
+            req,
+            action: "review_report_status_updated",
+            targetType: "review_report",
+            targetId: report._id,
+            details: { review: String(report.review), newStatus: report.status },
+        });
 
         return res.status(200).json({
             success: true,

@@ -6,9 +6,10 @@ import UploadedFile from "../models/UploadedFile.js";
 import User from "../models/User.js";
 import { createNotification } from "../services/notification.service.js";
 import { renderCaseReportPdf } from "../services/reportPdf.service.js";
-import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
+import { recordSensitiveAccess, recordSensitiveAccessToEach } from "../services/sensitiveAccess.service.js";
 import {
     buildCaseReport,
+    caseForViewer,
     findCaseForUser,
     isEvidenceForAgreement,
     validateIssueInput,
@@ -89,17 +90,15 @@ export async function listTenancyCases(req, res, next) {
                 .lean(),
             TenancyCase.countDocuments(filter),
         ]);
-        await Promise.all(
-            cases.map((tenancyCase) =>
-                recordSensitiveAccess({
-                    actor: req.neveUser._id,
-                    action: "tenancy_case_listed",
-                    resourceType: "case",
-                    resourceId: tenancyCase._id,
-                    agreement: agreement._id,
-                    ipAddress: req.ip,
-                })
-            )
+        await recordSensitiveAccessToEach(
+            cases.map((tenancyCase) => ({
+                actor: req.neveUser._id,
+                action: "tenancy_case_listed",
+                resourceType: "case",
+                resourceId: tenancyCase._id,
+                agreement: agreement._id,
+                ipAddress: req.ip,
+            }))
         );
 
         setPrivateResponse(res);
@@ -179,14 +178,14 @@ export async function getTenancyCase(req, res, next) {
         if (!result) return;
 
         const { tenancyCase, agreement } = result;
-        const populated = await TenancyCase.findById(tenancyCase._id)
+        const found = await TenancyCase.findById(tenancyCase._id)
             .populate("evidence.file", "originalName mimeType sizeBytes status")
             .populate("createdBy", "displayName role")
             .populate("reviewEntries.author", "displayName role")
             .populate("statements.author", "displayName role")
             .populate("issues.addedBy", "displayName role")
             .lean();
-        populated.statements = visibleStatements(populated.statements, req.neveUser._id);
+        const populated = caseForViewer(found, req.neveUser._id);
         await recordSensitiveAccess({
             actor: req.neveUser._id,
             action: "tenancy_case_viewed",
@@ -197,7 +196,6 @@ export async function getTenancyCase(req, res, next) {
             ipAddress: req.ip,
         });
 
-        populated.sharedWith = undefined;
         populated.agreement = String(agreement._id);
         setPrivateResponse(res);
         return res.json({ success: true, data: populated });
@@ -208,7 +206,7 @@ export async function getTenancyCase(req, res, next) {
 
 export async function addCaseEvidence(req, res, next) {
     try {
-        const result = await getCase(req, res);
+        const result = await getPartyCase(req, res);
         if (!result) return;
         const { tenancyCase, agreement } = result;
 
@@ -263,7 +261,7 @@ export async function addCaseEvidence(req, res, next) {
             ipAddress: req.ip,
         });
         setPrivateResponse(res);
-        return res.status(201).json({ success: true, data: tenancyCase });
+        return res.status(201).json({ success: true, data: caseForViewer(tenancyCase, req.neveUser._id) });
     } catch (error) {
         next(error);
     }
@@ -271,7 +269,7 @@ export async function addCaseEvidence(req, res, next) {
 
 export async function removeCaseEvidence(req, res, next) {
     try {
-        const result = await getCase(req, res);
+        const result = await getPartyCase(req, res);
         if (!result) return;
         const { tenancyCase, agreement } = result;
 
@@ -291,6 +289,12 @@ export async function removeCaseEvidence(req, res, next) {
             return res.status(404).json({
                 success: false,
                 message: "Case evidence not found.",
+            });
+        }
+        if (String(entry.addedBy) !== String(req.neveUser._id)) {
+            return res.status(403).json({
+                success: false,
+                message: "Only the person who added this file can remove it.",
             });
         }
         entry.removedAt = new Date();
@@ -343,6 +347,7 @@ async function notifyStatementShared(tenancyCase, agreement, authorId, role) {
                         type: "tenancy_case_review_activity",
                         title: `The ${role} shared a statement`,
                         message: "Open the case to read it.",
+                        link: `/cases/${tenancyCase._id}`,
                         relatedCase: tenancyCase._id,
                     })
                 )
@@ -487,7 +492,7 @@ export async function updateTenancyCaseStatus(req, res, next) {
             ipAddress: req.ip,
         });
         setPrivateResponse(res);
-        return res.json({ success: true, data: tenancyCase });
+        return res.json({ success: true, data: caseForViewer(tenancyCase, req.neveUser._id) });
     } catch (error) {
         next(error);
     }

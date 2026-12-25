@@ -134,6 +134,16 @@ async function revoke(user, authTimes, deps) {
     );
 }
 
+// Ends the session someone is leaving, so its token can't be used again.
+export async function endSession(userId, authTime, deps = {}) {
+    const Sessions = deps.SessionModel ?? UserSession;
+    await Sessions.updateOne(
+        { user: userId, authTime: Number(authTime) },
+        { $set: { revokedAt: deps.now ?? new Date() } }
+    );
+    await revoke({ _id: userId }, [authTime], deps);
+}
+
 // Signs out one other session. Returns false when not found.
 export async function revokeSession(user, sessionId, currentAuthTime, deps = {}) {
     const Sessions = deps.SessionModel ?? UserSession;

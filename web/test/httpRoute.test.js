@@ -33,7 +33,9 @@ test("JSON bodies are parsed, and bad or oversized ones are refused", async () =
 
     assert.deepEqual((await (await post(JSON.stringify({ a: 1 }))).json()).body, { a: 1 });
     assert.deepEqual((await (await post("")).json()).body, {});
-    assert.equal((await (await post("a=1", { "content-type": "text/plain" })).json()).body, null);
+    // Without a JSON body, handlers still get an object to read from.
+    assert.deepEqual((await (await post("a=1", { "content-type": "text/plain" })).json()).body, {});
+    assert.deepEqual((await (await call(handler, "/api/v1/echo", { method: "POST" })).json()).body, {});
 
     const invalid = await post("{bad");
     assert.equal(invalid.status, 400);
@@ -133,4 +135,15 @@ test("the client address is read from X-Forwarded-For", () => {
     assert.equal(clientIp(headers("203.0.113.9, 198.51.100.1"), 1), "198.51.100.1");
     assert.equal(clientIp(headers("203.0.113.9, 198.51.100.1, 10.0.0.2"), 2), "198.51.100.1");
     assert.equal(clientIp(headers(null)), "127.0.0.1");
+});
+
+
+test("a record changed by someone else meanwhile is a conflict, not a server error", async (t) => {
+    t.mock.method(console, "error", () => {});
+    const handler = route("/api/v1/z", async () => {
+        throw Object.assign(new Error("No matching document found for id"), { name: "VersionError" });
+    });
+    const response = await call(handler, "/api/v1/z");
+    assert.equal(response.status, 409);
+    assert.match((await response.json()).message, /changed this a moment ago/);
 });

@@ -3,12 +3,12 @@ import { notifyListingFlagged } from "../services/notificationEvents.service.js"
 
 import Property from "../models/Property.js";
 import ListingWarning from "../models/ListingWarning.js";
-import UploadedFile from "../models/UploadedFile.js";
 import { recordAdminAction } from "../services/adminAudit.service.js";
 
 import {
     detectListingInconsistencies,
 } from "../services/listingConsistency.service.js";
+import { countPhotosInOtherListings, recordListingWarnings } from "../services/listingWarnings.service.js";
 import { canManageProperty } from "../services/propertyAccess.service.js";
 
 const getUserId = (req) =>
@@ -49,71 +49,15 @@ export const reviewListingConsistency = async (req, res, next) => {
             propertyType: property.propertyType,
             bedrooms: property.bedrooms,
         };
-        const [comparables, listingsWithSameImages, imageFiles] =
-            await Promise.all([
-                rent > 0
-                    ? Property.find(comparableFilter)
-                          .select("pricing.monthlyRent")
-                          .limit(100)
-                          .lean()
-                    : Promise.resolve([]),
-                property.images?.length
-                    ? Property.find({
-                          _id: { $ne: property._id },
-                          status: "published",
-                          images: { $in: property.images },
-                      })
-                          .select("images")
-                          .limit(100)
-                          .lean()
-                    : Promise.resolve([]),
-                property.images?.length
-                    ? UploadedFile.find({
-                          _id: { $in: property.images },
-                          purpose: "property_image",
-                          status: "uploaded",
-                      })
-                          .select("imageFingerprint")
-                          .lean()
-                    : Promise.resolve([]),
-            ]);
-        const currentImageIds = new Set(
-            (property.images || []).map(String)
-        );
-        const sharedImageIds = new Set(
-            listingsWithSameImages.flatMap((listing) =>
-                (listing.images || [])
-                    .filter((imageId) => currentImageIds.has(String(imageId)))
-                    .map(String)
-            )
-        );
-        const fingerprints = [
-            ...new Set(
-                imageFiles
-                    .map((file) => file.imageFingerprint)
-                    .filter(Boolean)
-            ),
-        ];
-        const reusedFingerprintFiles = fingerprints.length
-            ? await UploadedFile.find({
-                  _id: { $nin: property.images },
-                  purpose: "property_image",
-                  status: "uploaded",
-                  imageFingerprint: { $in: fingerprints },
-                  property: { $ne: property._id },
-              })
-                  .select("imageFingerprint")
-                  .lean()
-            : [];
-        const reusedFingerprints = new Set(
-            reusedFingerprintFiles.map((file) => file.imageFingerprint)
-        );
-        const reusedImageCount = new Set([
-            ...[...sharedImageIds].map((imageId) => `image:${imageId}`),
-            ...[...reusedFingerprints].map(
-                (fingerprint) => `fingerprint:${fingerprint}`
-            ),
-        ]).size;
+        const [comparables, reusedImageCount] = await Promise.all([
+            rent > 0
+                ? Property.find(comparableFilter)
+                      .select("pricing.monthlyRent")
+                      .limit(100)
+                      .lean()
+                : [],
+            countPhotosInOtherListings(property),
+        ]);
         const detected = detectListingInconsistencies(property, {
             comparableRents: comparables.map(
                 (candidate) => candidate.pricing?.monthlyRent
@@ -121,42 +65,12 @@ export const reviewListingConsistency = async (req, res, next) => {
             reusedImageCount,
         });
 
-        // Refresh existing open warnings instead of creating duplicates
-        // each time the consistency endpoint is called.
-        const operations = detected.map((warning) => ({
-            updateOne: {
-                filter: {
-                    property: property._id,
-                    type: warning.type,
-                    status: "open",
-                },
-                update: {
-                    $set: {
-                        severity: warning.severity,
-                        message: warning.message,
-                        evidence: warning.evidence,
-                    },
-                    $setOnInsert: {
-                        property: property._id,
-                        type: warning.type,
-                        status: "open",
-                    },
-                },
-                upsert: true,
-            },
-        }));
-
-        if (operations.length > 0) {
-            const result = await ListingWarning.bulkWrite(operations);
-            const newWarnings = Object.keys(result.upsertedIds ?? {}).map(
-                (index) => detected[Number(index)]
-            );
-            await notifyListingFlagged({
-                property,
-                warnings: newWarnings,
-                actorId: getUserId(req),
-            });
-        }
+        const newWarnings = await recordListingWarnings(property._id, detected);
+        await notifyListingFlagged({
+            property,
+            warnings: newWarnings,
+            actorId: getUserId(req),
+        });
 
         const warnings = await ListingWarning.find({
             property: property._id,

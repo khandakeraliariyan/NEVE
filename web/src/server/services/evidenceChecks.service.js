@@ -1,11 +1,12 @@
 // Automatic consistency checks on payment records and meter readings. Each
 // flag is something to review, not a finding about which record is right.
 
-const TOLERANCE_BDT = 0.5;
+import { paidByRenter, recordedTotal, sameAmount, totalsBySide } from "../../lib/payments.js";
+
 const METER_TYPES = ["electricity", "gas", "water"];
 
 const monthKey = (date) => new Date(date).toISOString().slice(0, 7);
-const differs = (a, b) => Math.abs(a - b) > TOLERANCE_BDT;
+const differs = (a, b) => !sameAmount(a, b);
 
 export function findPaymentConflicts(agreement) {
     const conflicts = [];
@@ -19,9 +20,11 @@ export function findPaymentConflicts(agreement) {
         rentByMonth.set(key, [...(rentByMonth.get(key) ?? []), payment]);
     }
     for (const [month, records] of rentByMonth) {
-        const recorders = new Set(records.map((record) => String(record.recordedBy)));
-        const amounts = new Set(records.map((record) => record.amountBdt));
-        if (records.length > 1 && recorders.size > 1 && amounts.size > 1) {
+        const agreed = Number.isFinite(agreement.monthlyRentBdt) ? agreement.monthlyRentBdt : null;
+        const total = recordedTotal(records, agreed);
+        if (agreed !== null && !differs(total, agreed)) continue;
+        const sides = totalsBySide(records);
+        if (sides.some((side) => differs(side, sides[0]))) {
             conflicts.push({
                 type: "conflicting_payment_records",
                 paymentType: "rent",
@@ -32,25 +35,24 @@ export function findPaymentConflicts(agreement) {
             });
             continue;
         }
-        const total = records.reduce((sum, record) => sum + record.amountBdt, 0);
-        if (Number.isFinite(agreement.monthlyRentBdt) && differs(total, agreement.monthlyRentBdt)) {
+        if (agreed !== null) {
             conflicts.push({
                 type: "payment_amount_mismatch",
                 paymentType: "rent",
                 month,
                 targetIds: records.map((record) => String(record._id)),
                 recordedTotalBdt: total,
-                agreedAmountBdt: agreement.monthlyRentBdt,
-                message: `Rent recorded for ${month} (${total} BDT) differs from the agreed monthly rent (${agreement.monthlyRentBdt} BDT).`,
+                agreedAmountBdt: agreed,
+                message: `Rent recorded for ${month} (${total} BDT) differs from the agreed monthly rent (${agreed} BDT).`,
             });
         }
     }
 
     // Deposit and advance: total recorded vs the agreed amount.
     for (const [paymentType, field] of [["deposit", "depositBdt"], ["advance", "advanceRentBdt"]]) {
-        const records = payments.filter((payment) => payment.paymentType === paymentType);
+        const records = paidByRenter(payments.filter((payment) => payment.paymentType === paymentType));
         if (!records.length || !Number.isFinite(agreement[field])) continue;
-        const total = records.reduce((sum, record) => sum + record.amountBdt, 0);
+        const total = recordedTotal(records, agreement[field]);
         if (differs(total, agreement[field])) {
             conflicts.push({
                 type: "payment_amount_mismatch",

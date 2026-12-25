@@ -35,8 +35,10 @@ export function verifyUnsubscribeToken(token) {
     }
 }
 
+// The site's own address: links below add /api/v1 themselves, so it's dropped
+// when the setting already ends with it.
 export function apiPublicUrl() {
-    return (env.API_PUBLIC_URL ?? `http://localhost:${env.PORT}`).replace(/\/$/, "");
+    return (env.API_PUBLIC_URL ?? `http://localhost:${env.PORT}`).replace(/\/+$/, "").replace(/\/api\/v1$/, "");
 }
 
 export function unsubscribeUrl(userId, scope) {

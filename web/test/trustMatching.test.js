@@ -213,3 +213,15 @@ test("single-property match keeps reasons and shortfalls", () => {
         ["shortfall", "shortfall"]
     );
 });
+
+
+test("match explanations use whole percentages and say when a listing leaves something out", () => {
+    const listing = { pricing: { monthlyRent: 18000 }, address: { city: "Dhaka" }, bedrooms: 2, propertyType: "apartment", amenities: ["Lift"] };
+    const personal = calculateMatch(listing, { maxRent: 20000, amenities: ["Lift", "Gym", "Pool"] });
+    assert.deepEqual(personal.shortfalls, ["Amenities is a shortfall against your preferences (33% of this criterion)."]);
+
+    // It used to say the furnishing doesn't match, for a listing that never mentions it.
+    const single = matchProperty(listing, { maxRent: 20000, furnishing: "furnished" });
+    assert.deepEqual(single.unknowns, ["Your furnishing preference can't be assessed because the listing doesn't say."]);
+    assert.deepEqual(single.shortfalls, []);
+});

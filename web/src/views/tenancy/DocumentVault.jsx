@@ -61,7 +61,7 @@ function Preview({ agreementId, doc, version, onClose }) {
                 <img src={data.url} alt={doc.title} className="max-h-[480px] w-full rounded-lg object-contain" />
             )}
             {data?.url && (data.mimeType === "application/pdf" || data.mimeType === "text/plain") && <iframe src={data.url} title={doc.title} className="h-[480px] w-full rounded-lg border border-line bg-white" />}
-            <p className="text-xs text-muted">The link expires after five minutes. Opening a file is recorded in the agreement&apos;s activity.</p>
+            <p className="text-xs text-muted">The link expires after five minutes, and opening a file is logged.</p>
         </div>
     );
 }

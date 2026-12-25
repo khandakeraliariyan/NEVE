@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { buildAgreementEvidenceReport } from "../src/server/services/evidenceReport.service.js";
+import { acceptedLinks, buildAgreementEvidenceReport } from "../src/server/services/evidenceReport.service.js";
 
 test("evidence report preserves source links, relationship history, and cautious analysis", () => {
     const agreement = {
@@ -102,4 +102,12 @@ test("evidence report explicitly reports capped message history", () => {
     assert.equal(report.sources.messages.includedCount, 1);
     assert.equal(report.sources.messages.truncated, true);
     assert.equal(report.sources.messages.limit, 500);
+});
+
+
+test("suggested links count as evidence only once a participant accepts them", () => {
+    const links = [{ _id: 1 }, { _id: 2, reviewStatus: "accepted" }, { _id: 3, reviewStatus: "proposed" }, { _id: 4, reviewStatus: "rejected" }];
+    // Links made by hand have no review status.
+    assert.deepEqual(acceptedLinks(links).map((link) => link._id), [1, 2]);
+    assert.deepEqual(acceptedLinks(), []);
 });

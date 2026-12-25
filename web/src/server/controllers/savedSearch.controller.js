@@ -14,6 +14,8 @@ const searchCriteria = [
     "maxRent",
     "minBedrooms",
     "maxBedrooms",
+    "minBathrooms",
+    "maxBathrooms",
     "availableBy",
     "minLeaseDurationMonths",
     "maxLeaseDurationMonths",
@@ -210,6 +212,7 @@ export async function updateSavedSearch(req, res, next) {
         for (const [minimum, maximum] of [
             ["minRent", "maxRent"],
             ["minBedrooms", "maxBedrooms"],
+            ["minBathrooms", "maxBathrooms"],
             ["minLeaseDurationMonths", "maxLeaseDurationMonths"],
         ]) {
             if (

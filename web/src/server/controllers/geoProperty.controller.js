@@ -33,7 +33,7 @@ export async function searchNearbyProperties(req, res, next) {
 
         // $near sorts results by distance automatically.
         const properties = await Property.find(nearbyFilter)
-            .populate("landlord", "displayName photoURL")
+            .populate("landlord", "displayName")
             .skip((page - 1) * limit)
             .limit(limit)
             .lean();

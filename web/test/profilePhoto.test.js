@@ -4,10 +4,11 @@ import test, { afterEach, mock } from "node:test";
 import User from "../src/server/models/User.js";
 import UploadedFile from "../src/server/models/UploadedFile.js";
 import {
-    buildProfilePhotoUrl,
+    getProfilePhoto,
     removeMyProfilePhoto,
     setMyProfilePhoto,
 } from "../src/server/controllers/profilePhoto.controller.js";
+import { uploadedPhotoUrl, visiblePhotoUrl } from "../src/server/services/profile.service.js";
 
 afterEach(() => mock.restoreAll());
 
@@ -34,7 +35,7 @@ test("sets a confirmed profile_photo upload as the photo", async () => {
     assert.equal(query.purpose, "profile_photo");
     assert.equal(query.uploadedBy, user._id);
     assert.equal(user.profilePhoto, "file1");
-    assert.equal(user.photoURL, buildProfilePhotoUrl(user._id));
+    assert.equal(user.photoURL, uploadedPhotoUrl(user._id));
 });
 
 test("rejects a file that isn't the user's confirmed photo upload", async () => {
@@ -59,4 +60,26 @@ test("removes the photo", async () => {
     await removeMyProfilePhoto(req({}), res, (e) => { throw e; });
     assert.equal(user.profilePhoto, null);
     assert.equal(user.photoURL, null);
+});
+
+
+test("a hidden photo is hidden everywhere, also at its own address", async () => {
+    const _id = "507f1f77bcf86cd799439011";
+    // The address stored with an older upload may no longer be the right one.
+    const uploaded = { _id, photoSource: "upload", photoURL: "http://localhost:5000/old/address" };
+    assert.equal(visiblePhotoUrl(uploaded), uploadedPhotoUrl(_id));
+    assert.equal(visiblePhotoUrl({ _id, photoSource: "google", photoURL: "https://lh3.googleusercontent.com/a" }), "https://lh3.googleusercontent.com/a");
+    assert.equal(visiblePhotoUrl({ _id }), null);
+    assert.equal(visiblePhotoUrl({ ...uploaded, privacy: { showPhoto: false } }), null);
+
+    const open = async (privacy) => {
+        const user = { profilePhoto: { purpose: "profile_photo", status: "uploading", storageKey: "k" }, privacy };
+        mock.method(User, "findOne", () => ({ select: () => ({ populate: async () => user }) }));
+        const res = makeRes();
+        await getProfilePhoto({ params: { userId: _id } }, res, (e) => { throw e; });
+        return res.statusCode;
+    };
+    assert.equal(await open({ showPhoto: false }), 404);
+    // Nor can a photo be opened before its upload is confirmed.
+    assert.equal(await open({}), 404);
 });

@@ -159,7 +159,7 @@ const propertySchema = new mongoose.Schema(
                     validate: {
                         validator(value) {
                             return (
-                                value === undefined ||
+                                value == null ||
                                 (value.length === 2 &&
                                     value.every(Number.isFinite) &&
                                     value[0] >= -180 &&
@@ -408,6 +408,17 @@ propertySchema.index({
 });
 
 propertySchema.index({ "address.location": "2dsphere" });
+
+// A listing has a whole map point or none. MongoDB can't index half of one.
+propertySchema.pre("validate", function checkMapPoint() {
+    const location = this.get("address.location");
+    if (location == null) return;
+    const count = location.coordinates?.length ?? 0;
+    const none = !location.type && !count && typeof location === "object";
+    if (!none && !(location.type === "Point" && count === 2)) {
+        this.invalidate("address.location", "The map location isn't valid");
+    }
+});
 
 // Deleted listings are kept for renters' history (inquiries, reviews, tenancy
 // records) but hidden from every query unless the query names a status itself

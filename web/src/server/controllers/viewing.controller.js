@@ -4,6 +4,7 @@ import { createNotification } from "../services/notification.service.js";
 import { findPubliclyAvailableProperty } from "../services/propertyAvailability.service.js";
 import Property from "../models/Property.js";
 import { manageablePropertyFilter } from "../services/propertyAccess.service.js";
+import { PAST_VIEWING } from "./landlordViewing.controller.js";
 
 export async function createViewingRequest(req, res, next) {
     try {
@@ -99,7 +100,7 @@ export async function getMyViewingRequests(req, res, next) {
             renter: req.neveUser._id,
         })
             .populate("property", "title address")
-            .populate("landlord", "displayName photoURL")
+            .populate("landlord", "displayName")
             .sort({ requestedDate: 1 });
 
         return res.status(200).json({
@@ -121,7 +122,7 @@ export async function getLandlordViewingRequests(req, res, next) {
             property: { $in: propertyIds },
         })
             .populate("property", "title address")
-            .populate("renter", "displayName photoURL")
+            .populate("renter", "displayName")
             .sort({ requestedDate: 1 });
 
         return res.status(200).json({
@@ -188,10 +189,10 @@ export async function updateViewingRequest(req, res, next) {
             });
         }
 
-        if (viewing.requestedDate <= new Date()) {
+        if (status === "confirmed" && viewing.requestedDate <= new Date()) {
             return res.status(409).json({
                 success: false,
-                message: "Past viewing requests cannot be confirmed",
+                message: PAST_VIEWING,
             });
         }
 

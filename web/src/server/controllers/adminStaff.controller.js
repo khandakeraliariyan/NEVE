@@ -1,7 +1,9 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { isValidObjectId } from "mongoose";
 import { z } from "zod";
 
 import { env } from "../config/env.js";
+import { firstZodProblem } from "../http/validationProblems.js";
 import User from "../models/User.js";
 import { recordAdminAction } from "../services/adminAudit.service.js";
 import { MIN_ADMIN_PASSWORD_LENGTH, hashPassword } from "../services/adminAuth.service.js";
@@ -37,10 +39,7 @@ async function emailLink({ to, subject, intro, link, linkLabel, note }) {
 export async function createStaffAccount(req, res, next) {
     try {
         const parsed = StaffSchema.safeParse(req.body ?? {});
-        if (!parsed.success) {
-            const issue = parsed.error.issues[0];
-            return res.status(400).json({ success: false, message: `${issue.path.join(".") || "body"}: ${issue.message}` });
-        }
+        if (!parsed.success) return res.status(400).json({ success: false, message: firstZodProblem(parsed.error) });
         const { role, email, displayName } = parsed.data;
 
         const existing = await User.findOne({ email }).select("role isActive deletedAt");
@@ -118,6 +117,7 @@ export async function createStaffAccount(req, res, next) {
 // A new setup link for an admin who hasn't chosen a password yet.
 export async function renewAdminSetupLink(req, res, next) {
     try {
+        if (!isValidObjectId(req.params.userId)) return res.status(400).json({ success: false, message: "Invalid user ID." });
         const user = await User.findOne({ _id: req.params.userId, role: "admin" }).select("+passwordHash email displayName");
         if (!user) return res.status(404).json({ success: false, message: "Admin not found." });
         if (user.passwordHash) return res.status(409).json({ success: false, message: "This admin has already set a password." });
