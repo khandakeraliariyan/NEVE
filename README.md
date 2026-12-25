@@ -768,7 +768,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 628 unit tests; no database or network needed
+npm test                      # 630 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -784,7 +784,7 @@ After clause approval, version history and amendments were added:
 
 | Check | Result |
 |---|---|
-| Unit tests | 628 of 628 pass |
+| Unit tests | 630 of 630 pass |
 | Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 1.000 (17 synthetic agreements; the one earlier miss was fixed, so this isn't independent evidence) |
 | Lint | 0 errors |
 | Production build | succeeds |

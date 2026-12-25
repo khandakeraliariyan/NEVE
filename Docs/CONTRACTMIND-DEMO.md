@@ -15,7 +15,7 @@ For the team presenting Neve under **Justicesphere AI: ContractMind**.
 
 | Time | Show | Say |
 |---|---|---|
-| 0:00–0:20 | **Contracts** → **Dhanmondi flat rental agreement** | "Renters sign contracts they can't check. This one lets the landlord evict at any time and asks for a salami." |
+| 0:00–0:20 | **ContractMind** → **Contracts** → **Dhanmondi flat rental agreement** | "Renters sign contracts they can't check. This one lets the landlord evict at any time and asks for a salami." |
 | 0:20–0:55 | **Risk check** → open the eviction finding | "Neve quotes the exact clause and cites section 18 of the Premises Rent Control Act. These legal findings come from fixed rules, not AI, so the same contract always gets the same answer." |
 | 0:55–1:30 | **Clauses** → "Vacating the flat" → **Show 1 proposed wording** | "Here is a fairer clause as a redline. Before anyone agrees, the rules check the new wording: eviction at will goes from *may conflict* to *passes*. AI can draft wording, but it never marks its own work." |
 | 1:30–2:05 | As the landlord: **I agree with this wording** → **Apply to the clause** → **Show version history** | "Nothing changes until both sides agree. The old wording and both approvals are kept." |

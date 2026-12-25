@@ -139,9 +139,9 @@ export const ROLES = {
 header (`PUBLIC_NAV`). `homePathForRole(role)` in `AuthContext.jsx` decides
 where each role lands after sign-in: `/renter`, `/dashboard` or `/admin`.
 
-The admin sidebar is long, so `WorkspaceLayout` lets its groups slide open and
-closed, one at a time. The group of the current page opens by itself. Renters
-and landlords see all their groups at once.
+In `WorkspaceLayout`, the sidebar's groups slide open and closed, one at a time.
+The group of the current page opens by itself (`navGroupOf`): the closest matching
+link wins, so a contract's own pages keep **ContractMind** open.
 
 **Frontend checks only shape what people see.** The API checks every
 request again; never rely on a page guard for security.

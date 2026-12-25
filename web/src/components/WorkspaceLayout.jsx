@@ -5,10 +5,10 @@ import CopilotLauncher from "./CopilotLauncher";
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import NavLink, { isActivePath } from "./NavLink";
+import NavLink from "./NavLink";
 import Logo from "./Logo";
 import { useAuth } from "../context/AuthContext";
-import { ROLE_LABELS, workspaceNav } from "../nav";
+import { navGroupOf, ROLE_LABELS, workspaceNav } from "../nav";
 import { api } from "../lib/api";
 
 const UNREAD_POLL_MS = 5 * 60 * 1000;
@@ -46,32 +46,9 @@ function NotificationBell() {
     );
 }
 
-function NavItems({ items, onNavigate }) {
-    return (
-        <ul className="flex flex-col gap-0.5">
-            {items.map((item) => (
-                <li key={item.to}>
-                    <NavLink
-                        href={item.to}
-                        end={item.end}
-                        onClick={onNavigate}
-                        className={({ isActive }) =>
-                            `flex items-center justify-between rounded-full px-4 py-2 ${
-                                isActive ? "bg-forest text-white shadow-soft" : "text-ink/80 hover:bg-white hover:text-ink"
-                            }`
-                        }
-                    >
-                        {item.label}
-                    </NavLink>
-                </li>
-            ))}
-        </ul>
-    );
-}
-
 // A sidebar group whose items slide open and closed under its heading. Closed
 // items are inert, so the keyboard and screen readers skip them.
-function SlidingNavGroup({ group, open, onToggle, onNavigate }) {
+function NavGroup({ group, open, onToggle, onNavigate }) {
     const id = useId();
     return (
         <div>
@@ -89,9 +66,24 @@ function SlidingNavGroup({ group, open, onToggle, onNavigate }) {
             </button>
             <div id={id} inert={!open} className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                 <div className="min-h-0 overflow-hidden">
-                    <div className="pt-1">
-                        <NavItems items={group.items} onNavigate={onNavigate} />
-                    </div>
+                    <ul className="flex flex-col gap-0.5 pt-1">
+                        {group.items.map((item) => (
+                            <li key={item.to}>
+                                <NavLink
+                                    href={item.to}
+                                    end={item.end}
+                                    onClick={onNavigate}
+                                    className={({ isActive }) =>
+                                        `flex items-center justify-between rounded-full px-4 py-2 ${
+                                            isActive ? "bg-forest text-white shadow-soft" : "text-ink/80 hover:bg-white hover:text-ink"
+                                        }`
+                                    }
+                                >
+                                    {item.label}
+                                </NavLink>
+                            </li>
+                        ))}
+                    </ul>
                 </div>
             </div>
         </div>
@@ -104,36 +96,26 @@ export default function WorkspaceLayout({ children }) {
     const pathname = usePathname();
     const [menuOpen, setMenuOpen] = useState(false);
     const groups = workspaceNav(role);
-    // The admin menu is long, so its groups slide and one is open at a time: the
-    // group of the current page, until another heading is clicked on that page.
-    const sliding = role === "admin";
+    // One menu group is open at a time: the current page's, until another
+    // heading is clicked on that page.
     const [choice, setChoice] = useState({ pathname: null, title: null });
-    const currentGroup = groups.find((group) => group.items.some((item) => isActivePath(pathname, item.to, item.end)))?.title ?? null;
-    const openGroup = choice.pathname === pathname ? choice.title : currentGroup;
-    const closeMenu = () => setMenuOpen(false);
+    const openGroup = choice.pathname === pathname ? choice.title : navGroupOf(groups, pathname);
 
     const sidebar = (
         <div className="flex h-full flex-col gap-6 overflow-y-auto px-4 py-6">
             <div>
                 <Logo subtitle={ROLE_LABELS[role]} />
             </div>
-            <nav className={`flex flex-col text-sm ${sliding ? "gap-2" : "gap-5"}`}>
-                {groups.map((group) =>
-                    sliding ? (
-                        <SlidingNavGroup
-                            key={group.title}
-                            group={group}
-                            open={openGroup === group.title}
-                            onToggle={() => setChoice({ pathname, title: openGroup === group.title ? null : group.title })}
-                            onNavigate={closeMenu}
-                        />
-                    ) : (
-                        <div key={group.title}>
-                            <p className="eyebrow mb-2 px-3">{group.title}</p>
-                            <NavItems items={group.items} onNavigate={closeMenu} />
-                        </div>
-                    )
-                )}
+            <nav className="flex flex-col gap-2 text-sm">
+                {groups.map((group) => (
+                    <NavGroup
+                        key={group.title}
+                        group={group}
+                        open={openGroup === group.title}
+                        onToggle={() => setChoice({ pathname, title: openGroup === group.title ? null : group.title })}
+                        onNavigate={() => setMenuOpen(false)}
+                    />
+                ))}
             </nav>
             <div className="mt-auto rounded-2xl bg-night p-4 text-xs text-white/60">
                 <p className="font-medium text-white">Your records stay private</p>

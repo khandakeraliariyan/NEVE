@@ -82,7 +82,7 @@ Two admins are needed because an admin can't approve a legal source they created
 
 - [ ] **2.1.1** **Sign up** with email (or Google) and choose **Renter** on **Complete your profile**.
       **Expect:** you land on the renter **Dashboard**.
-- [ ] **2.1.2** Check the sidebar.
+- [ ] **2.1.2** Check the sidebar. Click each heading: its pages slide open and the other headings close.
       **Expect:** Dashboard · ContractMind (Contracts, Open issues, Legal checks, Invitations) · Legal help (Legal Copilot) · Discovery & saved · Communications · Account (Notifications, Verification, Settings).
 - [ ] **2.1.3** **Settings**: change the display name and phone, write a bio, fill the renter details and emergency contact, then **Save details**.
       **Expect:** saved, and still there after reload.
@@ -138,7 +138,7 @@ Two admins are needed because an admin can't approve a legal source they created
 
 - [ ] **3.1.1** Sign up and choose **Landlord** (property owner).
       **Expect:** the landlord **Dashboard**.
-- [ ] **3.1.2** Check the sidebar.
+- [ ] **3.1.2** Check the sidebar. Click each heading: its pages slide open and the other headings close.
       **Expect:** Dashboard · ContractMind (… **Invite a renter**) · Legal help · Portfolio & assets (My properties, Create property, Listing warnings) · Tenants & engagement (Inquiries, Viewing management) · Account.
 - [ ] **3.1.3** **Settings**: fill the contact address and contact hours, then **Save details**.
       **Expect:** the contact hours show on your public profile, and the address doesn't.

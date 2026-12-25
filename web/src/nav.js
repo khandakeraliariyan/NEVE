@@ -115,6 +115,19 @@ export function workspaceNav(role) {
     return [...roleNav(role), ...accountNav(role)];
 }
 
+// The title of the group a page belongs to: the one with the closest matching
+// link, so a contract's own pages still count as "Contracts".
+export function navGroupOf(groups, pathname) {
+    let closest = { to: "", title: null };
+    for (const { title, items } of groups) {
+        for (const { to } of items) {
+            const matches = pathname === to || pathname.startsWith(`${to}/`);
+            if (matches && to.length > closest.to.length) closest = { to, title };
+        }
+    }
+    return closest.title;
+}
+
 function roleNav(role) {
     switch (role) {
         case "renter":
