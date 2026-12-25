@@ -95,9 +95,10 @@ export function matchProperty(property, preferences) {
     const unknowns = [];
     const criteria = [];
 
-    function evaluate(key, weight, value, matched, success, failure) {
+    function evaluate(key, label, weight, value, matched, success, failure) {
         if (value === "unknown") {
-            unknowns.push(`${failure} Cannot assess because listing information is missing.`);
+            const missing = `Your ${label} preference can't be assessed because the listing doesn't say.`;
+            unknowns.push(missing);
             criteria.push({
                 key,
                 weight,
@@ -105,7 +106,7 @@ export function matchProperty(property, preferences) {
                 score: null,
                 weightedPoints: null,
                 status: "unknown",
-                explanation: failure,
+                explanation: missing,
             });
             return;
         }
@@ -156,6 +157,7 @@ export function matchProperty(property, preferences) {
 
         evaluate(
             "budget",
+            "budget",
             WEIGHTS.budget,
             knownRent ? rent : "unknown",
             knownRent && withinMinimum && withinMaximum,
@@ -169,6 +171,7 @@ export function matchProperty(property, preferences) {
 
         evaluate(
             "bedrooms",
+            "bedroom",
             WEIGHTS.bedrooms,
             known ? property.bedrooms : "unknown",
             known && property.bedrooms === preferences.bedrooms,
@@ -182,6 +185,7 @@ export function matchProperty(property, preferences) {
 
         evaluate(
             "propertyType",
+            "property type",
             WEIGHTS.propertyType,
             known ? property.propertyType : "unknown",
             known && property.propertyType === preferences.propertyType,
@@ -194,6 +198,7 @@ export function matchProperty(property, preferences) {
         const known = typeof property.furnishing === "string";
 
         evaluate(
+            "furnishing",
             "furnishing",
             WEIGHTS.furnishing,
             known ? property.furnishing : "unknown",
@@ -579,18 +584,18 @@ export function calculateMatch(property, preferences, context = {}) {
 
         if (criterion.status === "matched") {
             reasons.push(
-                `${criterion.label} matches your preferences (${criterion.score}% of this criterion).`
+                `${criterion.label} matches your preferences (${Math.round(criterion.score)}% of this criterion).`
             );
             continue;
         }
 
         if (criterion.status === "partial") {
             reasons.push(
-                `${criterion.label} partially matches your preferences (${criterion.score}% of this criterion).`
+                `${criterion.label} partially matches your preferences (${Math.round(criterion.score)}% of this criterion).`
             );
         }
 
-        shortfalls.push(`${criterion.label} is a shortfall against your preferences (${criterion.score}% of this criterion).`);
+        shortfalls.push(`${criterion.label} is a shortfall against your preferences (${Math.round(criterion.score)}% of this criterion).`);
     }
 
     return {

@@ -90,6 +90,7 @@ export function isSecurityType(type) {
 export function defaultNotificationLink(notification) {
     const property = notification.relatedProperty?._id ?? notification.relatedProperty;
     const agreement = notification.relatedAgreement?._id ?? notification.relatedAgreement;
+    const tenancyCase = notification.relatedCase?._id ?? notification.relatedCase;
     switch (notification.type) {
         case "inquiry_received":
         case "inquiry_sent":
@@ -107,6 +108,9 @@ export function defaultNotificationLink(notification) {
             return agreement ? `/agreements/${agreement}/maintenance` : "/agreements";
         case "tenancy_document_added":
             return agreement ? `/agreements/${agreement}/documents` : "/agreements";
+        case "tenancy_case_shared":
+        case "tenancy_case_review_activity":
+            return tenancyCase ? `/cases/${tenancyCase}` : "/agreements";
         case "condition_entry_reviewed":
             return agreement ? `/agreements/${agreement}/condition` : "/agreements";
         case "evidence_link_proposed":
@@ -130,7 +134,7 @@ export function defaultNotificationLink(notification) {
         case "verification_reviewed":
             return "/verification";
         case "account_appeal_submitted":
-            return "/admin/users";
+            return "/admin/appeals";
         case "account_appeal_decided":
             return "/settings";
         case "security_new_device":

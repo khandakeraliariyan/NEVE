@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 import ContractRiskAnalysis, { FINDING_STATUSES } from "../models/ContractRiskAnalysis.js";
 import LegalSource from "../models/LegalSource.js";
+import { attachment } from "../http/contentDisposition.js";
 import { ExtractionError, isExtractionConfigured } from "../services/agreementExtraction.service.js";
 import {
     attachRuleReferences,
@@ -166,7 +167,7 @@ export async function downloadAnalysisReport(req, res, next) {
         const safe = agreement.title.replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 60) || "agreement";
         res.set("Cache-Control", "private, no-store");
         res.set("Content-Type", "text/plain; charset=utf-8");
-        res.set("Content-Disposition", `attachment; filename="neve-analysis-${safe}.txt"`);
+        res.set("Content-Disposition", attachment(`neve-analysis-${safe}.txt`));
         return res.send(buildAnalysisReport(agreement, analysis));
     } catch (error) {
         next(error);

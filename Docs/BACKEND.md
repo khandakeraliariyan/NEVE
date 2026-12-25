@@ -66,8 +66,10 @@ Example: `PATCH /api/v1/reviews/abc123` from a signed-in renter.
 6. **Errors** (`next(error)`, a throw or a rejected promise) reach one error
    handler. A `4xx` set on the error (`error.status = 422`) is returned as
    `{ success: false, message }`. Anything else becomes a `500` with a generic
-   message, is saved as a `SystemError` (Admin → System errors), and never
-   shows a stack trace to the client.
+   message, is saved as a `SystemError` (Admin → System errors; deleted 90 days
+   after it was last seen), and never shows a stack trace to the client. So a
+   controller never answers `500` itself: it calls `next(error)`, with
+   `error.publicMessage` when people should read something specific.
 
 ### A route file
 
@@ -125,7 +127,7 @@ use Firebase sign-in, and renters and landlords can't use the admin portal.
 | `allowRoles(...roles)` | `role.middleware.js` | Loads the user (current role, active, session not revoked) and allows only the listed roles. Sets `req.neveUser`. |
 | `allowSuspendedRoles(...roles)` | `role.middleware.js` | As above, but suspended users get through (to appeal). |
 | `requirePermission(check, message)` | `role.middleware.js` | `403 PERMISSION_DISABLED` when an admin has switched a feature off in settings (for example Legal Copilot per role). |
-| `validateRequest(schema)` | `validateRequest.js` | Checks `{ body, params, query }` with Zod; result in `req.validated`, or `400` with field errors. |
+| `validateRequest(schema)` | `validateRequest.js` | Checks `{ body, params, query }` with Zod; result in `req.validated`, or `400` with field errors. `http/validationProblems.js` turns Zod and Mongoose errors into sentences people can read. |
 | `authLimiter` (20), `userLimiter` (20), `uploadLimiter` (120), `extractionLimiter` (10), `copilotLimiter` (40), `aiRankingLimiter` (10), `thumbnailLimiter` | `rateLimit.middleware.js` | Extra per-IP limits per 15 minutes for sensitive or costly endpoints. All but `thumbnailLimiter` are created with `{ shared: true }` and count in MongoDB (`RateLimitCounter`, removed by a TTL index when the window ends), so every instance shares one budget; they count per instance while the database is unreachable. |
 | `urlencodedBody()` | `formBody.middleware.js` | Parses HTML form posts (one-click email unsubscribe). |
 
@@ -264,6 +266,11 @@ Things worth knowing:
   stays pending until the agreement's next change or the
   `notification_reminders` job. Don't add views or
   downloads to the trail; log them with `recordSensitiveAccess`.
+- **Logging a list.** Every entry of the access log and the admin log takes the
+  next place in one chain. For a page that shows several records, call
+  `recordSensitiveAccessToEach(events)` once instead of
+  `recordSensitiveAccess` for each record at the same time: parallel writes
+  compete for the same place.
 - **Deleting files.** `isFileReferenced` (`services/retentionPurge.service.js`)
   is the one check both the retention purge and approved deletion requests use.
   A new field that stores an `UploadedFile` ID must be added there, or files it

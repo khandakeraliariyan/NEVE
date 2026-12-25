@@ -39,7 +39,7 @@ async function findManageableProperty(propertyId, req) {
   return { property };
 }
 
-export const attachPropertyImage = async (req, res) => {
+export const attachPropertyImage = async (req, res, next) => {
   try {
     const { propertyId, fileId } = req.params;
 
@@ -103,14 +103,29 @@ export const attachPropertyImage = async (req, res) => {
       });
     }
 
-    result.property[media.field] = [...mediaIds, file._id];
-    await result.property.save();
+    // Adds just this file, so uploads running at the same time all count and the
+    // limit still holds.
+    const updated = await Property.findOneAndUpdate(
+      {
+        _id: result.property._id,
+        [media.field]: { $ne: file._id },
+        [`${media.field}.${media.max - 1}`]: { $exists: false },
+      },
+      { $push: { [media.field]: file._id } },
+      { returnDocument: "after" }
+    );
+
+    if (!updated) {
+      return res.status(409).json({
+        message: "The listing's media changed while this was being added. Reload and try again.",
+      });
+    }
 
     // Same photo on another landlord's listing: flag it for admin review.
     let duplicatePhotoWarning = null;
     if (file.purpose === "property_image") {
       try {
-        duplicatePhotoWarning = await checkDuplicatePhotos(result.property);
+        duplicatePhotoWarning = await checkDuplicatePhotos(updated);
       } catch (checkError) {
         console.error("Duplicate photo check error:", checkError);
       }
@@ -118,10 +133,10 @@ export const attachPropertyImage = async (req, res) => {
 
     return res.status(200).json({
       message: `Property ${media.label} attached successfully.`,
-      propertyId: result.property._id,
+      propertyId: updated._id,
       fileId: file._id,
       purpose: file.purpose,
-      mediaCount: result.property[media.field].length,
+      mediaCount: updated[media.field].length,
       ...(duplicatePhotoWarning
         ? {
             duplicatePhotoWarning: {
@@ -134,14 +149,11 @@ export const attachPropertyImage = async (req, res) => {
         : {}),
     });
   } catch (error) {
-    console.error("Attach property image error:", error);
-    return res.status(500).json({
-      message: "Could not attach property image.",
-    });
+    next(error);
   }
 };
 
-export const removePropertyImage = async (req, res) => {
+export const removePropertyImage = async (req, res, next) => {
   try {
     const { propertyId, fileId } = req.params;
 
@@ -176,11 +188,11 @@ export const removePropertyImage = async (req, res) => {
       });
     }
 
-    property[media.field] = property[media.field].filter(
-      (id) => String(id) !== String(fileId)
+    const updated = await Property.findByIdAndUpdate(
+      property._id,
+      { $pull: { [media.field]: fileId } },
+      { returnDocument: "after" }
     );
-
-    await property.save();
 
     // Keep the uploaded file record and R2 object.
     // A separate cleanup process can delete unused objects safely later.
@@ -188,13 +200,10 @@ export const removePropertyImage = async (req, res) => {
     return res.json({
       message: "Media removed from property.",
       propertyId: property._id,
-      mediaCount: property[media.field].length,
+      mediaCount: updated?.[media.field]?.length ?? 0,
     });
   } catch (error) {
-    console.error("Remove property image error:", error);
-    return res.status(500).json({
-      message: "Could not remove property image.",
-    });
+    next(error);
   }
 };
 
@@ -284,7 +293,8 @@ export const getPropertyThumbnail = async (req, res, next) => {
     if (!image) {
       return res.status(404).json({ message: "No photo found for this listing." });
     }
-    res.set("Cache-Control", "private, no-store");
+    // Emails load this from another origin, which the API's default header refuses.
+    res.set({ "Cache-Control": "private, no-store", "Cross-Origin-Resource-Policy": "cross-origin" });
     return res.redirect(302, await createDownloadUrl(image.storageKey));
   } catch (error) {
     next(error);

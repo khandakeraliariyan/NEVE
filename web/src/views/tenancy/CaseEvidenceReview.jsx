@@ -144,7 +144,7 @@ function ReviewHistory({ entries }) {
 
 export default function CaseEvidenceReview() {
     const { caseId } = useParams();
-    const { role } = useAuth();
+    const { role, profile } = useAuth();
     const detail = useApi(() => api.get(`/tenancy/cases/${caseId}`), [caseId]);
     const [selectedId, setSelectedId] = useState(null);
     const [error, setError] = useState(null);
@@ -156,6 +156,8 @@ export default function CaseEvidenceReview() {
     if (detail.error) return <ErrorBox error={detail.error} onRetry={detail.reload} />;
 
     const c = detail.data.data;
+    // A closed case is read-only, evidence included.
+    const canEditEvidence = canManage && c.status !== "closed";
     const current = c.evidence.filter((e) => !e.removedAt);
     const removed = c.evidence.filter((e) => e.removedAt);
     const selected = current.find((e) => String(e.file?._id) === selectedId) ?? current[0];
@@ -215,7 +217,7 @@ export default function CaseEvidenceReview() {
             <div className="grid gap-6 lg:grid-cols-[260px_1fr_280px]">
                 <aside className="space-y-3">
                     <p className="font-semibold">Evidence manifest</p>
-                    {current.length === 0 && <Empty title="No files selected">{canManage ? "Add files linked to the agreement." : "The parties haven't selected files yet."}</Empty>}
+                    {current.length === 0 && <Empty title="No files selected">{canEditEvidence ? "Add files linked to the agreement." : "No files were added to this case."}</Empty>}
                     {current.map((e) => {
                         const active = selected && String(e.file?._id) === String(selected.file?._id);
                         return (
@@ -225,7 +227,7 @@ export default function CaseEvidenceReview() {
                                     <p className="mt-1 font-semibold">{e.file?.originalName}</p>
                                     <p className="text-xs text-muted">Added {dateTime(e.addedAt)}</p>
                                 </button>
-                                {canManage && (
+                                {canEditEvidence && String(e.addedBy) === String(profile?._id) && (
                                     <button type="button" className="mt-1 text-xs text-rose-ink underline" onClick={() => remove(e.file?._id)}>
                                         Remove from case
                                     </button>
@@ -252,7 +254,7 @@ export default function CaseEvidenceReview() {
                         <p className="eyebrow mb-1">Matter summary</p>
                         <p className="whitespace-pre-line">{c.summary || "No summary provided."}</p>
                     </Card>
-                    {canManage && <AddEvidence agreementId={c.agreement} caseId={c._id} current={current.map((e) => String(e.file?._id))} onDone={detail.reload} />}
+                    {canEditEvidence && <AddEvidence agreementId={c.agreement} caseId={c._id} current={current.map((e) => String(e.file?._id))} onDone={detail.reload} />}
                     <Disclaimer title="Review aid only">
                         Files are shown as the parties uploaded them. Neve doesn't verify, score or rule on evidence.
                     </Disclaimer>

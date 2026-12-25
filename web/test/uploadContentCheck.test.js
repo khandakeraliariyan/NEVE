@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { contentMatchesMimeType } from "../src/server/services/fileUpload.service.js";
+import { contentMatchesMimeType, validateUpload } from "../src/server/services/fileUpload.service.js";
 
 const bytes = (...parts) => Buffer.concat(parts.map((part) => (typeof part === "string" ? Buffer.from(part, "latin1") : Buffer.from(part))));
 
@@ -36,4 +36,26 @@ test("empty content, missing buffers and unknown types are refused", () => {
     assert.equal(contentMatchesMimeType(Buffer.alloc(0), "text/plain"), false);
     assert.equal(contentMatchesMimeType(null, "image/png"), false);
     assert.equal(contentMatchesMimeType(real["image/png"], "image/svg+xml"), false);
+});
+
+test("a file that can't be used is refused with a reason people understand", () => {
+    const MB = 1024 * 1024;
+    const reason = (purpose, mimeType, sizeBytes) => {
+        try {
+            validateUpload({ purpose, mimeType, sizeBytes });
+            return null;
+        } catch (error) {
+            assert.equal(error.status, 400);
+            return error.message;
+        }
+    };
+    assert.equal(reason("floor_plan", "application/pdf", MB), null);
+    // An iPhone photo that wasn't converted.
+    assert.equal(reason("profile_photo", "image/heic", MB), "This type of file can't be used here. Accepted types: JPEG, PNG and WebP.");
+    assert.match(reason("property_image", "image/jpeg", 500 * MB), /^This file is too large\. It can be at most \d+ MB\.$/);
+    assert.equal(reason("property_image", "image/jpeg", 0), "This file is empty.");
+    // Names every JavaScript object has aren't purposes.
+    for (const purpose of ["constructor", "__proto__", "toString", null, undefined, { toString: 1 }]) {
+        assert.equal(reason(purpose, "image/jpeg", MB), "Invalid upload purpose.");
+    }
 });

@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { api, downloadAuthenticated, openPrivateFile, uploadFile } from "../../lib/api";
 import { useApi } from "../../hooks/useApi";
 import { date, dateTime, label, money } from "../../lib/format";
+import { paymentsTotal } from "../../lib/payments";
 import { useAgreement } from "./useAgreement";
 import IntegrityCheck from "./IntegrityCheck";
 import LegalChecks from "./LegalChecks";
@@ -194,7 +195,7 @@ function AttachReceipt({ agreementId, paymentId, action }) {
 }
 
 function Payments({ agreement, canEdit, action }) {
-    const blank = { paymentType: "rent", amountBdt: "", paidAt: "", reference: "" };
+    const blank = { paymentType: "rent", amountBdt: "", paidAt: "", payer: "renter", reference: "" };
     const [form, setForm] = useState(blank);
     const [file, setFile] = useState(null);
     const id = agreement._id;
@@ -209,6 +210,7 @@ function Payments({ agreement, canEdit, action }) {
                 paymentType: form.paymentType,
                 amountBdt: Number(form.amountBdt),
                 paidAt: new Date(form.paidAt).toISOString(),
+                payer: form.payer,
                 reference: form.reference.trim(),
                 receiptFileId,
             });
@@ -303,7 +305,13 @@ function Payments({ agreement, canEdit, action }) {
                         <Field label="Paid on *">
                             <input type="date" required className="field" value={form.paidAt} onChange={set("paidAt")} />
                         </Field>
-                        <Field label="Reference">
+                        <Field label="Paid by">
+                            <select className="field" value={form.payer} onChange={set("payer")}>
+                                <option value="renter">The renter</option>
+                                <option value="landlord">The landlord</option>
+                            </select>
+                        </Field>
+                        <Field label="Reference" className="md:col-span-2">
                             <input className="field" maxLength={200} placeholder="bKash / bank reference" value={form.reference} onChange={set("reference")} />
                         </Field>
                         <Field
@@ -323,7 +331,7 @@ function Payments({ agreement, canEdit, action }) {
                             </Button>
                         </div>
                     </form>
-                    <p className="mt-3 text-xs text-muted">You're recorded as the payer. Payment records are user-entered and aren't verified by Neve.</p>
+                    <p className="mt-3 text-xs text-muted">Payment records are user-entered and aren't verified by Neve.</p>
                 </Card>
             )}
         </div>
@@ -372,7 +380,7 @@ export default function AgreementDetails() {
     if (error && !agreement) return <ErrorBox error={error} onRetry={reload} />;
 
     const openObligations = (agreement.obligations ?? []).filter((o) => o.status === "open").length;
-    const recorded = (agreement.payments ?? []).filter((p) => p.status === "recorded").reduce((s, p) => s + p.amountBdt, 0);
+    const recorded = paymentsTotal((agreement.payments ?? []).filter((p) => p.status === "recorded"));
     const legalSummary = legal.data?.data?.summary;
     const legalAttention = (legalSummary?.may_conflict ?? 0) + (legalSummary?.needs_review ?? 0);
     const tabs = TABS.map((t) => (t.value === "legal" && legalAttention ? { ...t, label: `Legal checks (${legalAttention})` } : t));

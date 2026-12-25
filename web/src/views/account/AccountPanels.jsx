@@ -155,8 +155,12 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 function PhotoControls({ profile, setProfile }) {
     const [busy, setBusy] = useState(null);
     const [error, setError] = useState(null);
-    const [version, setVersion] = useState(0);
     const source = profile.photoSource;
+    // Your own upload is opened with your own access, so you see it even while
+    // it's hidden from others.
+    const ownPhoto = useApi(() => api.get(`/uploads/${profile.profilePhoto}/access-url`), [profile.profilePhoto], {
+        enabled: source === "upload" && Boolean(profile.profilePhoto),
+    });
 
     async function upload(file) {
         if (!file) return;
@@ -167,7 +171,6 @@ function PhotoControls({ profile, setProfile }) {
             const fileId = await uploadFile(file, { purpose: "profile_photo" });
             const payload = await api.put("/users/me/photo", { fileId });
             setProfile(payload.user);
-            setVersion((v) => v + 1);
         } catch (err) {
             setError(err);
         } finally {
@@ -189,7 +192,8 @@ function PhotoControls({ profile, setProfile }) {
         }
     }
 
-    const src = profile.photoURL ? (source === "upload" ? `${profile.photoURL}?v=${version}` : profile.photoURL) : null;
+    const hasPhoto = Boolean(profile.photoURL);
+    const src = source === "upload" ? ownPhoto.data?.url : profile.photoURL;
 
     return (
         <div className="flex flex-wrap items-center gap-4 border-t border-line py-3 text-sm">
@@ -210,10 +214,10 @@ function PhotoControls({ profile, setProfile }) {
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <label className={`inline-flex cursor-pointer items-center rounded-full border border-forest/15 bg-white/60 px-4 py-1.5 text-xs font-medium text-forest transition hover:border-forest/40 hover:bg-white ${busy ? "pointer-events-none opacity-50" : ""}`}>
-                        {busy === "upload" ? "Uploading…" : src ? "Upload a new photo" : "Upload a photo"}
+                        {busy === "upload" ? "Uploading…" : hasPhoto ? "Upload a new photo" : "Upload a photo"}
                         <input type="file" accept={PHOTO_TYPES.join(",")} className="sr-only" onChange={(e) => upload(e.target.files?.[0])} />
                     </label>
-                    {src && (
+                    {hasPhoto && (
                         <Button variant="ghost" className="px-4 py-1.5 text-xs" disabled={Boolean(busy)} onClick={remove}>
                             {busy === "remove" ? "Removing…" : "Remove photo"}
                         </Button>

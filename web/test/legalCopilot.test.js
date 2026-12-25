@@ -329,3 +329,19 @@ test("exports name answers that came from the legal rule checks", () => {
     });
     assert.match(text, /\[From Neve's legal rule checks \(AI unavailable\)\]/);
 });
+
+
+test("personal details in earlier questions are masked too", () => {
+    const messages = buildMessages({
+        question: "And the notice period?",
+        history: [
+            { role: "user", content: "My landlord is on 01712345678, may they keep my deposit?" },
+            { role: "assistant", content: "Section 10 limits the advance. You gave 01712345678." },
+        ],
+        sections: [],
+        agreement: null,
+    });
+    assert.equal(messages.length, 3);
+    assert.doesNotMatch(JSON.stringify(messages), /01712345678/);
+    assert.match(messages[0].content, /may they keep my deposit\?/);
+});

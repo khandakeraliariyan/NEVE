@@ -7,6 +7,7 @@ import ListingWarning from "../models/ListingWarning.js";
 import PropertyClaim from "../models/PropertyClaim.js";
 
 import { createDownloadUrl } from "../services/fileUpload.service.js";
+import { visiblePhotoUrl } from "../services/profile.service.js";
 import { buildRentalCostSummary } from "../services/propertyIntelligence.service.js";
 import {
     getPropertyCoordinates,
@@ -55,7 +56,7 @@ export const getPropertyDetails = async (req, res, next) => {
         }).populate([
             {
                 path: "landlord",
-                select: "displayName photoURL role createdAt verification",
+                select: "displayName photoURL photoSource privacy.showPhoto role createdAt verification",
             },
             {
                 path: "images",
@@ -177,7 +178,7 @@ export const getPropertyDetails = async (req, res, next) => {
                 ? {
                       id: property.landlord._id,
                       displayName: property.landlord.displayName,
-                      photoURL: property.landlord.photoURL,
+                      photoURL: visiblePhotoUrl(property.landlord),
                       role: property.landlord.role,
                       memberSince: property.landlord.createdAt,
                       verification: publicVerificationSummary(property.landlord, property),
@@ -193,7 +194,7 @@ export const getPropertyDetails = async (req, res, next) => {
     }
 };
 
-export const getPublicPropertyTransparency = async (req, res) => {
+export const getPublicPropertyTransparency = async (req, res, next) => {
     try {
         const { propertyId } = req.params;
 
@@ -265,12 +266,7 @@ export const getPublicPropertyTransparency = async (req, res) => {
                 "Assessments summarize a review and are not absolute proof. Listing warnings indicate possible inconsistencies and do not establish fraud or intentional misrepresentation.",
         });
     } catch (error) {
-        console.error("Get public property transparency error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message: "Could not retrieve property transparency information.",
-        });
+        next(error);
     }
 };
 

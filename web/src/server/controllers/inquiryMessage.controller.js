@@ -74,7 +74,7 @@ export async function getInquiryMessages(req, res, next) {
         const filter = { inquiry: inquiry._id };
         const [messages, messageCount] = await Promise.all([
             InquiryMessage.find(filter)
-                .populate("sender", "displayName photoURL role")
+                .populate("sender", "displayName role")
                 .sort({ createdAt: -1 })
                 .skip((pagination.page - 1) * pagination.limit)
                 .limit(pagination.limit)

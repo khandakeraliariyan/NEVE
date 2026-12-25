@@ -25,7 +25,7 @@ const FURNISHING_TYPES = [
     "unfurnished",
 ];
 
-export const getRenterPreferences = async (req, res) => {
+export const getRenterPreferences = async (req, res, next) => {
     try {
         const preferences = await RenterPreference.findOne({
             renter: getUserId(req),
@@ -48,14 +48,11 @@ export const getRenterPreferences = async (req, res) => {
             },
         });
     } catch (error) {
-        console.error("Get preferences error:", error);
-        return res.status(500).json({
-            message: "Could not retrieve preferences.",
-        });
+        next(error);
     }
 };
 
-export const updateRenterPreferences = async (req, res) => {
+export const updateRenterPreferences = async (req, res, next) => {
     try {
         const body = req.body;
 
@@ -220,9 +217,6 @@ export const updateRenterPreferences = async (req, res) => {
             preferences,
         });
     } catch (error) {
-        console.error("Update preferences error:", error);
-        return res.status(500).json({
-            message: "Could not update preferences.",
-        });
+        next(error);
     }
 };

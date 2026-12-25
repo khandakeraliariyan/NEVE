@@ -10,17 +10,17 @@ export const DUE_SOON_DAYS = 7;
 const DAY = 24 * 60 * 60 * 1000;
 
 // The next due date after `from` for a recurring obligation. Monthly dates
-// keep the day of the month where possible (31 Jan -> 28/29 Feb).
-export function nextDueDate(from, frequency) {
+// keep their day of the month where the month has it, so rent due on the 31st
+// goes 31 Jan, 28 Feb, 31 Mar.
+export function nextDueDate(from, frequency, dayOfMonth = new Date(from).getUTCDate()) {
     if (!from || !frequency || frequency === "none") return null;
     const date = new Date(from);
     if (frequency === "weekly") return new Date(date.getTime() + 7 * DAY);
     const months = { monthly: 1, quarterly: 3, yearly: 12 }[frequency];
     if (!months) return null;
-    const day = date.getUTCDate();
     const next = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + months, 1, date.getUTCHours(), date.getUTCMinutes()));
     const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
-    next.setUTCDate(Math.min(day, lastDay));
+    next.setUTCDate(Math.min(dayOfMonth, lastDay));
     return next;
 }
 
@@ -51,10 +51,13 @@ export function completeObligation(obligation, { actor, now = new Date(), eviden
     obligation.completions.push({ dueAt: obligation.dueAt ?? null, completedAt: now, by: actor, evidenceFile, note });
     if (obligation.completions.length > 120) obligation.completions.splice(0, obligation.completions.length - 120);
     if (evidenceFile) obligation.evidenceFile = evidenceFile;
-    const next = isRecurring(obligation) ? nextDueDate(obligation.dueAt ?? now, obligation.recurrence.frequency) : null;
+    const due = obligation.dueAt ?? now;
+    const dayOfMonth = obligation.recurrence?.dayOfMonth ?? new Date(due).getUTCDate();
+    const next = isRecurring(obligation) ? nextDueDate(due, obligation.recurrence.frequency, dayOfMonth) : null;
     const until = obligation.recurrence?.until ? new Date(obligation.recurrence.until) : null;
     if (next && (!until || next <= until)) {
         obligation.dueAt = next;
+        obligation.recurrence.dayOfMonth = dayOfMonth;
         obligation.status = "open";
         obligation.dueReminderFor = null;
         obligation.overdueNotifiedFor = null;

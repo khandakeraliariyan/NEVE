@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { mock } from "node:test";
 
 process.env.CLIENT_URL ||= "http://localhost:3000";
 process.env.MONGODB_URI ||= "mongodb://localhost/neve-test";
@@ -178,4 +178,24 @@ test("when every Overpass server fails the error has a plain public message", as
             return true;
         }
     );
+});
+
+test("saved places shown while OpenStreetMap is down say that they're older", async (t) => {
+    const { getNeighborhoodInsights } = await import("../src/server/controllers/neighborhoodInsights.controller.js");
+    const { default: Property } = await import("../src/server/models/Property.js");
+    const { default: NearbyPlaceCache } = await import("../src/server/models/NearbyPlaceCache.js");
+    t.after(() => mock.restoreAll());
+    const property = { _id: "507f1f77bcf86cd799439011", title: "Flat", address: { location: { type: "Point", coordinates: [90.4, 23.78] } } };
+    const saved = { places: [], centerLatitude: 23.78, centerLongitude: 90.4, radiusMeters: 5000, fetchedAt: new Date("2020-01-01") };
+    mock.method(Property, "findOne", () => ({ select: async () => property }));
+    mock.method(NearbyPlaceCache, "findOne", () => ({ lean: async () => saved }));
+    mock.method(globalThis, "fetch", async () => { throw new TypeError("fetch failed"); });
+    mock.method(console, "error", () => {});
+    mock.method(console, "warn", () => {});
+
+    const res = { status(code) { this.code = code; return this; }, json(body) { this.body = body; return this; } };
+    await getNeighborhoodInsights({ params: { id: property._id }, query: {} }, res, (error) => { throw error; });
+    assert.equal(res.code, 200);
+    assert.equal(res.body.stale, true);
+    assert.match(res.body.notice, /saved earlier/);
 });

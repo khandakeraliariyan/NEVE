@@ -66,6 +66,9 @@ export async function createProfile(req, res, next) {
         const existingUser = await User.findOne({ firebaseUid });
 
         if (existingUser) {
+            if (isSessionRevoked(existingUser, req.user)) {
+                return res.status(401).json(SESSION_REVOKED);
+            }
             return res.status(200).json({
                 success: true,
                 message: "Profile already exists",
@@ -337,7 +340,7 @@ export async function getPublicProfile(req, res, next) {
             deletedAt: null,
             role: { $in: ["renter", "landlord"] },
         })
-            .select("displayName role photoURL createdAt verification privacy profile.bio profile.landlord.contactHours")
+            .select("displayName role photoURL photoSource createdAt verification privacy profile.bio profile.landlord.contactHours")
             .lean();
         if (!user) {
             return res.status(404).json({ success: false, message: "Profile not found." });

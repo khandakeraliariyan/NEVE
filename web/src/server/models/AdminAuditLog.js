@@ -23,6 +23,8 @@ export const AUDIT_TARGET_TYPES = [
     "platform_settings",
     "system_error",
     "security_incident",
+    "review",
+    "review_report",
 ];
 
 const adminAuditLogSchema = new mongoose.Schema(

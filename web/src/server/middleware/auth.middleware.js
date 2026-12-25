@@ -16,7 +16,12 @@ const INVALID_TOKEN = {
 // Admin portal JWT: check the signature, then that the account is still an
 // active admin and the password hasn't changed since the token was issued.
 async function authenticateAdminToken(token) {
-    const claims = verifyAdminToken(token);
+    let claims;
+    try {
+        claims = verifyAdminToken(token);
+    } catch {
+        return null;
+    }
     const user = await User.findById(claims.sub).select("+passwordChangedAt");
     if (!user || user.role !== "admin" || !user.isActive) return null;
     if (user.passwordChangedAt && claims.iat * 1000 < user.passwordChangedAt.getTime() - 1000) {
@@ -49,7 +54,13 @@ export async function authenticateUser(req, res, next) {
                     message: "This request didn't come from the Neve app.",
                 });
             }
-            const adminUser = await authenticateAdminToken(adminCookie);
+            let adminUser;
+            try {
+                adminUser = await authenticateAdminToken(adminCookie);
+            } catch (error) {
+                // The database failed, not the session: a 401 would sign the admin out.
+                return next(error);
+            }
             if (!adminUser) return res.status(401).json(INVALID_TOKEN);
             req.user = adminUser;
             return next();

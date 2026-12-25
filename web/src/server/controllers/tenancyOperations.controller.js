@@ -15,7 +15,7 @@ import {
     findAccessibleAgreement,
     findParticipantAgreement,
 } from "../services/tenancyAgreement.service.js";
-import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
+import { recordSensitiveAccess, recordSensitiveAccessToEach } from "../services/sensitiveAccess.service.js";
 import { actorLabel, notifyOtherParty } from "../services/notificationEvents.service.js";
 
 const STATUS_LABELS = {
@@ -459,6 +459,13 @@ export async function reviewConditionEntry(req, res, next) {
                 message: "Current condition entry not found.",
             });
         }
+        // The evidence view reads a review as the other party's word.
+        if (String(entry.recordedBy) === String(actorId(req))) {
+            return res.status(403).json({
+                success: false,
+                message: "The other party confirms or disputes an entry you recorded. You can correct it instead.",
+            });
+        }
         entry.reviewEvents.push({
             actor: actorId(req),
             decision,
@@ -531,9 +538,9 @@ export async function listConditionReports(req, res, next) {
         const reports = await ConditionReport.find({
             agreement: agreement._id,
         })
-            .populate("createdBy", "displayName photoURL role")
-            .populate("entries.recordedBy", "displayName photoURL role")
-            .populate("entries.reviewEvents.actor", "displayName photoURL role")
+            .populate("createdBy", "displayName role")
+            .populate("entries.recordedBy", "displayName role")
+            .populate("entries.reviewEvents.actor", "displayName role")
             .populate(
                 "entries.photos",
                 "originalName mimeType sizeBytes status"
@@ -754,9 +761,9 @@ export async function listMaintenanceRequests(req, res, next) {
         }
         const [requests, total] = await Promise.all([
             MaintenanceRequest.find(filter)
-                .populate("submittedBy", "displayName photoURL role")
-                .populate("assignee.user", "displayName photoURL role")
-                .populate("history.actor", "displayName photoURL role")
+                .populate("submittedBy", "displayName role")
+                .populate("assignee.user", "displayName role")
+                .populate("history.actor", "displayName role")
                 .populate("evidenceFiles history.evidenceFiles", "originalName mimeType sizeBytes status")
                 .populate("property", "title address")
                 .sort({ updatedAt: -1 })
@@ -768,17 +775,15 @@ export async function listMaintenanceRequests(req, res, next) {
         const accessedAgreementIds = [
             ...new Set(requests.map((request) => String(request.agreement))),
         ];
-        await Promise.all(
-            accessedAgreementIds.map((agreementId) =>
-                recordSensitiveAccess({
-                    actor: actorId(req),
-                    action: "maintenance_requests_listed",
-                    resourceType: "agreement",
-                    resourceId: agreementId,
-                    agreement: agreementId,
-                    ipAddress: req.ip,
-                })
-            )
+        await recordSensitiveAccessToEach(
+            accessedAgreementIds.map((agreementId) => ({
+                actor: actorId(req),
+                action: "maintenance_requests_listed",
+                resourceType: "agreement",
+                resourceId: agreementId,
+                agreement: agreementId,
+                ipAddress: req.ip,
+            }))
         );
         privateResponse(res);
         return res.json({
@@ -889,11 +894,10 @@ export async function updateMaintenanceRequest(req, res, next) {
             });
         }
 
-        if (status !== undefined) {
+        if (status !== undefined && status !== request.status) {
             request.status = status;
-            if (status === "completed") {
-                request.completedAt = new Date();
-            }
+            // A reopened repair isn't finished any more.
+            request.completedAt = status === "completed" ? new Date() : null;
         }
         if (responsibility !== undefined) {
             request.responsibility = responsibility;

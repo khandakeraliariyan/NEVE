@@ -37,14 +37,12 @@ const getFilePrefix = (purpose) =>
         ? `property-media/${propertyMediaFields[purpose]}`
         : "private-evidence";
 
-const getErrorStatus = (error) =>
-    Number.isInteger(error.status) &&
-    error.status >= 400 &&
-    error.status < 600
-        ? error.status
-        : 500;
+// The message people see. The shared error handler answers with the error's
+// status and records it for admins.
+const storageError = (error, message) =>
+    Object.assign(error, { publicMessage: error.status === 503 ? "File storage is not configured." : message });
 
-export const requestUploadUrl = async (req, res) => {
+export const requestUploadUrl = async (req, res, next) => {
     try {
         const userId = getUserId(req);
 
@@ -140,26 +138,15 @@ export const requestUploadUrl = async (req, res) => {
             throw error;
         }
     } catch (error) {
-        if (
-            error.message.startsWith("Invalid upload") ||
-            error.message.startsWith("File type") ||
-            error.message.startsWith("File size")
-        ) {
+        if (error.status === 400) {
             return res.status(400).json({ message: error.message });
         }
 
-        console.error("Request upload URL error:", error);
-        const statusCode = getErrorStatus(error);
-        return res.status(statusCode).json({
-            message:
-                statusCode === 503
-                    ? "File storage is not configured."
-                    : "Could not create upload URL.",
-        });
+        next(storageError(error, "Could not create upload URL."));
     }
 };
 
-export const completeUpload = async (req, res) => {
+export const completeUpload = async (req, res, next) => {
     try {
         const { fileId } = req.params;
 
@@ -236,18 +223,11 @@ export const completeUpload = async (req, res) => {
             },
         });
     } catch (error) {
-        console.error("Complete upload error:", error);
-        const statusCode = getErrorStatus(error);
-        return res.status(statusCode).json({
-            message:
-                statusCode === 503
-                    ? "File storage is not configured."
-                    : "Could not confirm upload. Check the upload URL and try again.",
-        });
+        next(storageError(error, "Could not confirm upload. Check the upload URL and try again."));
     }
 };
 
-export const getFileAccessUrl = async (req, res) => {
+export const getFileAccessUrl = async (req, res, next) => {
     try {
         const { fileId } = req.params;
 
@@ -321,13 +301,6 @@ export const getFileAccessUrl = async (req, res) => {
             expiresInSeconds: 300,
         });
     } catch (error) {
-        console.error("Get file access URL error:", error);
-        const statusCode = getErrorStatus(error);
-        return res.status(statusCode).json({
-            message:
-                statusCode === 503
-                    ? "File storage is not configured."
-                    : "Could not generate file access URL.",
-        });
+        next(storageError(error, "Could not generate file access URL."));
     }
 };

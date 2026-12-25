@@ -61,3 +61,18 @@ test("updating a listing can't swap in photo IDs, and an empty body is a 400", a
     assert.equal(noBody.statusCode, 400);
     assert.equal(listing.save.mock.callCount(), 0);
 });
+
+
+test("room details go away when a listing stops being a room", async () => {
+    const change = async (body) => {
+        const listing = { _id: id(), status: "draft", propertyType: "room", sharedAccommodation: { totalOccupants: 3, availableSpots: 1 }, save: mock.fn(async () => {}) };
+        mock.method(Property, "findOne", async () => listing);
+        const res = await run(updateProperty, { neveUser: { _id: id() }, params: { id: String(listing._id) }, body });
+        assert.equal(res.statusCode, 200);
+        return listing.sharedAccommodation;
+    };
+    // They used to stay behind and make every later save fail.
+    assert.equal(await change({ propertyType: "apartment" }), null);
+    assert.deepEqual(await change({ propertyType: "shared_room" }), { totalOccupants: 3, availableSpots: 1 });
+    assert.deepEqual(await change({ title: "Sunny room" }), { totalOccupants: 3, availableSpots: 1 });
+});

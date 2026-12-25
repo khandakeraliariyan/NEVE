@@ -16,6 +16,8 @@ import { favoriteRecipients, notifyFavoriteChanged } from "../services/notificat
 import { manageablePropertyFilter } from "../services/propertyAccess.service.js";
 import { warmNearbyPlaces } from "../services/neighborhood.service.js";
 import { runAfterResponse } from "../http/afterResponse.js";
+import { validationProblems } from "../http/validationProblems.js";
+import { SHARED_PROPERTY_TYPES } from "../constants/propertyTypes.js";
 
 const editableFields = [
     "title",
@@ -48,6 +50,16 @@ function favoriteSnapshot(property) {
     };
 }
 
+// The form shows each problem next to its field, and the first one at the top.
+function invalidProperty(res, error) {
+    const errors = validationProblems(error);
+    return res.status(400).json({
+        success: false,
+        message: errors[0]?.message ?? "Invalid property data",
+        errors,
+    });
+}
+
 function pickFields(source, allowedFields) {
     return Object.fromEntries(
         Object.entries(source && typeof source === "object" ? source : {}).filter(([key]) => allowedFields.includes(key))
@@ -72,11 +84,7 @@ export async function createProperty(req, res, next) {
         });
     } catch (error) {
         if (error.name === "ValidationError" || error.name === "CastError") {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid property data",
-                errors: error.message,
-            });
+            return invalidProperty(res, error);
         }
 
         next(error);
@@ -92,7 +100,7 @@ export async function getProperties(req, res, next) {
 
         const [properties, total] = await Promise.all([
             Property.find(filter)
-                .populate("landlord", "displayName photoURL")
+                .populate("landlord", "displayName")
                 .sort(getPropertySort(sort))
                 .skip(skip)
                 .limit(limit)
@@ -162,7 +170,7 @@ export async function getPropertyById(req, res, next) {
         const property = await Property.findOne({
             _id: id,
             status: "published",
-        }).populate("landlord", "displayName photoURL");
+        }).populate("landlord", "displayName");
 
         if (!property) {
             return res.status(404).json({
@@ -215,6 +223,10 @@ export async function updateProperty(req, res, next) {
         }
         const before = favoriteSnapshot(property);
         Object.assign(property, data);
+        // Room details no longer apply once the listing isn't a room.
+        if (!SHARED_PROPERTY_TYPES.includes(property.propertyType) && data.sharedAccommodation === undefined) {
+            property.sharedAccommodation = null;
+        }
         await property.save();
 
         if (property.status === "published") {
@@ -228,11 +240,7 @@ export async function updateProperty(req, res, next) {
         });
     } catch (error) {
         if (error.name === "ValidationError" || error.name === "CastError") {
-            return res.status(400).json({
-                success: false,
-                message: "Invalid property data",
-                errors: error.message,
-            });
+            return invalidProperty(res, error);
         }
 
         next(error);
@@ -309,6 +317,7 @@ export async function updatePropertyStatus(req, res, next) {
             ...(matchingAlerts ? { matchingAlerts } : {}),
         });
     } catch (error) {
+        if (error.name === "ValidationError") return invalidProperty(res, error);
         next(error);
     }
 }
@@ -439,7 +448,7 @@ export async function getMyPropertyById(req, res, next) {
             ...manageablePropertyFilter(req.neveUser._id),
             _id: id,
             status: { $ne: "deleted" },
-        }).populate("landlord", "displayName photoURL");
+        }).populate("landlord", "displayName");
 
         if (!property) {
             return res.status(404).json({

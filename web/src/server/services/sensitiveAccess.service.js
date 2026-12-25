@@ -1,7 +1,7 @@
-import { createChainedLogEntry } from "./logChain.service.js";
+import { createChainedLogEntries, createChainedLogEntry } from "./logChain.service.js";
 import SensitiveAccessLog from "../models/SensitiveAccessLog.js";
 
-export async function recordSensitiveAccess({
+function accessEvent({
     actor,
     action,
     resourceType,
@@ -15,14 +15,14 @@ export async function recordSensitiveAccess({
         throw new Error("Sensitive access event requires an authenticated actor.");
     }
 
-    return createChainedLogEntry(SensitiveAccessLog, {
-        actor,
-        action,
-        resourceType,
-        resourceId,
-        agreement,
-        outcome,
-        details,
-        ipAddress,
-    });
+    return { actor, action, resourceType, resourceId, agreement, outcome, details, ipAddress };
+}
+
+export async function recordSensitiveAccess(event) {
+    return createChainedLogEntry(SensitiveAccessLog, accessEvent(event));
+}
+
+// For lists: one entry for every record shown, written together.
+export async function recordSensitiveAccessToEach(events) {
+    return createChainedLogEntries(SensitiveAccessLog, events.map(accessEvent));
 }

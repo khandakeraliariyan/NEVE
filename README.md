@@ -480,7 +480,7 @@ Take `PATCH /api/v1/reviews/abc123` from a signed-in renter:
 5. **The controller** loads the review, checks that this renter wrote it, calls the service, and answers with `res.status(200).json({ success: true, ... })`.
 6. **Errors** go to the central error handler: `next(error)`, a thrown error, or a rejected promise.
    - For a `4xx` status set on the error (`error.status = 422`), the client gets `{ success: false, message }`.
-   - Anything else becomes `500` with a generic message (or the error's `publicMessage`). It is recorded as a `SystemError`, which admins see under **Admin → System errors**. Clients never see stack traces or internal details.
+   - Anything else becomes `500` with a generic message (or the error's `publicMessage`). It is recorded as a `SystemError`, which admins see under **Admin → System errors** until 90 days after it last happened. Clients never see stack traces or internal details.
 
 The pages call the API on the same origin (`/api/v1`), so there is no CORS. A cross-site page can't call the API with the admin cookie, because it can't add the `X-Neve-Admin` header without a CORS preflight, which the API never answers.
 
@@ -769,7 +769,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 549 unit tests; no database or network needed
+npm test                      # 614 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -779,13 +779,13 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, the unit tests, the offli
 
 Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
-### Latest checks (24 December 2026)
+### Latest checks (25 December 2026)
 
 After the five JusticeSphere challenges were completed and Neve became English only:
 
 | Check | Result |
 |---|---|
-| Unit tests | 549 of 549 pass |
+| Unit tests | 614 of 614 pass |
 | Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 0.957 |
 | Lint | 0 errors |
 | Production build | succeeds |

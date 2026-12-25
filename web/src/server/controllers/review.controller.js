@@ -68,7 +68,7 @@ export async function getPropertyReviews(req, res, next) {
 
         const [reviews, total, summary] = await Promise.all([
             Review.find(filter)
-                .populate("renter", "displayName photoURL")
+                .populate("renter", "displayName")
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * PAGE_LIMIT)
                 .limit(PAGE_LIMIT)

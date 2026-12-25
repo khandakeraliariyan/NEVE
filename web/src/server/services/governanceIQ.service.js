@@ -197,7 +197,7 @@ function reliabilityControl(usage, days) {
 
 // --- Legal-source governance ---------------------------------------------------------
 
-function legalControls(legal, outdated, now) {
+function legalControls(legal, outdated, now, outdatedError) {
     const approved = legal?.counts?.approved ?? 0;
     const controls = [];
     controls.push(
@@ -236,7 +236,9 @@ function legalControls(legal, outdated, now) {
     const answers = outdated.reduce((sum, s) => sum + (s.citingAnswers ?? 0), 0);
     const agreements = outdated.reduce((sum, s) => sum + (s.citingAgreements ?? 0), 0);
     controls.push(
-        outdated.length
+        outdatedError
+            ? control("legal_citations_current", "legal", "Citations point to the current law", "unknown", `Citations couldn't be checked: ${outdatedError}`)
+            : outdated.length
             ? control(
                   "legal_citations_current",
                   "legal",
@@ -307,7 +309,7 @@ export function buildGovernanceReport(inputs = {}, { now = new Date() } = {}) {
         oversightControl(rates),
         copilotControl(inputs.copilot, now),
         reliabilityControl(usage, days),
-        ...legalControls(inputs.legalSources, outdated, now),
+        ...legalControls(inputs.legalSources, outdated, now, inputs.outdatedCitationsError),
         chainControl("data_admin_trail", "Admin audit trail is intact", inputs.integrity?.admin, "admin audit trail"),
         chainControl("data_access_log", "Sensitive-record access log is intact", inputs.integrity?.access, "sensitive-record access log"),
         jobControl("data_retention", "Expired data is deleted on schedule", inputs.jobs?.retention_purge, RETENTION_MAX_AGE_HOURS * 60 * 60 * 1000, "retention purge", now),
@@ -436,6 +438,7 @@ export async function loadGovernanceInputs({ now = new Date(), days = 30 } = {})
             selfApproved: approvedNow.filter((s) => String(s.createdBy) === String(s.reviewedBy)).map((s) => ({ title: s.title, version: s.version })),
         },
         outdatedCitations: Array.isArray(outdated) ? outdated.map((s) => ({ title: s.title, version: s.version, citingAnswers: s.citingAnswers, citingAgreements: s.citingAgreements })) : [],
+        outdatedCitationsError: outdated?.error ?? null,
         integrity: { admin, access },
         accessLog: accessRows[0] ? { total: accessRows[0].total, denied: accessRows[0].denied } : { total: 0, denied: 0 },
         jobs: Object.fromEntries(jobs.map(({ _id, ...run }) => [_id, run])),

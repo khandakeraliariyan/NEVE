@@ -23,6 +23,8 @@ const TARGET_TYPES = [
     "platform_settings",
     "system_error",
     "security_incident",
+    "review",
+    "review_report",
 ];
 const OUTCOME_TONES = { allowed: "green", completed: "green", requested: "amber", denied: "rose" };
 
@@ -50,7 +52,7 @@ function AdminActions() {
                         setFilters({ ...draft, actorId: draft.actorId.trim(), action: draft.action.trim() });
                     }}
                 >
-                    <input className="field" placeholder="Action, e.g. property_report_status_updated" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} />
+                    <input className="field" placeholder="Action, e.g. property_report_reviewed" value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })} />
                     <select className="field" value={draft.targetType} onChange={(e) => setDraft({ ...draft, targetType: e.target.value })}>
                         <option value="">All target types</option>
                         {TARGET_TYPES.map((t) => (
@@ -86,7 +88,10 @@ function AdminActions() {
                                         <Badge tone="gray">{label(log.targetType)}</Badge>
                                     </td>
                                     <td className="px-4 py-3 text-xs text-muted">{log.targetId ? String(log.targetId).slice(-8) : "—"}</td>
-                                    <td className="px-4 py-3 text-xs">{log.actor?.email ?? String(log.actor?._id ?? log.actor ?? "—")}</td>
+                                    <td className="px-4 py-3 text-xs">
+                                        {log.actor?.displayName ?? "Unknown admin"}
+                                        <span className="block text-muted">{log.actor?.email ?? String(log.actor?._id ?? log.actor ?? "")}</span>
+                                    </td>
                                     <td className="px-4 py-3 text-right">
                                         <button type="button" className="text-xs text-forest underline" onClick={() => setOpen(open === log._id ? null : log._id)}>
                                             {open === log._id ? "Hide" : "Details"}

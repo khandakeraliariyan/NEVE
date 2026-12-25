@@ -144,7 +144,7 @@ export const TRANSITION_HISTORY = {
 export const DECISIONS = new Set(["approve", "request_changes", "reject"]);
 
 export function checkTransition(source, action, actor) {
-    const transition = TRANSITIONS[action];
+    const transition = Object.hasOwn(TRANSITIONS, action) ? TRANSITIONS[action] : null;
     if (!transition) return { error: "Unknown action.", status: 400 };
     if (!transition.roles.includes(actor.role)) {
         const who = transition.roles.map((role) => role.replace("_", " ")).join(" or ");

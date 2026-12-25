@@ -19,7 +19,7 @@ const systemErrorSchema = new mongoose.Schema(
         stack: { type: String, maxlength: 4000, default: "" },
         count: { type: Number, default: 1, min: 1 },
         firstSeenAt: { type: Date, default: Date.now },
-        lastSeenAt: { type: Date, default: Date.now, index: true },
+        lastSeenAt: { type: Date, default: Date.now },
         lastUser: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
         status: { type: String, enum: ["open", "resolved", "ignored"], default: "open", index: true },
         resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
@@ -29,8 +29,10 @@ const systemErrorSchema = new mongoose.Schema(
     { versionKey: false }
 );
 
-// Groups not seen for 90 days are dropped.
-systemErrorSchema.index({ lastSeenAt: 1 }, { expireAfterSeconds: 90 * 24 * 60 * 60, name: "system_error_ttl" });
+// Groups not seen for 90 days are dropped. The index is descending because
+// databases made earlier have a plain { lastSeenAt: 1 } index, and MongoDB
+// refuses a second index on the same key.
+systemErrorSchema.index({ lastSeenAt: -1 }, { expireAfterSeconds: 90 * 24 * 60 * 60, name: "system_error_ttl" });
 
 const SystemError = defineModel("SystemError", systemErrorSchema);
 

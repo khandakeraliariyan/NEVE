@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { env } from "../src/server/config/env.js";
+import Notification from "../src/server/models/Notification.js";
 import { validateNotificationPreferences } from "../src/server/controllers/notificationSettings.controller.js";
 import {
     DeliveryError,
@@ -11,6 +13,7 @@ import {
     enqueueNotificationDelivery,
     nextRetryDelay,
     runDeliveryJob,
+    runNotificationDigest,
 } from "../src/server/services/notificationDelivery.service.js";
 
 const user = {
@@ -180,4 +183,29 @@ test("validates notification preferences", () => {
     assert.ok(validateNotificationPreferences({ mutedTypes: ["security_new_device"] }).error);
     assert.ok(validateNotificationPreferences({ fax: true }).error);
     assert.ok(validateNotificationPreferences({}).error);
+});
+
+
+test("a digest that already went out today doesn't use up later notifications", async (t) => {
+    const before = { ...env };
+    t.after(() => Object.assign(env, before));
+    Object.assign(env, { EMAIL_PROVIDER: "resend", EMAIL_API_KEY: "key", EMAIL_FROM: "Neve <neve@example.com>" });
+    t.mock.method(Notification, "find", () => ({ sort: () => ({ limit: () => ({ lean: async () => [{ _id: "n9", type: "favorite_property_changed", title: "Rent changed", message: "It is lower." }] }) }) }));
+    const marked = t.mock.method(Notification, "updateMany", async () => ({}));
+    const run = async (insertMany) => {
+        const updated = [];
+        const result = await runNotificationDigest({ force: true }, {
+            UserModel: { find: () => ({ select: () => ({ lean: async () => [withPrefs({ digest: "daily" })] }) }), updateOne: async (...args) => updated.push(args) },
+            DeliveryModel: { insertMany, findOneAndUpdate: () => ({ select: async () => null }) },
+            getSettings: async () => ({}),
+            getTemplateOverrides: async () => ({}),
+        });
+        return { queued: result.digestsQueued, updated: updated.length };
+    };
+    const duplicate = Object.assign(new Error("E11000"), { writeErrors: [{ code: 11000 }], insertedDocs: [] });
+    // They wait for tomorrow's digest instead of being marked as emailed.
+    assert.deepEqual(await run(async () => { throw duplicate; }), { queued: 0, updated: 0 });
+    assert.equal(marked.mock.callCount(), 0);
+    assert.deepEqual(await run(async (jobs) => jobs), { queued: 1, updated: 1 });
+    assert.deepEqual(marked.mock.calls[0].arguments[0], { _id: { $in: ["n9"] } });
 });

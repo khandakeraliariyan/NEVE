@@ -5,9 +5,11 @@ import { Router } from "../../../../../../server/http/router.js";
 import {
     updateReportStatus,
     updateWarningStatus,
-    updateWarningPublicSummary,
-    updateClaimPublicSummary,
 } from "../../../../../../server/controllers/adminModeration.controller.js";
+import {
+    approveClaimSummary,
+    approveWarningSummary,
+} from "../../../../../../server/controllers/adminTrustApproval.controller.js";
 import { updateCommunicationReportStatus } from "../../../../../../server/controllers/communicationReport.controller.js";
 
 import {
@@ -39,13 +41,13 @@ router.patch("/warnings/:warningId/status", updateWarningStatus);
 router.patch("/warnings/:warningId/appeal", decideListingAppeal);
 router.patch(
     "/warnings/:warningId/public-visibility",
-    updateWarningPublicSummary
+    approveWarningSummary
 );
 
 router.patch("/claims/:claimId/review", reviewPropertyClaim);
 router.patch(
     "/claims/:claimId/public-visibility",
-    updateClaimPublicSummary
+    approveClaimSummary
 );
 
 // Suspend a suspicious listing, or restore one after review.

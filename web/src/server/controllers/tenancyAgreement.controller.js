@@ -33,17 +33,18 @@ import { DocumentTextError } from "../services/documentText.service.js";
 import UploadedFile from "../models/UploadedFile.js";
 import User from "../models/User.js";
 import { analyzeAgreementEvidence } from "../services/evidenceGraphAnalysis.service.js";
-import { buildAgreementEvidenceReport } from "../services/evidenceReport.service.js";
+import { acceptedLinks, buildAgreementEvidenceReport } from "../services/evidenceReport.service.js";
 import { renderEvidenceReportPdf } from "../services/reportPdf.service.js";
 import {
     appendAuditEvent,
     canManageAgreement,
     findAccessibleAgreement,
+    findAgreementForEvidenceFile,
     findParticipantAgreement,
     validatePaymentUpdate,
 } from "../services/tenancyAgreement.service.js";
-import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
-import { completeObligation, validateObligationExtras } from "../services/compliance.service.js";
+import { recordSensitiveAccess, recordSensitiveAccessToEach } from "../services/sensitiveAccess.service.js";
+import { completeObligation, isRecurring, validateObligationExtras } from "../services/compliance.service.js";
 import { actorLabel, notifyOtherParty } from "../services/notificationEvents.service.js";
 
 const userId = (req) => req.neveUser._id;
@@ -299,7 +300,7 @@ export async function listTenancyAgreements(req, res, next) {
         const [agreements, total] = await Promise.all([
             TenancyAgreement.find(filter)
                 .populate("property", "title address")
-                .populate("renter landlord", "displayName photoURL role")
+                .populate("renter landlord", "displayName role")
                 .populate("documentFile", "originalName mimeType sizeBytes")
                 .sort({ updatedAt: -1 })
                 .skip((pagination.page - 1) * pagination.limit)
@@ -307,17 +308,15 @@ export async function listTenancyAgreements(req, res, next) {
                 .lean(),
             TenancyAgreement.countDocuments(filter),
         ]);
-        await Promise.all(
-            agreements.map((agreement) =>
-                recordSensitiveAccess({
-                    actor: id,
-                    action: "tenancy_agreement_listed",
-                    resourceType: "agreement",
-                    resourceId: agreement._id,
-                    agreement: agreement._id,
-                    ipAddress: req.ip,
-                })
-            )
+        await recordSensitiveAccessToEach(
+            agreements.map((agreement) => ({
+                actor: id,
+                action: "tenancy_agreement_listed",
+                resourceType: "agreement",
+                resourceId: agreement._id,
+                agreement: agreement._id,
+                ipAddress: req.ip,
+            }))
         );
 
         setPrivateResponse(res);
@@ -346,7 +345,7 @@ export async function getTenancyAgreement(req, res, next) {
         await logAgreementAccess(agreement, req, "agreement_viewed");
         await agreement.populate([
             { path: "property", select: "title address" },
-            { path: "renter landlord", select: "displayName photoURL role" },
+            { path: "renter landlord", select: "displayName role" },
             {
                 path: "documentFile",
                 select: "originalName mimeType sizeBytes status",
@@ -605,7 +604,8 @@ export async function updateAgreementObligation(req, res, next) {
                 message: extras.error ?? "Provide a valid obligation status, notes, category, due date or recurrence.",
             });
         }
-        if (extras.value.recurrence?.frequency && extras.value.recurrence.frequency !== "none" && !(extras.value.dueAt ?? obligation.dueAt)) {
+        const dueAt = extras.value.dueAt === undefined ? obligation.dueAt : extras.value.dueAt;
+        if (isRecurring({ recurrence: extras.value.recurrence ?? obligation.recurrence }) && !dueAt) {
             return res.status(400).json({ success: false, message: "A recurring obligation needs a due date." });
         }
 
@@ -618,6 +618,8 @@ export async function updateAgreementObligation(req, res, next) {
         }
 
         Object.assign(obligation, extras.value);
+        // A new due date starts the series again from its own day of the month.
+        if (extras.value.dueAt !== undefined) obligation.recurrence.dayOfMonth = null;
         let completion = null;
         if (status === "completed" && obligation.status !== "completed") {
             completion = completeObligation(obligation, {
@@ -657,7 +659,7 @@ export async function addAgreementPayment(req, res, next) {
             return;
         }
 
-        const { paymentType, amountBdt, paidAt, reference = "", receiptFileId = null } =
+        const { paymentType, amountBdt, paidAt, payer = "renter", reference = "", receiptFileId = null } =
             req.body ?? {};
         const paymentTypes = [
             "rent",
@@ -667,11 +669,10 @@ export async function addAgreementPayment(req, res, next) {
             "fee",
             "other",
         ];
-        const actorRole =
-            String(userId(req)) === String(agreement.renter) ? "renter" : "landlord";
 
         if (
             !paymentTypes.includes(paymentType) ||
+            !["renter", "landlord"].includes(payer) ||
             typeof amountBdt !== "number" ||
             !Number.isFinite(amountBdt) ||
             amountBdt <= 0 ||
@@ -701,7 +702,7 @@ export async function addAgreementPayment(req, res, next) {
             paymentType,
             amountBdt,
             paidAt: new Date(paidAt),
-            payer: actorRole,
+            payer,
             reference: reference.trim(),
             receiptFile: receiptFile?._id ?? null,
             recordedBy: userId(req),
@@ -1291,7 +1292,7 @@ export async function getAgreementEvidenceReport(req, res, next) {
             ...agreement.payments
                 .map((payment) => payment.receiptFile)
                 .filter(Boolean),
-            ...links.map((link) => link.uploadedFile?._id ?? link.uploadedFile),
+            ...acceptedLinks(links).map((link) => link.uploadedFile?._id ?? link.uploadedFile),
         ];
         const files = await UploadedFile.find({
             _id: { $in: [...new Set(fileIds.filter(Boolean).map(String))] },
@@ -1513,7 +1514,13 @@ export async function suggestAgreementEvidenceLinks(req, res, next) {
             status: "uploaded",
             uploadedBy: { $in: [agreement.renter, agreement.landlord] },
         });
-        if (!file) {
+        // A link lets both parties open the file, so the other party's file can
+        // be used only when it's already shared with the person asking.
+        const canUse =
+            file &&
+            (String(file.uploadedBy) === String(userId(req)) ||
+                (await findAgreementForEvidenceFile(file._id, userId(req))));
+        if (!canUse) {
             return res.status(404).json({ success: false, message: "Uploaded evidence file not found." });
         }
         if (!EXTRACTABLE_MIME_TYPES.includes(file.mimeType)) {

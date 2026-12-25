@@ -46,7 +46,7 @@ export const getAdminAuditLogs = async (req, res, next) => {
 
         const [logs, total] = await Promise.all([
             AdminAuditLog.find(filter)
-                .populate("actor", "name email")
+                .populate("actor", "displayName email")
                 .sort({ createdAt: -1 })
                 .skip((page - 1) * limit)
                 .limit(limit)

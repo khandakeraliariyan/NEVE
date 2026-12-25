@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { z } from "zod";
 
 import { env } from "../config/env.js";
+import { firstZodProblem } from "../http/validationProblems.js";
 import Inquiry from "../models/Inquiry.js";
 import Property from "../models/Property.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
@@ -23,13 +24,13 @@ const privateResponse = (res) => res.set("Cache-Control", "private, no-store");
 const optionalAmount = z.number().finite().min(0).nullable().optional();
 const optionalDate = z
     .string()
-    .refine((value) => Number.isFinite(Date.parse(value)), "must be a date")
+    .refine((value) => Number.isFinite(Date.parse(value)), "isn't a valid date")
     .nullable()
     .optional();
 
 export const InvitationSchema = z
     .object({
-        propertyId: z.string().refine(validId, "must be a property ID"),
+        propertyId: z.string().refine(validId, "isn't valid"),
         renterEmail: z.string().trim().toLowerCase().email().max(254),
         title: z.string().trim().min(1).max(150),
         message: z.string().trim().max(1000).optional().default(""),
@@ -38,11 +39,11 @@ export const InvitationSchema = z
         monthlyRentBdt: optionalAmount,
         depositBdt: optionalAmount,
         advanceRentBdt: optionalAmount,
-        fileId: z.string().refine(validId, "must be a file ID").nullable().optional(),
+        fileId: z.string().refine(validId, "isn't valid").nullable().optional(),
     })
     .strict()
     .refine((value) => !value.startAt || !value.endAt || Date.parse(value.endAt) >= Date.parse(value.startAt), {
-        message: "endAt can't be before startAt",
+        message: "The end date can't be before the start date.",
         path: ["endAt"],
     });
 
@@ -105,10 +106,7 @@ export async function createInvitation(req, res, next) {
             return res.status(403).json({ success: false, message: "Only landlords can invite a renter." });
         }
         const parsed = InvitationSchema.safeParse(req.body ?? {});
-        if (!parsed.success) {
-            const issue = parsed.error.issues[0];
-            return res.status(400).json({ success: false, message: `${issue.path.join(".") || "body"}: ${issue.message}` });
-        }
+        if (!parsed.success) return res.status(400).json({ success: false, message: firstZodProblem(parsed.error) });
         const value = parsed.data;
         if (value.renterEmail === String(req.neveUser.email ?? "").toLowerCase()) {
             return res.status(400).json({ success: false, message: "You can't invite yourself." });
@@ -206,7 +204,7 @@ export async function listInvitations(req, res, next) {
             : { inviteeEmail: String(user.email ?? "").toLowerCase() || "\u0000" };
         const invitations = await TenancyInvitation.find(filter)
             .populate("property", "title address.area address.city")
-            .populate("landlord", "displayName photoURL")
+            .populate("landlord", "displayName")
             .sort({ createdAt: -1 })
             .limit(100);
         privateResponse(res);
@@ -223,7 +221,7 @@ async function loadForViewer(req, res) {
     }
     const invitation = await TenancyInvitation.findById(req.params.invitationId)
         .populate("property", "title address.area address.city pricing.monthlyRent")
-        .populate("landlord", "displayName photoURL verification createdAt");
+        .populate("landlord", "displayName verification createdAt");
     const isLandlord = invitation && String(invitation.landlord?._id ?? invitation.landlord) === String(req.neveUser._id);
     const isInvitee = invitation && emailMatches(req.neveUser, req.user, invitation);
     if (!invitation || (!isLandlord && !isInvitee)) {

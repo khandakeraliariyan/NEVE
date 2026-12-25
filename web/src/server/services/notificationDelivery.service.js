@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import nodemailer from "nodemailer";
 
 import { env } from "../config/env.js";
+import { runAfterResponse } from "../http/afterResponse.js";
 import NotificationDelivery from "../models/NotificationDelivery.js";
 import User from "../models/User.js";
 import { unsubscribeUrl } from "./notificationLinks.service.js";
@@ -284,7 +285,7 @@ export async function enqueueNotificationDelivery(notification, deps = {}) {
 // straight away. The worker picks up anything left over.
 export function queueNotificationDelivery(notification) {
     if (!isDeliveryConfigured() || !notification?._id) return;
-    setImmediate(async () => {
+    runAfterResponse(async () => {
         try {
             const { jobs } = await enqueueNotificationDelivery(notification);
             for (const job of jobs) {
@@ -500,6 +501,8 @@ export async function runNotificationDigest({ now = new Date(), force = false } 
                     headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
                 },
             }], deps.DeliveryModel);
+            // Today's digest already went out, so these wait for tomorrow's.
+            if (!created.length) continue;
             await Notification.updateMany(
                 { _id: { $in: notifications.map((n) => n._id) } },
                 { $set: { digestedAt: now } }

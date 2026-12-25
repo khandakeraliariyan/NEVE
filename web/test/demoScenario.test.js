@@ -68,3 +68,12 @@ test("the seeded agreement shows every legal check result the demo walks through
     assert.equal(answer.grounding, "rules");
     assert.deepEqual(answer.clauseRefs.map((c) => c.heading), ["Advance", "Salami", "Vacating the flat", "Rent"]);
 });
+
+test("the demo's condition records can be corrected and compared like real ones", () => {
+    // The server names a record by its room and item, or its meter.
+    const { moveIn } = buildDemoScenario({ renterId: new mongoose.Types.ObjectId(), landlordId: new mongoose.Types.ObjectId() });
+    for (const entry of moveIn.entries) {
+        const expected = entry.kind === "meter_reading" ? `meter:${entry.meterType}` : `room:${entry.room.toLowerCase()}:${entry.item.toLowerCase()}`;
+        assert.equal(entry.recordKey, expected);
+    }
+});

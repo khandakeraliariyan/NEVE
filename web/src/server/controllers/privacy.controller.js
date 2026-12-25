@@ -7,6 +7,7 @@ import Inquiry from "../models/Inquiry.js";
 import InquiryMessage from "../models/InquiryMessage.js";
 import MaintenanceRequest from "../models/MaintenanceRequest.js";
 import Notification from "../models/Notification.js";
+import Property from "../models/Property.js";
 import PropertyReport from "../models/PropertyReport.js";
 import PropertyViewEvent from "../models/PropertyViewEvent.js";
 import RenterPreference from "../models/RenterPreference.js";
@@ -15,6 +16,7 @@ import TenancyDocument from "../models/TenancyDocument.js";
 import Review from "../models/Review.js";
 import ReviewReport from "../models/ReviewReport.js";
 import SavedProperty from "../models/SavedProperty.js";
+import SavedSearch from "../models/SavedSearch.js";
 import SensitiveAccessLog from "../models/SensitiveAccessLog.js";
 import TenancyAgreement from "../models/TenancyAgreement.js";
 import TenancyCase from "../models/TenancyCase.js";
@@ -25,6 +27,7 @@ import ViewingRequest from "../models/ViewingRequest.js";
 import { deleteStoredObject } from "../services/fileUpload.service.js";
 import { isFileReferenced } from "../services/retentionPurge.service.js";
 import { recordSensitiveAccess } from "../services/sensitiveAccess.service.js";
+import { caseForViewer } from "../services/tenancyCase.service.js";
 import {
     DELETION_CONFIRMATION,
     deleteAccount,
@@ -39,7 +42,9 @@ export async function exportMyData(req, res, next) {
         const [
             profile,
             preferences,
+            listings,
             savedProperties,
+            savedSearches,
             inquiries,
             viewings,
             agreements,
@@ -59,7 +64,12 @@ export async function exportMyData(req, res, next) {
                 )
                 .lean(),
             RenterPreference.findOne({ renter: actorId }).lean(),
-            SavedProperty.find({ renter: actorId }).populate("property").lean(),
+            Property.find({ landlord: actorId }).lean(),
+            // Other landlords' listings, so only what their pages show.
+            SavedProperty.find({ renter: actorId })
+                .populate("property", "title propertyType address.area address.city pricing status")
+                .lean(),
+            SavedSearch.find({ renter: actorId }).lean(),
             Inquiry.find({
                 $or: [{ renter: actorId }, { landlord: actorId }],
             }).lean(),
@@ -132,7 +142,9 @@ export async function exportMyData(req, res, next) {
             generatedAt: new Date().toISOString(),
             profile,
             preferences,
+            listings,
             savedProperties,
+            savedSearches,
             inquiries,
             propertyReports,
             communicationReports,
@@ -148,7 +160,8 @@ export async function exportMyData(req, res, next) {
             conditionReports,
             maintenanceRequests,
             evidenceLinks,
-            cases,
+            // The other party's private statements aren't theirs to download.
+            cases: cases.map((tenancyCase) => caseForViewer(tenancyCase, actorId)),
             files,
             fileAccessInstructions:
                 "File records include metadata only. Use GET /api/v1/uploads/:fileId/access-url for each authorized file to retrieve its private content.",

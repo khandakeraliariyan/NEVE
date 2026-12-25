@@ -2,14 +2,10 @@ import mongoose from "mongoose";
 
 import UploadedFile from "../models/UploadedFile.js";
 import User from "../models/User.js";
-import { env } from "../config/env.js";
 import { createDownloadUrl } from "../services/fileUpload.service.js";
+import { uploadedPhotoUrl } from "../services/profile.service.js";
 import { isAdminSessionAllowed } from "../middleware/role.middleware.js";
 import { SESSION_REVOKED, isSessionRevoked } from "../services/sessions.service.js";
-
-export function buildProfilePhotoUrl(userId) {
-    return `${env.NEVE_API_BASE_URL.replace(/\/$/, "")}/users/${userId}/photo`;
-}
 
 async function loadSignedInUser(req, res) {
     const user = await User.findOne({ firebaseUid: req.user.uid });
@@ -62,7 +58,7 @@ export async function setMyProfilePhoto(req, res, next) {
         }
 
         user.profilePhoto = file._id;
-        user.photoURL = buildProfilePhotoUrl(user._id);
+        user.photoURL = uploadedPhotoUrl(user._id);
         user.photoSource = "upload";
         user.photoSyncWithGoogle = false;
         await user.save();
@@ -93,7 +89,8 @@ export async function removeMyProfilePhoto(req, res, next) {
 }
 
 // GET /api/v1/users/:userId/photo
-// Public: redirects to a short-lived signed URL for an active user's photo.
+// Public: redirects to a short-lived signed URL for an active user's photo,
+// unless they've chosen to hide it.
 export async function getProfilePhoto(req, res, next) {
     try {
         const { userId } = req.params;
@@ -102,9 +99,9 @@ export async function getProfilePhoto(req, res, next) {
         }
 
         const user = await User.findOne({ _id: userId, isActive: true })
-            .select("profilePhoto")
+            .select("profilePhoto privacy.showPhoto")
             .populate({ path: "profilePhoto", select: "purpose status storageKey" });
-        const file = user?.profilePhoto;
+        const file = user?.privacy?.showPhoto === false ? null : user?.profilePhoto;
         if (!file || file.purpose !== "profile_photo" || file.status !== "uploaded") {
             return res.status(404).json({ success: false, message: "Profile photo not found." });
         }

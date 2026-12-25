@@ -49,7 +49,8 @@ export default function MediaFloorplans() {
 
     async function handleFiles(fileList) {
         const files = Array.from(fileList ?? []);
-        if (!files.length) return;
+        // Files can also be dropped while an upload is running.
+        if (!files.length || progress) return;
         const config = KINDS[kind];
         const room = config.max - (property[kind]?.length ?? 0);
         if (files.length > room) {
@@ -57,6 +58,7 @@ export default function MediaFloorplans() {
             return;
         }
         setError(null);
+        let failure = null;
         try {
             for (const [index, file] of files.entries()) {
                 setProgress(`Uploading ${index + 1} of ${files.length}: ${file.name}`);
@@ -64,12 +66,13 @@ export default function MediaFloorplans() {
                 const attached = await api.post(`/property-images/${id}/${fileId}/attach`);
                 if (attached?.duplicatePhotoWarning) setDuplicateNotice(attached.duplicatePhotoWarning);
             }
-            await load();
         } catch (err) {
-            setError(err);
-        } finally {
-            setProgress(null);
+            failure = err;
         }
+        // Files added before a failure are on the listing, so show them either way.
+        await load();
+        if (failure) setError(failure);
+        setProgress(null);
     }
 
     async function remove(fileId) {
