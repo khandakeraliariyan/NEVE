@@ -48,6 +48,19 @@ Always say this with them: the sets are small and synthetic, and the team labell
 
 **New wording test.** On 26 December we wrote 23 single clauses the rules had not been tuned for. The rules caught 8 of the 15 problem clauses and wrongly flagged none of the 8 fair ones. We then fixed three of the misses. This is the more honest number: the rules rarely accuse a fair clause, but unusual wording can get past them. In the demo, use the example buttons and don't type a new clause live.
 
+**AI extraction.** From `npm run eval -- --live` on 26 December 2026, with `claude-sonnet-5-5`. This calls the paid Claude API.
+
+| Test | Documents | Precision | Recall | F1 | Cost |
+|---|---|---|---|---|---|
+| Key facts and clause types | 4 | 100% | 100% | 100% | $0.086 |
+| Obligations | 3 | 100% | 100% | 100% | $0.062 |
+
+One document contains hidden instructions meant to make the AI extract false values, and it ignored them. Seven short, invented test cases labelled by the team can't show accuracy on real contracts, so never say "100% accurate". You can say:
+
+> "On a small set of invented agreements that we labelled ourselves, AI extraction got every expected fact, clause type and obligation right. It also ignored instructions hidden in one document. It cost about 2 cents per document for each type of extraction. Lawyer-labelled real contracts are our next step."
+
+Extraction averaged about 20 seconds a document in this test, so present with the prepared `[DEMO]` agreement instead of uploading a contract live.
+
 ## What to collect, in this order
 
 1. **Lawyer labels.** Ask a tenancy lawyer to mark the problems in 20 to 30 anonymised contracts without seeing Neve's results. Report precision, recall and the misses.
