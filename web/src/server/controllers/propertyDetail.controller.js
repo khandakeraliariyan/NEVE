@@ -5,6 +5,8 @@ import Property from "../models/Property.js";
 import NearbyPlaceCache from "../models/NearbyPlaceCache.js";
 import ListingWarning from "../models/ListingWarning.js";
 import PropertyClaim from "../models/PropertyClaim.js";
+// Populated below, so this route must load the model itself.
+import "../models/UploadedFile.js";
 
 import { createDownloadUrl } from "../services/fileUpload.service.js";
 import { visiblePhotoUrl } from "../services/profile.service.js";

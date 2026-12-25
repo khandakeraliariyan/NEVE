@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
+// Populated below, so this route must load the model itself.
+import "../models/Property.js";
 
 // GET /api/v1/notifications
 export const getMyNotifications = async (req, res, next) => {

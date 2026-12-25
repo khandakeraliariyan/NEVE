@@ -768,7 +768,7 @@ Don't set `NODE_ENV`, `PORT`, `FIREBASE_SERVICE_ACCOUNT_PATH`, `NEVE_API_BASE_UR
 
 ```bash
 cd web
-npm test                      # 623 unit tests; no database or network needed
+npm test                      # 628 unit tests; no database or network needed
 npm run eval -- --check
 npm run lint && npm run build
 npm run test:e2e              # Selenium browser smoke tests; start the app first
@@ -778,13 +778,13 @@ GitHub Actions (`.github/workflows/ci.yml`) runs lint, the unit tests, the offli
 
 Unit tests use Node's built-in test runner and replace database and storage calls with mocks, so they run offline. Run the AI evaluation separately (see [AI features and evaluation](#ai-features-and-evaluation)). The [Selenium smoke suite](web/README.md#browser-testing) checks public pages in headless Chrome and needs no sign-in or seeded data.
 
-### Latest checks (25 December 2026)
+### Latest checks (26 December 2026)
 
 After clause approval, version history and amendments were added:
 
 | Check | Result |
 |---|---|
-| Unit tests | 623 of 623 pass |
+| Unit tests | 628 of 628 pass |
 | Offline AI evaluation (`npm run eval -- --check`) | no score below `eval/baseline.json`; legal compliance rules F1 1.000 (17 synthetic agreements; the one earlier miss was fixed, so this isn't independent evidence) |
 | Lint | 0 errors |
 | Production build | succeeds |
